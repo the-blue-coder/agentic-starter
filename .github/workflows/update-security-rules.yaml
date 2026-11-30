@@ -17,6 +17,8 @@ env:
 jobs:
     update:
         name: Open update PR
+        # A project cloned from the starter receives this file: it only runs in the starter.
+        if: github.repository == 'the-blue-coder/agentic-starter'
         runs-on: ubuntu-latest
         steps:
             - name: Checkout code

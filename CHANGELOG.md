@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add a complete Summary section at the top of the README, and reorder its workflow section: framing first, then features, then quick fixes.
 
 ### Fixed
+- Run the weekly security rules refresh in the starter repository only, so a project cloned from it never runs it (`update-security-rules.yaml`, `docs/security-rules.md`).
+- The `security-reviewer` agents read the committed OWASP rules instead of running a removed updater, and `/review-security` no longer announces a refresh or names one project's classes (both agents, `review-security.md`).
 - Fix the `/setup-backup` Mode A template: `BackupRun` no longer carries `#[ApiProperty(identifier: true)]` on `file` (the S3 key contains `/`, so the real 200 response failed with a 400), and the command now documents the forced test secret in `phpunit.dist.xml`, the 200 case the test must cover, the `postgresql-client` version note and the `null://null` default for the committed `MAILER_DSN`.
 
 ### Changed
