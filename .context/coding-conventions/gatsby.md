@@ -1,6 +1,6 @@
 # Gatsby
 
-> Scope: `src/` - plain client-rendered React mounted by Gatsby (no server/client component split, no App Router). Pairs with `typescript.md` for language-level rules, `tailwind.md` for styling, and `tdd.md` for tests. Modeled on a Gatsby 5 content site fed by a Markdown CMS.
+> Scope: `src/` - plain client-rendered React mounted by Gatsby (no server/client component split, no App Router). Pairs with `typescript.md` for language-level rules, `tailwind.md` for styling, and `tdd.md` for tests. Modeled on a Gatsby content site fed by a Markdown CMS.
 
 ### Hooks are for reuse and non-trivial logic, not mandatory per component
 
@@ -15,21 +15,21 @@ Extract a dedicated hook (`useX`) when the logic is:
 ```tsx
 // ✅ simple local state - stays in the component
 const PageBackground: React.FC = () => {
-    const [opacity, setOpacity] = useState<number>(0);
+	const [opacity, setOpacity] = useState<number>(0);
 
-    useEffect(() => {
-        // ...
-    }, []);
+	useEffect(() => {
+		// ...
+	}, []);
 
-    return <div style={{ opacity }} />;
+	return <div style={{ opacity }} />;
 };
 ```
 
 ```tsx
 // ✅ reusable/non-trivial logic - extracted to a hook
 const ContentSummary: React.FC<TContentSummaryProps> = ({ contentBody }) => {
-    const { extractHnsFromContentBody } = useContentSummary();
-    // ...
+	const { extractHnsFromContentBody } = useContentSummary();
+	// ...
 };
 ```
 

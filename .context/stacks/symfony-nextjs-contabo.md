@@ -1,24 +1,24 @@
 # Stack recipe: Symfony + Next.js + Contabo
 
-> **Last validated: 2026-09-20.** This recipe pins specific versions and exact snippets (Symfony 8, Next.js 16, API Platform 4, etc.) as of that date - treat them as a strong starting point to verify, not gospel. See "Freshness check" below.
+> **Last validated: 2026-09-20.** This recipe pins no version: install the latest stable releases, then fix them in the project (committed lockfiles, explicit image tags). Snippets are examples as of that date - check them against the official documentation of the installed versions. See "Freshness check" below.
 >
 > Pairs with these coding-conventions files: `php.md`, `symfony.md`, `typescript.md`, `nextjs.md`, `tailwind.md`, `ui.md`.
 > Reference recipe for a stack decision approved through /architecture. Part 3 collects the additional inputs required for this stack-specific setup.
 
 ## Freshness check (do this before following Part 3 or Part 4)
 
-Tools drift faster than this file gets updated. Before scaffolding or auditing anything:
+Tools move faster than this file. Before scaffolding or auditing anything:
 
-1. Check the current stable versions of the pinned tools (Symfony, Next.js, API Platform, Clerk SDKs, Tailwind, the others in the Stack table below) - a quick web check is enough, no need for exhaustive research.
-2. If a version or pattern here is stale (a new major version, a deprecated API, a changed recommended pattern), don't silently follow the old instructions and don't silently switch to the new one either:
+1. Look up the current stable releases of the tools in the Stack table below (Symfony, Next.js, API Platform, Clerk SDKs, Tailwind and the others) - a quick web check is enough, no need for exhaustive research.
+2. If a snippet or pattern here is stale (a new major version, a deprecated API, a changed recommended pattern), don't silently follow the old instructions and don't silently switch to the new one either:
    - Tell the user what changed and what you're switching to.
-   - **Update this file in place** (version numbers, snippets, gotchas) so the next project init starts from the corrected version instead of drifting back into the same staleness.
+   - **Update this file in place** (snippets and gotchas, without adding version numbers; name a version only for a gotcha that exists in it alone) so the next project init starts from the corrected version instead of drifting back into the same staleness.
    - Bump the "Last validated" date above.
 3. If everything checks out, bump the date anyway - it tells the next run this was actually re-verified, not just copy-pasted forward.
 
 This makes the recipe a living document, the same way `.context/coding-conventions/*.md` already are - it should improve every time it's used, not just the first time it was written.
 
-One paragraph description (for architecture selection): **Symfony 8 + API Platform backend, Next.js 16 (App Router) frontend, Clerk auth, Docker Compose, deployed to a Contabo VPS behind nginx + certbot, with GitHub Actions CI/CD.**
+One paragraph description (for architecture selection): **Symfony + API Platform backend, Next.js (App Router) frontend, Clerk auth, Docker Compose, deployed to a Contabo VPS behind nginx + certbot, with GitHub Actions CI/CD.**
 
 ---
 
@@ -30,27 +30,29 @@ Reference architecture for /architecture. Use it to inform the project-specific 
 
 | Layer          | Technology                        | Role                              |
 | -------------- | --------------------------------- | --------------------------------- |
-| Backend        | Symfony 8 + API Platform 4        | REST API (JSON-LD)                |
+| Backend        | Symfony + API Platform            | REST API (JSON-LD)                |
 | PHP runtime    | FrankenPHP (Caddy)                | Serves Symfony in the backend container - no PHP-FPM, no inner nginx |
 | Static analysis | PHPStan level 8 + Symfony/Doctrine extensions | Local (`composer phpstan`) and in the GitHub workflow |
 | JS packages    | pnpm                              | Every JavaScript dependency and script - never npm or yarn |
 | Database       | PostgreSQL + Doctrine ORM         | Persistence                       |
 | Cache          | Redis                              | Provisioned via Docker Compose, not yet wired into Symfony cache (see `backend/config/packages/cache.yaml`) |
 | Async          | Symfony Messenger                 | Background jobs                   |
-| Frontend       | Next.js 16 (App Router)           | UI - SSR + client                 |
-| Styling        | Tailwind CSS v4 + shadcn/ui       | Design system                     |
-| Server state   | TanStack Query v5                 | Fetch, cache, revalidate          |
+| Frontend       | Next.js (App Router)              | UI - SSR + client                 |
+| Styling        | Tailwind CSS + shadcn/ui          | Design system                     |
+| Server state   | TanStack Query                    | Fetch, cache, revalidate          |
 | Client state   | Zustand                           | Global UI / auth state            |
 | Forms          | React Hook Form + Zod             | Validation + submission           |
 | Auth           | Clerk                             | Auth, JWT, webhooks               |
 | i18n           | next-intl                         | Translations                      |
+
+`[POSTGRES_MAJOR]` is the major version of PostgreSQL: the latest stable one for a new project, the one already running for an existing database. Tag the image with it explicitly (never `latest` or no tag), and keep the tag and `serverVersion` identical.
 
 ### Repo Structure
 
 ```
 /
 ├── backend/                  - Symfony + API Platform
-├── frontend/                 - Next.js 16 + pnpm
+├── frontend/                 - Next.js + pnpm
 ├── infra/                    - deploy scripts + nginx configs
 ├── docker-compose.yml        - shared service definitions (backend + frontend, both Docker)
 ├── docker-compose.override.yml - local overrides (ports, bind mounts, hot reload)
@@ -318,6 +320,10 @@ docker compose --env-file ./backend/.env -f docker-compose.yml -f docker-compose
 
 A production compose `ports:` entry such as `"8013:80"` listens on `0.0.0.0` and `[::]`, so the container answers directly from the Internet, bypassing nginx (no HTTPS, none of its headers or limits). Docker publishes through its own iptables rules, so an inactive or default-deny `ufw` does not block it. Always write `"127.0.0.1:8013:80"` for every instance in `docker-compose.prod.yml` and point nginx at `127.0.0.1:<port>`. Check a deployed project with `ss -tlnp | grep docker-proxy | grep -v 127.0.0.1` on the server: it must list nothing for the app. Services that must be public on purpose (a shared hub, for example) are the only exception.
 
+#### PostgreSQL volume - mount `/var/lib/postgresql`
+
+From PostgreSQL 18, the official image keeps its data in a major-version subfolder of `/var/lib/postgresql`: mount that folder, in every compose file, never `/var/lib/postgresql/data`. A server already running an older major keeps its mount and image tag until its data is migrated: changing the mount alone can start an empty database. Take a backup and check that it restores, then migrate (`pg_dump` / restore or `pg_upgrade`).
+
 #### Docker nginx - DNS caching after backend container recreation
 
 Applies only when nginx runs in its **own container** (separate from the FrankenPHP backend container, proxying to it by hostname with `proxy_pass http://backend:80`). Nginx resolves the `backend` hostname at startup and caches the IP. When the backend container is recreated on deploy it gets a new Docker-assigned IP, and nginx keeps the stale one → 502 until nginx itself is restarted.
@@ -461,8 +467,8 @@ Copy the full output (including `-----BEGIN ... PRIVATE KEY-----` / `-----END ..
 ### 3.2 Scaffold the code
 
 If `backend/` and `frontend/` don't exist yet, scaffold them:
-- `backend/` - Symfony 8 skeleton + API Platform 4 (if enabled in §3.0.6), running on FrankenPHP (`backend/frankenphp/`), with PHPStan set up as in `.context/coding-conventions/php.md` (`composer require --dev phpstan/phpstan phpstan/phpstan-symfony phpstan/phpstan-doctrine`, `phpstan.dist.neon`, `phpstan-baseline.neon`, the `phpstan` composer script).
-- `frontend/` - `create-next-app` with `src/` directory (answer **Yes**), App Router, Tailwind v4, using **pnpm** (`--use-pnpm`; commit `pnpm-lock.yaml`).
+- `backend/` - Symfony skeleton + API Platform (if enabled in §3.0.6), running on FrankenPHP (`backend/frankenphp/`), with PHPStan set up as in `.context/coding-conventions/php.md` (`composer require --dev phpstan/phpstan phpstan/phpstan-symfony phpstan/phpstan-doctrine`, `phpstan.dist.neon`, `phpstan-baseline.neon`, the `phpstan` composer script).
+- `frontend/` - `create-next-app` with `src/` directory (answer **Yes**), App Router, Tailwind CSS, using **pnpm** (`--use-pnpm`; commit `pnpm-lock.yaml`).
 
 ### 3.3 Replace all placeholders
 
@@ -515,7 +521,7 @@ Update their contents with the real domains and prod ports. Update `.context/inf
 - **No** → `backend/composer.json` remove `api-platform/core` + `composer update`; delete `backend/config/packages/api_platform.yaml` and `backend/config/routes/api_platform.yaml` if present; remove `#[ApiResource]` + its `use` from all entities.
 
 **i18n / next-intl**:
-- **No** → remove `next-intl` from `frontend/package.json` + `pnpm install`; remove the `withNextIntl` wrapper from `next.config.ts`; remove i18n routing from `frontend/middleware.ts`; delete `frontend/src/i18n/`, `frontend/messages/`, `frontend/src/app/[locale]/(dashboard)/settings/`; remove the Settings nav entry from `DashboardLayoutClient.tsx`; remove `locale` params/`useTranslations`/`getTranslations`/`[locale]/` segments everywhere under `frontend/src/app/`.
+- **No** → remove `next-intl` from `frontend/package.json` + `pnpm install`; remove the `withNextIntl` wrapper from `next.config.ts`; remove i18n routing from `frontend/src/proxy.ts`; delete `frontend/src/i18n/`, `frontend/messages/`, `frontend/src/app/[locale]/(dashboard)/settings/`; remove the Settings nav entry from `DashboardLayoutClient.tsx`; remove `locale` params/`useTranslations`/`getTranslations`/`[locale]/` segments everywhere under `frontend/src/app/`.
 
 **Google Analytics**:
 - **No** → delete `frontend/src/components/tracking/GoogleAnalytics.tsx`, its import/usage in `layout.tsx`, `GA_MEASUREMENT_ID` from `lib/shared/constants.ts`, and `NEXT_PUBLIC_GA_MEASUREMENT_ID` from env files.
@@ -548,7 +554,7 @@ x-backend: &backend
     env_file:
         - ./backend/.env
     environment: &backend-environment
-        DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@postgres:5432/${POSTGRES_DB:-app}?serverVersion=16&charset=utf8
+        DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@postgres:5432/${POSTGRES_DB:-app}?serverVersion=[POSTGRES_MAJOR]&charset=utf8
         MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
     networks:
         - network
@@ -643,7 +649,8 @@ services:
         container_name: [project_slug]_postgres
         restart: unless-stopped
         volumes:
-            - /var/data/[project-slug]/postgres:/var/lib/postgresql/data
+            # New database only: an existing one keeps its mount until migrated (see "PostgreSQL volume")
+            - /var/data/[project-slug]/postgres:/var/lib/postgresql
 
     redis:
         container_name: [project_slug]_redis
@@ -822,7 +829,7 @@ roll_instance frontend_b [FRONTEND_PORT_B]
 echo "==> Done!"
 ```
 
-> **Critical pitfall - do not add a separate migration step.** A one-off container like `docker compose run --rm backend_a php bin/console doctrine:migrations:migrate` does not do what it looks like: the prod image's `ENTRYPOINT` (`backend/frankenphp/docker-entrypoint.sh`) ignores the command passed to `run` and always ends with `exec supervisord`, which never returns - the container never exits, `--rm` never fires, and CI times out. Migrations already run automatically in `entrypoint.sh` on every backend container start; the sequential roll order is enough to guarantee they're applied before the second instance serves.
+> **Critical pitfall - do not add a separate migration step.** A one-off container like `docker compose run --rm backend_a php bin/console doctrine:migrations:migrate` may not do what it looks like: the prod image's `ENTRYPOINT` (`backend/frankenphp/docker-entrypoint.sh`) can start the server instead of exiting after the command - the container then never exits, `--rm` never fires, and CI times out. Migrations already run automatically in that script on every backend container start; the sequential roll order is enough to guarantee they're applied before the second instance serves.
 
 > **Retrofitting an already-deployed single-instance project**: add a one-time `docker rm -f [project_slug]_backend` / `[project_slug]_frontend` immediately before rolling `backend_a` / `frontend_a` respectively - removing the old container right before its replacement claims the port keeps the downtime window to just that one roll.
 

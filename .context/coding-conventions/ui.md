@@ -1,4 +1,4 @@
-﻿# UI / UX
+# UI / UX
 
 ### Primitives - shadcn/ui
 
@@ -24,11 +24,11 @@
 
 ```css
 * {
-    user-select: none;
+	user-select: none;
 }
 
 input, textarea {
-    user-select: text;
+	user-select: text;
 }
 ```
 
@@ -54,12 +54,12 @@ Form submit buttons must **never render a spinner** while submitting. Disabled s
 ```tsx
 // ❌ wrong
 <Button type="submit" disabled={isSubmitting}>
-    {isSubmitting ? <Loader2 className="animate-spin" /> : "Save"}
+	{isSubmitting ? <Loader2 className="animate-spin" /> : "Save"}
 </Button>
 
 // ✅ correct
 <Button type="submit" disabled={isSubmitting || isNavigating}>
-    Save
+	Save
 </Button>
 ```
 
@@ -77,10 +77,10 @@ Any non-`<button>` clickable (span, div, anchor) triggering an async action need
 
 // ✅ correct
 <span
-    onClick={!isSubmitting ? handleNoThanks : undefined}
-    className={`underline ${isSubmitting ? "pointer-events-none opacity-40" : "cursor-pointer"}`}
+	onClick={!isSubmitting ? handleNoThanks : undefined}
+	className={`underline ${isSubmitting ? "pointer-events-none opacity-40" : "cursor-pointer"}`}
 >
-    No, thanks
+	No, thanks
 </span>
 ```
 
@@ -101,7 +101,7 @@ A click on an internal link must give feedback at once: the app never feels froz
 
 - Use the shared `Link` primitive (`components/ui/link.tsx`, wrapping `next/link`) for every internal navigation link (back links, logo, navbar, call to action, auth pages, not-found). On a plain click it navigates in a transition (`usePendingNavigation(href)`, a `useTransition` plus `router.push`) and, while the page opens, dims (`opacity-50`), ignores clicks (`pointer-events-none`) and sets `aria-disabled`. A click with a modifier key keeps the browser behavior (new tab).
 - Never import `next/link` directly for an internal link. Exceptions: a link opening a new tab (`target="_blank"`), and a component that already owns a pending state with `usePendingNavigation` (for example a card that dims as a whole).
-- A menu trigger (avatar, dropdown) is a button, not a link: it opens its menu at once and gets no pending state. A navigation item inside the menu is pending: keep the menu open (`closeOnClick={false}`) until the page changes so the dimmed item is visible, then close it.
+- A menu trigger (avatar, dropdown) is a button, not a link: it opens its menu at once and gets no pending state. A navigation item inside the menu is pending: keep the menu open (turn off the item's close-on-click behavior) until the page changes so the dimmed item is visible, then close it.
 - In Jest, `next/navigation` has no router context: mock `useRouter` and `usePathname` once in `tests/setup.ts`.
 
 ### Numeric inputs - always use `<NumberInput>`
@@ -124,15 +124,15 @@ Never use `<Input type="date">` or any raw date input. Always use `<DatePickerIn
 
 ```tsx
 <DatePickerInput
-    value={values.date ?? ""}
-    onChange={handleDateChange}
-    todayLabel={t("today")}
+	value={values.date ?? ""}
+	onChange={handleDateChange}
+	todayLabel={t("today")}
 />
 ```
 
 ### Select - full-width dropdown
 
-When a `<Select>` sits inside a table cell or a fixed-width container and the dropdown must fill exactly the same width as the trigger, pass `position="popper"` to `<SelectContent>`. Radix then exposes `--radix-select-trigger-width` and the component applies `w-(--radix-select-trigger-width)` automatically.
+When a `<Select>` sits inside a table cell or a fixed-width container and the dropdown must fill exactly the same width as the trigger, pass `position="popper"` to `<SelectContent>`. Radix then exposes `--radix-select-trigger-width` and the component sizes the dropdown with it automatically.
 
 ```tsx
 // ✅ dropdown matches trigger width
@@ -172,14 +172,14 @@ Never use `<Input type="time">` or any raw time input. Always use `<TimePickerIn
 - `onChange(value: string)`: called with `HH:MM`; selecting a minute auto-closes the popover
 - `nowLabel`: translated label for the "Now" shortcut button (shown at the top of the popover)
 - `placeholder`, `disabled`, `className`: optional
-- Popover fills the trigger width (`w-(--radix-popover-trigger-width)`); hour/minute columns each take `flex-1`
+- Popover fills the trigger width (`--radix-popover-trigger-width`); hour/minute columns each take `flex-1`
 - Reopening scrolls to the current selection; trigger shows `text-muted-foreground` when empty
 
 ```tsx
 <TimePickerInput
-    value={values.startTime ?? ""}
-    onChange={handleStartTimeChange}
-    nowLabel={t("now")}
+	value={values.startTime ?? ""}
+	onChange={handleStartTimeChange}
+	nowLabel={t("now")}
 />
 ```
 

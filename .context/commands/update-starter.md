@@ -22,6 +22,10 @@ Take the change from `$ARGUMENTS`. When it is empty or refers to the conversatio
 ## Step 3 - Apply the change
 
 - **Write it generically.** The starter serves every future project: never name the current project, its domain, its brand or its real values. Use the starter's placeholders and examples (`[project_slug]`, `APP_NAME`, "for example ...").
+- **Write preferences, not versions.** A convention states what we prefer whatever the release; file names, APIs and snippets are examples (see "Preferences, not versions" in `global.md`). Never tie a rule or a command to one version: name a version only for a gotcha that exists in it alone. ❌ "Use the v4 shorthand" ✅ "Use the shortest syntax the installed version offers".
+- **Stack recipes** write no version number to install: they take the current stable (or LTS) release and say to check snippets against its documentation. The generated project still gets lockfiles and explicit image tags, never `latest` or `lts`.
+- **Leave no project behind in the text:** no class, route, spec number, brand or "currently not done in this project" from the project that taught the rule, and no reference to a file or command the starter does not ship. A rule tied to one tool says it applies when the project uses that tool.
+- **`security.md` reaches new projects only** (`/update-workflow` never changes a project's copy): a security rule existing projects need goes in a workflow-owned convention (the stack file or `global.md`), and the report says which projects get it.
 - **Write it explicitly.** A rule says what to do, what never to do, and why in one line, with a ❌/✅ example when it is a code rule and a Quick Reference row when the file has one.
 - Follow the starter's own conventions for the files you touch (headings, tables, wording, line endings).
 - A **new command** gets its body in `.context/commands/<name>.md` and both thin wrappers, `.claude/commands/<name>.md` and `.opencode/commands/<name>.md` ("Read `.context/commands/<name>.md` and follow its instructions exactly."), plus its row in `docs/commands.md` and its mention in `docs/whats-included.md`.

@@ -1,20 +1,20 @@
 # Stack recipe: Symfony + Twig + Stimulus (server-rendered monolith)
 
-> **Last validated: 2026-09-20.** This recipe pins specific versions and exact snippets (Symfony 6.4, Tailwind v4 via `symfonycasts/tailwind-bundle`, etc.) as of that date - treat them as a strong starting point to verify, not gospel. See "Freshness check" below.
+> **Last validated: 2026-09-20.** This recipe pins no version: install the latest stable releases (for Symfony, the latest LTS), then fix them in the project (committed lockfiles, explicit image tags). Snippets are examples as of that date - check them against the official documentation of the installed versions. See "Freshness check" below.
 >
 > Pairs with these coding-conventions files: `php.md`, `symfony.md`, `twig.md`, `stimulus.md`, `javascript.md`, `tailwind.md`.
 > Reference recipe for a stack decision approved through /architecture. Part 3 collects the additional inputs required for this stack-specific setup.
 
-One paragraph description (for architecture selection): **Server-rendered Symfony monolith - Twig templates, Stimulus/Turbo for JS interactivity (no Node.js, AssetMapper-managed), Tailwind CSS v4 compiled via a Symfony bundle, EasyAdminBundle back-office, Doctrine/MySQL persistence.** No separate frontend app or build step - contrast with the decoupled `symfony-nextjs-contabo` recipe.
+One paragraph description (for architecture selection): **Server-rendered Symfony monolith - Twig templates, Stimulus/Turbo for JS interactivity (no Node.js, AssetMapper-managed), Tailwind CSS compiled via a Symfony bundle, EasyAdminBundle back-office, Doctrine/MySQL persistence.** No separate frontend app or build step - contrast with the decoupled `symfony-nextjs-contabo` recipe.
 
 ## Freshness check (do this before following Part 3 or Part 4)
 
-Tools drift faster than this file gets updated. Before scaffolding or auditing anything:
+Tools move faster than this file. Before scaffolding or auditing anything:
 
-1. Check the current stable versions of the pinned tools (Symfony, EasyAdminBundle, `symfonycasts/tailwind-bundle`, VichUploaderBundle, Stimulus/Turbo, AssetMapper) - a quick web check is enough, no need for exhaustive research.
-2. If a version or pattern here is stale (a new major version, a deprecated API, a changed recommended pattern), don't silently follow the old instructions and don't silently switch to the new one either:
+1. Look up the current stable releases of the tools (Symfony LTS, EasyAdminBundle, `symfonycasts/tailwind-bundle`, VichUploaderBundle, Stimulus/Turbo, AssetMapper) - a quick web check is enough, no need for exhaustive research.
+2. If a snippet or pattern here is stale (a new major version, a deprecated API, a changed recommended pattern), don't silently follow the old instructions and don't silently switch to the new one either:
    - Tell the user what changed and what you're switching to.
-   - **Update this file in place** (version numbers, snippets, gotchas) so the next project init starts from the corrected version instead of drifting back into the same staleness.
+   - **Update this file in place** (snippets and gotchas, without adding version numbers; name a version only for a gotcha that exists in it alone) so the next project init starts from the corrected version instead of drifting back into the same staleness.
    - Bump the "Last validated" date above.
 3. If everything checks out, bump the date anyway - it tells the next run this was actually re-verified, not just copy-pasted forward.
 
@@ -30,14 +30,14 @@ Reference architecture for /architecture. Use it to inform the project-specific 
 
 | Layer | Technology | Role |
 | --- | --- | --- |
-| Framework | Symfony 6.4 | HTTP kernel, DI, routing, Twig |
+| Framework | Symfony (latest LTS) | HTTP kernel, DI, routing, Twig |
 | PHP runtime | FrankenPHP (Caddy) | Serves Symfony - no PHP-FPM, no Apache |
 | Static analysis | PHPStan level 8 + Symfony/Doctrine extensions | Local (`composer phpstan`) and in the GitHub workflow |
 | Database | MySQL + Doctrine ORM | Persistence |
 | Admin UI | EasyAdminBundle | CRUD back-office |
-| Public UI | Twig + Tailwind CSS v4 + Stimulus | Server-rendered public portal |
+| Public UI | Twig + Tailwind CSS + Stimulus | Server-rendered public portal |
 | JS interactivity | Stimulus + Turbo (AssetMapper) | SPA-like navigation, controllers |
-| CSS | Tailwind CSS v4 via `symfonycasts/tailwind-bundle` | Compiled to `public/styles/app.css` (not committed) |
+| CSS | Tailwind CSS via `symfonycasts/tailwind-bundle` | Compiled to `public/styles/app.css` (not committed) |
 | File uploads | VichUploaderBundle | Files in `public/uploads/` |
 | Rich text | EditorJS (custom form type) | Editorial content fields, only if the project needs one |
 | Email | SendGrid (or the project's mailer of choice) | Transactional emails |
@@ -93,7 +93,7 @@ Reference architecture for /architecture. Use it to inform the project-specific 
 - **No npm/pnpm/Node.js for the app** - JS dependencies managed via Symfony AssetMapper (`importmap.php`). Tooling that does need Node (Playwright, Vitest) uses **pnpm**, never npm or yarn.
 - Stimulus controllers in `assets/controllers/`, grouped into subfolders by concern; the subfolder path becomes a `--` namespace prefix on the identifier (e.g. `media/lightbox_controller.js` → `media--lightbox`). Custom event names stay stable strings, decoupled from identifiers.
 - Turbo for SPA-like navigation.
-- Tailwind v4 compiled to `public/styles/app.css` - **not committed**. Run `php bin/console tailwind:build --watch` during development.
+- Tailwind CSS compiled to `public/styles/app.css` - **not committed**. Run `php bin/console tailwind:build --watch` during development.
 - `assets/early/` - for the rare script that must run before first paint (e.g. scroll-to-anchor on a direct link, a dark-mode class on `<html>` to avoid a flash of the wrong theme). Controllers registered via `importmap.php` load as deferred ES modules, so they always run after the page has already rendered - too late for this. Reference the file with a classic `<script src="{{ asset('early/<file>.js') }}"></script>` in the template that needs it instead, which blocks and executes in place during HTML parsing. Everything else stays a Stimulus controller in `assets/controllers/`.
   **Placement matters as much as the script being blocking** - browsers paint progressively, so a blocking `<script>` still lets everything above it render first. Put the tag immediately after the element(s) it depends on, never at the bottom of the page; a script with no DOM dependency (e.g. the dark-mode one, which only touches `<html>`/`localStorage`) belongs as early as possible in `<head>`.
 
@@ -177,7 +177,7 @@ services:
                 condition: service_healthy
 
     mysql:
-        image: mysql:8.0
+        image: mysql:[MYSQL_VERSION]
         environment:
             MYSQL_ROOT_PASSWORD: root
             MYSQL_DATABASE: symfony_db
@@ -196,6 +196,8 @@ services:
 volumes:
     mysql_data:
 ```
+
+`[MYSQL_VERSION]` is the current LTS series when the project is created, written as an explicit number, never `lts` or `latest`: a floating tag would upgrade the data volume on a later pull, with no way back. An existing database keeps its own version until it is backed up and deliberately migrated.
 
 Add other services (e.g. Elasticsearch, Redis) only if the specific project actually needs them - don't carry them over by default.
 
@@ -225,7 +227,7 @@ Skip any question already answered in `.context/architecture.md` (for example th
 ### 3.1 Scaffold
 
 ```bash
-symfony new <project> --version=6.4 --webapp
+symfony new <project> --version=lts --webapp
 cd <project>
 composer require symfony/asset-mapper symfony/stimulus-bundle symfony/ux-turbo
 composer require symfonycasts/tailwind-bundle --dev

@@ -1,59 +1,59 @@
 # Security
 
-> Cross-cutting - read this whenever you touch auth, an API route, a webhook, an env var, or nginx.
+> Cross-cutting - read this whenever you touch auth, an API route, a webhook, an env var, or the web server.
 >
 > Security and data isolation are listed under **Never simplify away** in `global.md`'s Absolute Directive. The decision ladder never applies to the rules below: "the minimum that works" is not a valid argument against any of them.
+>
+> A rule that names a tool (Clerk, Symfony, Next.js, nginx) applies when the project uses it. With another tool, provide the same guarantee its way.
 
 ---
 
 ## Trust boundaries
 
-Four places where untrusted input enters this stack. Validate at the boundary, not deeper.
+Untrusted input enters at a few known places. Validate at the boundary, not deeper, and keep this table matching the project's real entry points.
 
-| Boundary | Entry point | Guard |
+| Boundary | Entry point (example) | Guard |
 | --- | --- | --- |
-| Browser → Next.js | `frontend/src/proxy.ts` | Clerk `auth.protect()` on the `(dashboard)` route group |
-| Browser → API | firewall `api` in `backend/config/packages/security.yaml` | `App\Security\ClerkAuthenticator` (JWT verified against Clerk's JWKS) |
-| Clerk → API | `POST /api/webhook/clerk` | svix HMAC signature check inside the controller |
-| Backup runner → API | `POST /api/webhook/backup` | `X-Backup-Secret` header check inside the controller |
+| Browser → frontend | the request interception file (Next.js proxy) | The auth provider protects the signed-in route group |
+| Browser → API | the API firewall (Symfony `security.yaml`) | An authenticator that verifies the token signature and expiry |
+| Auth provider → API | its webhook route | Signature check on the raw body |
+| Internal job → API | its webhook route (for example the backup runner) | Shared secret header check |
 
-**The `^/api/webhook` firewall is `security: false`.** For those two routes, the signature check inside the controller is the *only* thing between the internet and your database. Never add a route under `/api/webhook` without one.
+**A webhook route excluded from the firewall (`security: false`) has only its own check between the internet and your database.** Never add such a route without a signature or secret check.
 
 ---
 
-## Clerk JWT - what is verified, and what is not
+## Token authentication - what is verified, and what is not
 
-`ClerkAuthenticator::authenticate()` verifies the **signature** against Clerk's JWKS and the **expiry** (`JWT::decode` enforces `exp` / `nbf`). Nothing else is checked.
+Verify the **signature** (against the provider's JWKS) and the **expiry** (`exp` / `nbf`) of every token, and treat everything you did not explicitly verify as untrusted.
 
-- **Never make an authorization decision from a token claim.** Only `sub` (the Clerk user id) is trusted, and only to look up the local `User`.
-- **The email claim is not verified.** `authenticate()` falls back to `$decoded->email` when auto-provisioning a user. `ClerkService::extractPrimaryEmail()` (webhook path) is the source of truth for email - never branch on a token's email.
-- **The user identifier is `clerkUserId`, never the email** - see `User::getUserIdentifier()` and the provider's `property: clerkUserId`. Emails change and can be re-registered. Never key a user, a permission, or a user scope check on one.
-- **A valid token auto-provisions a `User` row** on first sight, independently of the webhook. Any code assuming "a `User` row exists ⇒ the webhook ran" is wrong.
-- If the Clerk instance ever serves more than one application, verify the `azp` claim against the frontend origin before trusting the token. Not currently done.
+- **Never make an authorization decision from a token claim.** Only the subject (`sub`) is trusted, and only to look up the local user.
+- **An email claim in a token is not verified.** The provider's verified channel (its webhook or API) is the source of truth for email - never branch on a token's email.
+- **The user identifier is the provider's user id (for Clerk, `clerkUserId`), never the email.** Emails change and can be re-registered. Never key a user, a permission, or a user scope check on one.
+- **When a valid token auto-provisions the local user**, no code may assume "the user row exists ⇒ the webhook ran".
+- When one auth instance serves more than one application, verify the `azp` claim against the frontend origin (or the audience claim) before trusting the token.
 
 ---
 
 ## Data isolation - the last line of defense
 
-Every user-scoped resource MUST be scoped to the current user at the **data layer**, not only by the firewall. The firewall is configuration and can be misconfigured; the query extension cannot be bypassed by a routing mistake.
+Every user-scoped resource MUST be scoped to the current user at the **data layer**, not only by the firewall. The firewall is configuration and can be misconfigured; a data-layer scope cannot be bypassed by a routing mistake. With no authenticated user, the scope yields an empty result, never an unfiltered query.
 
-The full rule, with the mandatory empty result when no user is authenticated, lives in `coding-conventions/symfony.md` → *Data isolation - user scoping*. Read it before adding any entity that belongs to a user.
+With Symfony, the full rule, including the mandatory empty result when no user is authenticated, lives in `coding-conventions/symfony.md` → *Data isolation - user scoping*. Read it before adding any entity that belongs to a user: implement the shared scoping interface on it, never re-author the extension, and never hand-write an `andWhere()` for user scoping.
 
-> The scoping lives in `backend/src/Doctrine/`: `UserScopedInterface` and `CurrentUserScopeExtension` (autoconfigured into API Platform). Adding a user-scoped entity means implementing the interface on it (`getUserPath()` returns the dot-separated path to its `User`) - never re-author the extension, and never hand-write an `andWhere()` for user scoping.
-
-- Never expose a raw Doctrine entity whose serialization group leaks another user's data - check `#[Groups]` on every new field.
+- Never expose a raw entity or record whose serialization leaks another user's data - check the exposed groups or fields on every new property.
 - Never accept a user id or a tenant id from the request body. Derive it from the authenticated token, always.
 
 ---
 
 ## Webhooks
 
-- **Compare secrets and signatures with `hash_equals()`, never `===`.** Both shipped webhooks do this (`ClerkController::verifySignature()`, `BackupController::__invoke()`) - a plain comparison leaks the secret through timing.
-- **Verify the signature before parsing the body**, and before any side effect. `ClerkController` returns `401` before touching `json_decode`.
-- **Reject stale timestamps.** A signature alone does not stop a replay - a captured request stays valid forever without a freshness check. `ClerkSignatureService` enforces a ±5 minute window (`TOLERANCE_SECONDS`); any new webhook must do the same.
-- **Signature verification belongs in a service, not the controller.** `ClerkSignatureService` is unit-tested against replay, tampering, and header-stripping. A private method on a controller cannot be tested and will not be.
-- Sign over the **raw body** (`$request->getContent()`), never over a re-encoded array - re-encoding changes bytes and breaks the signature.
-- A webhook that triggers a non-repeatable side effect must also be idempotent - see `symfony.md` → *Idempotent endpoints*.
+- **Compare secrets and signatures in constant time** (PHP `hash_equals()`, Node `crypto.timingSafeEqual()`), never with `===` - a plain comparison leaks the secret through timing.
+- **Verify the signature before parsing the body**, and before any side effect. Answer `401` before decoding anything.
+- **Reject stale timestamps.** A signature alone does not stop a replay - a captured request stays valid forever without a freshness check. Enforce a ±5 minute window on every signed webhook.
+- **Signature verification belongs in a service, not the controller or route handler**, unit-tested against replay, tampering, and header stripping.
+- Sign over the **raw body**, never over a re-encoded structure - re-encoding changes bytes and breaks the signature.
+- A webhook that triggers a non-repeatable side effect must also be idempotent (with Symfony, see `symfony.md` → *Idempotent endpoints*).
 
 ---
 
@@ -62,8 +62,8 @@ The full rule, with the mandatory empty result when no user is authenticated, li
 `.env` files are **committed**. That single fact drives every rule here.
 
 - **A committed `.env` never holds a real secret value.** Placeholders only (`change-me-in-production`, `whsec_change-me`, `CHANGE_ME`, or empty). Real values go in `.env.local` (gitignored) locally, and in the server's environment in production.
-- **Anything prefixed `NEXT_PUBLIC_` is baked into the client bundle at build time and is public.** Never put a secret behind that prefix. `CLERK_SECRET_KEY` and `MERCURE_JWT_SECRET` correctly have no prefix - keep it that way.
-- **`APP_SECRET` and `POSTGRES_PASSWORD` ship as dev-grade placeholders** (`change-me-in-production`, `app`). Both must be replaced with generated values before a project goes to production - this is a deploy checklist item, not an optional hardening step.
+- **A variable with a public prefix (`NEXT_PUBLIC_`, `GATSBY_`) is baked into the client bundle at build time and is public.** Never put a secret behind such a prefix.
+- **Dev-grade placeholders (application secret, database password) must be replaced with generated values before production** - this is a deploy checklist item, not an optional hardening step.
 - Never log, never echo, and never put in an error message: tokens, secrets, `DATABASE_URL`, or anything derived from them.
 - Never write a real secret into `.context/`, `CHANGELOG.md`, a spec, or a commit message.
 
@@ -71,15 +71,15 @@ The full rule, with the mandatory empty result when no user is authenticated, li
 
 ## CORS
 
-`nelmio_cors.yaml` runs with `origin_regex: true` and applies to `^/`, so `CORS_ALLOW_ORIGIN` is a **regular expression**, not a literal origin.
+Know whether the CORS origin setting is a literal or a **regular expression** (`nelmio_cors.yaml` with `origin_regex: true` makes `CORS_ALLOW_ORIGIN` a regex).
 
-- **Anchor it with `^` and `$`, and escape every dot.** The shipped default is the reference to copy:
-  ```
-  CORS_ALLOW_ORIGIN=^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$
-  ```
+- **A regex origin is anchored with `^` and `$`, with every dot escaped.** A safe local default:
+	```
+	CORS_ALLOW_ORIGIN=^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$
+	```
 - Never `.*`, never `*`, never an unanchored fragment - `^https://app\.example\.com$` matches one origin; `https://app.example.com` matches `https://app-example-com.attacker.test` too.
 - Never widen it to a whole domain (`^https://.*\.example\.com$`) unless every subdomain is under your control - one forgotten DNS record is a full CORS bypass.
-- `allow_headers` is `Content-Type` + `Authorization` only. Add a header there only when a real request needs it.
+- Allow only the headers real requests need (typically `Content-Type` and `Authorization`).
 
 ---
 
@@ -87,28 +87,28 @@ The full rule, with the mandatory empty result when no user is authenticated, li
 
 The contract is `{ "message": "..." }` (see `global.md` → *Error Handling*). The message is user-facing.
 
-- **Never return an exception message straight to the client.** A database dump or S3 failure message carries the database host, the database user, or a bucket path. `BackupController` returns a generic `Backup failed.` and keeps the detail server-side - do the same in every new handler.
+- **Never return an exception message straight to the client.** A database dump or storage failure message carries the database host, the database user, or a bucket path. Return a generic message (for example `Backup failed.`) and keep the detail server-side.
 - Never return a stack trace, a file path, a SQL fragment, or a class name.
-- Authentication failures stay generic - `ClerkAuthenticator::onAuthenticationFailure()` returns the reason (`Token has expired.`, `Invalid token signature.`), which is acceptable for a token check but must never grow into "no user with that email".
+- Authentication failures stay generic - a token reason (`Token has expired.`) is acceptable, but it must never grow into "no user with that email".
 - Do not let the response distinguish "does not exist" from "not yours" for a user-scoped resource - both are `404`.
 
 ---
 
 ## Rate limiting
 
-**There is none in this project today** - no `framework.rate_limiter` config, no nginx `limit_req`. Anything that can be brute-forced or that costs money needs one before it ships:
+Check whether the project has a limiter (framework or web server) and never assume it does. Anything that can be brute-forced or that costs money needs one before it ships:
 
 - Webhook endpoints (unauthenticated by design).
 - Any endpoint that sends an email, triggers a backup, calls a paid third-party API, or writes a file.
 - Any endpoint accepting a user-supplied identifier that could be enumerated.
 
-Use Symfony's `framework.rate_limiter` and key the limiter on the authenticated user where there is one, on `$request->getClientIp()` otherwise. That IP is only trustworthy because nginx sets `X-Forwarded-For` - see `infra.md` → *Nginx + Certbot* for the renewal hook that keeps it that way.
+Use the framework's limiter (Symfony `framework.rate_limiter`), keyed on the authenticated user where there is one, on the client IP otherwise. A client IP behind a reverse proxy is only trustworthy when the proxy sets `X-Forwarded-For` and the application trusts that proxy only. A certbot renewal can strip that header (see `infra.md`).
 
 ---
 
 ## Transport and HTTP headers
 
-Both nginx configs redirect `80 → 443`, terminate TLS via certbot, and set these at **server** level:
+Redirect `80 → 443`, terminate TLS, and set these at **server** level (nginx example):
 
 ```nginx
 add_header Strict-Transport-Security "max-age=2592000" always;
@@ -117,22 +117,21 @@ add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 server_tokens off;
 ```
 
-- **Server level, not inside `location /`.** Certbot rewrites that block on every renewal and would drop them - the same trap that strips the proxy headers (see `infra.md` → *Nginx + Certbot*).
+- **Server level, not inside `location /`.** Certbot rewrites that block on every renewal and would drop them - the same trap that strips the proxy headers (see `infra.md`).
 - **`add_header` does not merge.** Adding one `add_header` inside a `location` block silently discards every header inherited from the server block. If you add one there, re-declare all of them.
-- **HSTS ships at 30 days deliberately.** Raise it to `max-age=31536000` once the domain is confirmed HTTPS-only for good, and add `includeSubDomains` only when every subdomain is HTTPS too - a wrong HSTS value cannot be taken back for the length of its max-age.
-- `X-Frame-Options: SAMEORIGIN` is on the **frontend** config only. CSP belongs there too - the API host has no UI to frame.
-
-- `client_max_body_size 20M` is set on the backend only. Any upload endpoint must enforce its own size, extension, and MIME limits in PHP as well - nginx's limit is a guardrail, not validation.
+- **Start HSTS at 30 days.** Raise it to `max-age=31536000` once the domain is confirmed HTTPS-only for good, and add `includeSubDomains` only when every subdomain is HTTPS too - a wrong HSTS value cannot be taken back for the length of its max-age.
+- `X-Frame-Options: SAMEORIGIN` and the CSP go on the host that serves the UI - an API host has no UI to frame.
+- A web server upload limit (`client_max_body_size`) is set only where uploads are expected. Any upload endpoint still enforces its own size, extension, and MIME limits in the application - the server limit is a guardrail, not validation.
 
 ---
 
 ## Frontend
 
-- **The route guard lives in `src/proxy.ts` and nowhere else.** Never re-implement an auth check in a page, a layout, or a hook - see `ai-workflow-rules.md` → *Protected Files*.
-- A guard in `proxy.ts` protects **navigation**, not data. The API re-authenticates every request independently; never rely on the frontend having hidden a button.
-- Never put a secret in a client component or in any `NEXT_PUBLIC_*` value.
-- `dangerouslySetInnerHTML` is allowed for exactly one thing in this project: the blocking theme script in `layout.tsx` (see `nextjs.md`). Never use it with a value that comes from the API, the URL, or user input.
-- Never build a redirect target from unvalidated user input - `proxy.ts` validates the locale against `routing.locales` before redirecting. Do the same for any new redirect.
+- **The route guard lives in one place, the request interception file, and nowhere else.** Never re-implement an auth check in a page, a layout, or a hook - see `ai-workflow-rules.md` → *Protected Files*.
+- That guard protects **navigation**, not data. The API re-authenticates every request independently; never rely on the frontend having hidden a button.
+- Never put a secret in a client component or in any public-prefixed variable.
+- Raw HTML injection (`dangerouslySetInnerHTML`, Twig `raw`) is allowed only for the blocking theme script (see `nextjs.md`) and, in a CMS-fed site, reviewed CMS-authored content (see `gatsby.md`). Never use it with a value that comes from the API, the URL, or user input.
+- Never build a redirect target from unvalidated user input - validate it against a known list (for example the supported locales) before redirecting.
 
 ---
 
@@ -149,16 +148,16 @@ See `global.md` → *Library Usage* for when a new dependency is justified. Secu
 
 | You're about to... | Instead |
 |---|---|
-| Compare a secret with `===` or `==` | `hash_equals()` |
-| Add a route under `/api/webhook` | Verify a signature in the controller - the firewall is `security: false` |
-| Trust `email` (or any claim) from the JWT | Only `sub` is trusted; email comes from the Clerk webhook |
-| Key a user or a user scope check on email | `clerkUserId` |
+| Compare a secret with `===` or `==` | A constant-time comparison (`hash_equals()`, `timingSafeEqual()`) |
+| Add a webhook route outside the firewall | Verify a signature or secret in its handler |
+| Trust `email` (or any claim) from a token | Only `sub` is trusted; email comes from the provider's verified channel |
+| Key a user or a user scope check on email | The provider's user id |
 | Take a user id from the request body | Derive it from the authenticated token |
-| Add a user-scoped entity | Implement `UserScopedInterface` (create the interface and extension if absent) |
-| Return `$e->getMessage()` to the client | Generic `{ "message": ... }`, log the detail server-side |
+| Add a user-scoped entity | Scope it at the data layer (Symfony: `UserScopedInterface`, creating the interface and extension if absent) |
+| Return an exception message to the client | Generic `{ "message": ... }`, log the detail server-side |
 | `404` vs `403` on someone else's record | Always `404` - do not confirm it exists |
 | Put a real secret in a committed `.env` | Placeholder in `.env`, real value in `.env.local` / server env |
-| Put a secret behind `NEXT_PUBLIC_*` | Drop the prefix - `NEXT_PUBLIC_*` ships to the browser |
+| Put a secret behind a public prefix | Drop the prefix - it ships to the browser |
 | Set `CORS_ALLOW_ORIGIN` to `.*` or an unanchored value | Anchored regex with escaped dots: `^https://app\.example\.com$` |
-| Ship an email / payment / backup endpoint with no limiter | Add `framework.rate_limiter` first |
-| Re-check auth in a page or hook | It belongs in `src/proxy.ts` |
+| Ship an email / payment / backup endpoint with no limiter | Add a rate limiter first |
+| Re-check auth in a page or hook | It belongs in the request interception file |

@@ -1,4 +1,4 @@
-﻿# Global
+# Global
 
 > These rules are **non-negotiable**. When a rule below conflicts with anything else (knowledge fragments, skill templates, your defaults), **this file wins**.
 
@@ -59,6 +59,12 @@ In object-oriented domain code, the object that owns state should enforce its ow
 
 ---
 
+## Preferences, not versions
+
+These conventions state **preferences** that outlive any release. File names, APIs, options and code snippets show how a preference looks today: they are examples, not a version to stay on. When the installed version names or does something differently, keep the preference and use that version's official way, checked in its documentation, never from memory. Never pin, downgrade or upgrade a dependency to match an example, and never write a rule that only holds for one version. This is about these documents, not about floating a project's versions: lockfiles stay committed, and container images and runtimes keep an explicit version tag (never `latest`, `lts` or no tag), upgraded deliberately. This never relaxes a security or data-isolation rule: what it guarantees holds on every version, only the file or API providing the same guarantee may differ, and when none does, stop and tell the user.
+
+---
+
 ## Code Philosophy
 
 > **These are the concrete expression of the Absolute Directive above** - the everyday form it takes in real code. Anything that contradicts them contradicts the Directive too.
@@ -78,9 +84,9 @@ In object-oriented domain code, the object that owns state should enforce its ow
 
 - **Code must be self-documenting first.** Names carry the meaning: variables, functions, and classes are named after what they represent or do (`remainingSeats`, not `n`; `isUserEligibleForDiscount`, not `check`). If a comment would only restate what a rename already makes obvious, rename instead of commenting.
 - **Write a comment only when the code alone cannot carry the information** - when leaving it out would risk confusing the next dev, or yourself in six months. That means:
-  - The **why**, never the **what**: a non-obvious business constraint, a workaround for an external bug (link the issue if there is one), a deliberate trade-off (see the `shortcut:` convention above).
-  - A pitfall that isn't visible in the code itself - e.g. "must run before X or the API returns stale data."
-  - Anything a reader could not deduce by reading the code, however carefully.
+	- The **why**, never the **what**: a non-obvious business constraint, a workaround for an external bug (link the issue if there is one), a deliberate trade-off (see the `shortcut:` convention above).
+	- A pitfall that isn't visible in the code itself - e.g. "must run before X or the API returns stale data."
+	- Anything a reader could not deduce by reading the code, however carefully.
 - **Before writing a comment, ask: would renaming or restructuring the code make it unnecessary?** If yes, do that instead. If the information genuinely lives outside the code (external constraint, business rule, history), the comment earns its place.
 - A comment that just repeats the line below it (`// increment the counter` above `count++`) is noise - remove it. It also rots: code changes, comments don't always follow, and a stale comment misleads more than no comment at all.
 
@@ -91,8 +97,8 @@ In object-oriented domain code, the object that owns state should enforce its ow
 > Rungs 3-5 of the ladder come first - standard library, then native platform feature, then an already-installed dependency. This section only governs the remaining case: nothing on hand covers the need and a **new** dependency is on the table.
 
 - **Arbitrate by size and by risk domain:**
-  - Trivial and self-contained (roughly under 20 lines, no edge case worth naming) → write it yourself, do not add a dependency for it.
-  - Anything in a pitfall-heavy domain - dates and timezones, crypto, parsing, i18n, money, encoding → use a well-maintained library whatever the line count. Hand-rolled code in these domains is wrong in ways that only surface in production.
+	- Trivial and self-contained (roughly under 20 lines, no edge case worth naming) → write it yourself, do not add a dependency for it.
+	- Anything in a pitfall-heavy domain - dates and timezones, crypto, parsing, i18n, money, encoding → use a well-maintained library whatever the line count. Hand-rolled code in these domains is wrong in ways that only surface in production.
 - Vet any new dependency for security before adding it: check maintenance activity, known CVEs, and adoption/trust level.
 - Never add a new library on your own initiative - always propose it and get the user's explicit validation first.
 
@@ -101,10 +107,10 @@ In object-oriented domain code, the object that owns state should enforce its ow
 ## Formatting
 
 - **⚠️ Indentation: TABS ONLY, NEVER SPACES** - tab width = 4. Applies to every file you write or edit (PHP, Twig, JS, TS, TSX, CSS, HTML, shell). Two exceptions only: YAML (tabs are invalid there: indent with 4 spaces per level, like the Symfony `config/**/*.yaml` files, `docker-compose*.yml` and the GitHub workflows) and files a tool rewrites in its own format (`package.json`, `composer.json`, `symfony.lock`, lockfiles, `reference.php`): never reformat those by hand.
-  - **Code you did not type is not exempt.** Anything produced by a generator (Symfony recipes and `make:*`, `create-next-app`, `shadcn add`, Prettier/ESLint auto-fixers, an IDE or tool default) arrives indented with spaces: reformat it to tabs before you finish.
-  - **Do not copy the surrounding spaces.** If a file or the repo is found indented with spaces, that is a violation to fix, not a style to match.
-  - **Tooling must agree.** `.editorconfig` says `indent_style = tab` (the Symfony recipe ships `indent_style = space`: change it), and any formatter is configured for tabs.
-  - **The reviewers check it.** A leading-space indent in a changed file is a convention violation (`/review-changes`).
+	- **Code you did not type is not exempt.** Anything produced by a generator (Symfony recipes and `make:*`, `create-next-app`, `shadcn add`, Prettier/ESLint auto-fixers, an IDE or tool default) arrives indented with spaces: reformat it to tabs before you finish.
+	- **Do not copy the surrounding spaces.** If a file or the repo is found indented with spaces, that is a violation to fix, not a style to match.
+	- **Tooling must agree.** `.editorconfig` says `indent_style = tab` (the Symfony recipe ships `indent_style = space`: change it), and any formatter is configured for tabs.
+	- **The reviewers check it.** A leading-space indent in a changed file is a convention violation (`/review-changes`).
 - **Prettier config location**: `.prettierrc.json` and `.prettierignore` live in the folder that holds the HTML, CSS, Twig or JS/TS code they format: `frontend/` for a split project, `backend/` when the backend itself ships Twig/JS/CSS, the repository root for a monolith. Never leave them at the root of a split project. The config sets `"useTabs": true` and `"tabWidth": 4` (`tabWidth` alone still indents with spaces). Whenever a folder gains such code, document the Prettier files and where they live in `.context/architecture.md`.
 - **Punctuation**: use `-` (hyphen), never `—` (em dash) in code, comments, strings, and docs.
 - **File encoding**: always write files as UTF-8 without BOM. On Windows PowerShell, never use `Set-Content` for bulk edits - use `[System.IO.File]::WriteAllText($path, $content, [System.Text.UTF8Encoding]::new($false))` instead. `Set-Content` without explicit encoding writes UTF-16 LE with BOM, which breaks Symfony dotenv and shell shebangs.

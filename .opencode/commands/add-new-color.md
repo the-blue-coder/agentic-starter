@@ -1,5 +1,5 @@
 ---
-description: "Add a new design token to the project (globals.css + @theme inline + tailwind.md documentation)"
+description: "Add a new design token to the project (global stylesheet + Tailwind theme + tailwind.md documentation)"
 ---
 
 Argument: `$ARGUMENTS`

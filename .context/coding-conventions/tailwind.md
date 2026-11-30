@@ -1,4 +1,4 @@
-﻿# Tailwind
+# Tailwind
 
 ### Class order - matters
 
@@ -28,16 +28,14 @@ Responsive (`md:`, `lg:`, ...) and state (`hover:`, `focus:`, `disabled:`, ...) 
 <div class="flex z-10 absolute top-0 left-0 font-sans text-sm">
 ```
 
-### v4 - CSS variable syntax
+### CSS variables in classes - shortest syntax
 
-Use the shorthand `(--var-name)` instead of `[var(--var-name)]`:
+Reference a CSS variable with the shortest syntax the installed Tailwind version offers, never a deprecated form:
 
 ```
-// ❌ old (v3-style): border-[var(--border-default)]
-// ✅ correct (v4):   border-(--border-default)
+// ❌ verbose or deprecated: border-[var(--border-default)]
+// ✅ shorthand:             border-(--border-default)
 ```
-
-Always use the v4 shorthand - the `[var(...)]` form triggers a deprecation warning.
 
 Prefer the mapped Tailwind utility (e.g. `bg-surface`) when the token is registered as a theme color. Use the `(--var-name)` arbitrary-value shorthand only for tokens without a dedicated utility class.
 
@@ -64,9 +62,9 @@ Always use brand token classes - no raw hex values in templates or CSS.
 
 ### Component-specific CSS - colocate, never in `globals.css`
 
-`src/app/globals.css` holds only global concerns: the Tailwind import, theme tokens (`@theme inline`, `:root`, `.dark`), `@layer base` resets. A keyframe animation or class tied to one component never lives inline there, no matter how small.
+`src/app/globals.css` holds only global concerns: the Tailwind import, theme tokens (the Tailwind theme, `:root`, `.dark`), `@layer base` resets. A keyframe animation or class tied to one component never lives inline there, no matter how small.
 
-Most of the time this doesn't come up - Tailwind utilities (or `tailwindcss-animate` / `framer-motion`) cover it. When a component genuinely needs custom CSS Tailwind can't express (a bespoke `@keyframes`, a pseudo-element trick), colocate a `<Component>.module.css` next to the component file and import it there directly:
+Most of the time this doesn't come up - Tailwind utilities (or an animation plugin / `framer-motion`) cover it. When a component genuinely needs custom CSS Tailwind can't express (a bespoke `@keyframes`, a pseudo-element trick), colocate a `<Component>.module.css` next to the component file and import it there directly:
 
 ```
 // ❌ wrong - component animation buried in globals.css
@@ -87,14 +85,14 @@ Always wrap a label and its input in `flex flex-col gap-1.5` - never rely on def
 ```tsx
 // ❌ wrong
 <div>
-    <Label htmlFor="name">Name</Label>
-    <Input id="name" />
+	<Label htmlFor="name">Name</Label>
+	<Input id="name" />
 </div>
 
 // ✅ correct
 <div className="flex flex-col gap-1.5">
-    <Label htmlFor="name">Name</Label>
-    <Input id="name" />
+	<Label htmlFor="name">Name</Label>
+	<Input id="name" />
 </div>
 ```
 
@@ -102,15 +100,15 @@ Error messages go directly after the input - no `mt-*` needed since the gap is a
 
 ```tsx
 <div className="flex flex-col gap-1.5">
-    <Label htmlFor="email">Email</Label>
-    <Input id="email" />
-    {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
+	<Label htmlFor="email">Email</Label>
+	<Input id="email" />
+	{errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
 </div>
 ```
 
 ### Arbitrary pixel values - convert to the spacing scale
 
-Never write a pixel arbitrary value (`top-[105px]`, `w-[240px]`, ...) when it maps cleanly onto Tailwind's spacing scale (`1` unit = `4px`). Divide the pixel value by 4 and use the scale utility instead.
+Never write a pixel arbitrary value (`top-[105px]`, `w-[240px]`, ...) when it maps cleanly onto Tailwind's spacing scale (by default `1` unit = `4px`). Divide the pixel value by the unit and use the scale utility instead, when the installed version generates that step.
 
 ```html
 <!-- ❌ wrong -->

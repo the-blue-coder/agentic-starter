@@ -23,7 +23,7 @@ Never add `"use client"` preemptively. Start server-side; only opt into client w
 
 ### Authentication
 
-- Auth guard lives in `src/proxy.ts` - Clerk middleware protects routes and handles redirects.
+- Auth guard lives in one place, Next.js's request interception file (`src/proxy.ts`, or the name the installed version expects) - Clerk middleware protects routes and handles redirects.
 - **Clerk** handles auth, JWT, and OAuth providers - never implement custom auth flows.
 
 ### Page titles - section-level metadata
@@ -55,7 +55,7 @@ Never add `"use client"` preemptively. Start server-side; only opt into client w
 
 > ## ⛔ NEVER USE `isLoading` ON A CONDITIONAL QUERY - USE `isPending`
 >
-> `isLoading = isPending && isFetching`. When a query is disabled (e.g. while `isSignedIn` is still `undefined`), `isFetching` is `false` → **`isLoading` is `false` even though there is no data yet** → your component sees an empty array and renders the empty state for one frame before the real data arrives.
+> Gate on "there is no data yet", never on a flag that is `false` while the query is disabled. In TanStack Query, `isLoading = isPending && isFetching`. When a query is disabled (e.g. while `isSignedIn` is still `undefined`), `isFetching` is `false` → **`isLoading` is `false` even though there is no data yet** → your component sees an empty array and renders the empty state for one frame before the real data arrives.
 >
 > ```ts
 > // ❌ WRONG - flashes empty state while query is disabled
@@ -146,15 +146,15 @@ return <ActualContent />;
 **Every component with logic/state MUST call `use[ComponentName]`.** No exceptions for complex components.
 
 - **Hook** (`use[ComponentName]`) contains **ALL** of:
-  - `useState`, `useRef`, `useRouter`, `usePathname`, `useCallback`, `useMemo`
-  - All handlers (`handleX`, `onX`)
-  - All derived `const` values (e.g. `const isActive = item.status === "active"`)
-  - All local constants and computed values
+	- `useState`, `useRef`, `useRouter`, `usePathname`, `useCallback`, `useMemo`
+	- All handlers (`handleX`, `onX`)
+	- All derived `const` values (e.g. `const isActive = item.status === "active"`)
+	- All local constants and computed values
 - **Component** contains **ONLY**:
-  - The `use[ComponentName]` call
-  - `useEffect` calls (stay in the component, NOT the hook) - each one a **one-liner** that calls a hook handler (see "Effects" below)
-  - Early returns (`if (!isOpen) { return null; }`)
-  - The JSX `return`
+	- The `use[ComponentName]` call
+	- `useEffect` calls (stay in the component, NOT the hook) - each one a **one-liner** that calls a hook handler (see "Effects" below)
+	- Early returns (`if (!isOpen) { return null; }`)
+	- The JSX `return`
 - **Every `useEffect` MUST have a `//` comment on the line above** explaining its intent. A bare `useEffect` with no comment is a convention violation.
 - **Derived values include class names**: a class-name lookup or ternary driven by a prop or state (`statusClassNames[status]`, `isActive ? "a" : "b"`), a `positionClassName`, an `isEmpty` check - all computed in the hook and returned as a named value, never written in the JSX. When a tiny presentational component has such a value it still calls its `use[ComponentName]`; that hook may contain no React hook at all (plain derivation), so it stays callable from a component with no `"use client"`.
 - **The props type lives in the component file; the hook aliases it.** The component declares and exports its props type (`export type TMyComponentProps = {...}`, at the bottom of `MyComponent.tsx`). The hook file imports it with `import type { TMyComponentProps } from "@/components/.../MyComponent"` and declares `type TUseMyComponentProps = TMyComponentProps;`, used as its argument type. The hook never redefines the props shape: no duplicated `{ ... }` literal, and no inversion where the component imports the props type from the hook file. When the hook needs only a subset of the props, alias that subset (`type TUseMyComponentProps = Pick<TMyComponentProps, "id">`). The component-to-hook and hook-to-component links are one runtime import and one type-only import, so there is no runtime cycle.
@@ -175,15 +175,15 @@ return <ActualContent />;
 ```tsx
 // ❌ WRONG - consts and logic in the component body
 const MyComponent: React.FC<TMyComponentProps> = ({ item }) => {
-    const isActive = item.status === "active";
-    const handleClick = () => doSomething();
-    return <div onClick={handleClick}>{isActive ? "yes" : "no"}</div>;
+	const isActive = item.status === "active";
+	const handleClick = () => doSomething();
+	return <div onClick={handleClick}>{isActive ? "yes" : "no"}</div>;
 };
 
 // ✅ CORRECT - everything in the hook
 const MyComponent: React.FC<TMyComponentProps> = ({ item }) => {
-    const { isActive, handleClick } = useMyComponent({ item });
-    return <div onClick={handleClick}>{isActive ? "yes" : "no"}</div>;
+	const { isActive, handleClick } = useMyComponent({ item });
+	return <div onClick={handleClick}>{isActive ? "yes" : "no"}</div>;
 };
 ```
 
@@ -205,8 +205,8 @@ src/components/lists/
 ├── ListDetail.tsx
 ├── SubscriberRow.tsx
 └── hooks/
-    ├── useListDetail.ts
-    └── useSubscriberRow.ts
+	├── useListDetail.ts
+	└── useSubscriberRow.ts
 ```
 
 - ❌ `src/components/lists/useListDetail.ts` - a hook next to its component.
@@ -220,9 +220,9 @@ A `useEffect` stays in the component, but it holds **no logic**. The listener, t
 ```tsx
 // ❌ WRONG - the effect's logic lives in the component
 useEffect(() => {
-    const intervalId = setInterval(handleTick, REFRESH_INTERVAL_MS);
+	const intervalId = setInterval(handleTick, REFRESH_INTERVAL_MS);
 
-    return () => clearInterval(intervalId);
+	return () => clearInterval(intervalId);
 }, [handleTick]);
 
 // ✅ CORRECT - one-liner; the interval and its cleanup live in the hook's handleStartTicking
@@ -233,9 +233,9 @@ useEffect(() => handleStartTicking(), [handleStartTicking]);
 ```ts
 // in the hook
 const handleStartTicking = useCallback(() => {
-    const intervalId = setInterval(() => setNow(new Date()), REFRESH_INTERVAL_MS);
+	const intervalId = setInterval(() => setNow(new Date()), REFRESH_INTERVAL_MS);
 
-    return () => clearInterval(intervalId);
+	return () => clearInterval(intervalId);
 }, []);
 ```
 
@@ -267,7 +267,7 @@ Any value derived from hook state (filtered lists, counts, booleans, formatted s
 ```ts
 // ❌ wrong - derived inline in JSX, computed twice
 {sidebarPeriods.filter(p => p.status === "sent").length > 0 && (
-    <span>{sidebarPeriods.filter(p => p.status === "sent").length}</span>
+	<span>{sidebarPeriods.filter(p => p.status === "sent").length}</span>
 )}
 
 // ✅ correct - computed once in the hook, returned as a named value
@@ -337,7 +337,7 @@ export const formatDate = (d: string) => moment(d).format("MMM D");
 
 ### Every component is `const X: React.FC` - pages, layouts and special files included
 
-**No exception.** `page.tsx`, `layout.tsx` (root layout too), `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, `template.tsx`, providers and every shadcn/ui component are written as a typed arrow-function constant and exported with `export default` on the last line. Without props it is `React.FC` all the same. Next.js's generated helper types (`PageProps<"/route">`, `LayoutProps<"/route">`, produced by `pnpm exec next typegen`) are the props type of pages and layouts. An async Server Component is `const Page: React.FC<...> = async (...) => { ...; return ...; }` (React 19 types allow the Promise). Every component, async or not, has a block body with an explicit `return`, never an expression body (`=> (...)` or `=> <X />`), so every component reads the same way.
+**No exception.** `page.tsx`, `layout.tsx` (root layout too), `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, `template.tsx`, providers and every shadcn/ui component are written as a typed arrow-function constant and exported with `export default` on the last line. Without props it is `React.FC` all the same. Pages and layouts take the route props types Next.js generates when it offers them (such as `PageProps<"/route">` and `LayoutProps<"/route">` from `pnpm exec next typegen`), and a declared props type otherwise. An async Server Component is `const Page: React.FC<...> = async (...) => { ...; return ...; }` (React's types allow the Promise). Every component, async or not, has a block body with an explicit `return`, never an expression body (`=> (...)` or `=> <X />`), so every component reads the same way.
 
 ```tsx
 // ❌ WRONG
@@ -488,20 +488,20 @@ Inject a **blocking inline** `<script>` in `src/app/layout.tsx` inside `<head>`,
 
 ```tsx
 <head>
-    <script
-        dangerouslySetInnerHTML={{
-            __html: `
-                (function() {
-                    try {
-                        var t = localStorage.getItem('theme');
-                        if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                            document.documentElement.classList.add('dark');
-                        }
-                    } catch(e) {}
-                })();
-            `,
-        }}
-    />
+	<script
+		dangerouslySetInnerHTML={{
+			__html: `
+				(function() {
+					try {
+						var t = localStorage.getItem('theme');
+						if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+							document.documentElement.classList.add('dark');
+						}
+					} catch(e) {}
+				})();
+			`,
+		}}
+	/>
 </head>
 ```
 
@@ -509,7 +509,7 @@ Inject a **blocking inline** `<script>` in `src/app/layout.tsx` inside `<head>`,
 - First child of `<head>`, before any `<link>` or `<style>`.
 - Wrap in `try/catch` - `localStorage` can throw in private browsing.
 - Zustand `useUIStore` theme state must initialize from `localStorage` on mount (in a `useEffect`), never from SSR.
-- Tailwind: `darkMode: 'class'` (or `@variant dark` with `.dark` in Tailwind v4).
+- Tailwind: make the `dark:` variant follow the `.dark` class, configured the way the installed version does it.
 - **Never** read `document` or `localStorage` at module level - SSR will throw.
 
 ---

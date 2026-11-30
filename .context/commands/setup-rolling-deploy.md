@@ -181,7 +181,7 @@ roll_instance() {
 }
 ```
 
-Keep the existing `git pull` + `$COMPOSE build` steps, then call `roll_instance` once per instance, in order (`backend_a`, `backend_b`, ... then `frontend_a`, `frontend_b`, ...). Remove the old `doctrine:migrations:migrate` step if present - migrations already run automatically inside `backend/docker/entrypoint.sh` on every backend container start, and rolling `_a` before `_b` already serializes this safely. **Do not add a separate one-off migration container** - if the prod Dockerfile has an `ENTRYPOINT` that ends in `exec supervisord`, a `docker compose run --rm backend_a php bin/console doctrine:migrations:migrate` never exits and hangs CI.
+Keep the existing `git pull` + `$COMPOSE build` steps, then call `roll_instance` once per instance, in order (`backend_a`, `backend_b`, ... then `frontend_a`, `frontend_b`, ...). Remove the old `doctrine:migrations:migrate` step if present - migrations already run automatically inside the backend's entrypoint script (`backend/frankenphp/docker-entrypoint.sh`) on every backend container start, and rolling `_a` before `_b` already serializes this safely. **Do not add a separate one-off migration container** - if the prod image's `ENTRYPOINT` starts the server whatever command it receives, a `docker compose run --rm backend_a php bin/console doctrine:migrations:migrate` never exits and hangs CI.
 
 Since the project is already live, this conversion needs **one unavoidable swap**: the existing single-instance container occupies the port `_a` will reuse. Add this one-time cleanup immediately before the first `roll_instance backend_a ...` call (not earlier - keep the downtime window to just that one roll, not the whole build phase):
 

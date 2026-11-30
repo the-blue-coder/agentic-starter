@@ -29,7 +29,7 @@ Wait for the user's approval of the plan before any change.
 
 ## Phase 3 - Freshness check and inputs
 
-Follow the recipe's freshness check: verify the current stable versions of the pinned tools with a quick web check, and use them rather than the pinned ones when they differ.
+Follow the recipe's freshness check: recipes pin no version, so look up the current stable releases with a quick web check, install those (the latest LTS where the recipe asks for it), and check each snippet against their official documentation before applying it.
 
 Collect the stack inputs the recipe asks for (its "information to collect" step), skipping every answer already in `architecture.md` (hosting target, domains, subdomain layout, server alias, API Platform mode, auth) and `project-overview.md`. Ask only what is still unknown. Never hardcode environment values: use `.env` files as `.context/coding-conventions/global.md` requires, and keep `.env.example` up to date.
 
