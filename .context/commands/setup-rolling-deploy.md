@@ -15,10 +15,11 @@ This command never invents project-specific values (domains, env vars, slugs) - 
 Read, in this project:
 
 - `docker-compose.yml` - does it already define `backend_a`/`backend_b` (etc.) and `frontend_a`/`frontend_b`, or plain `backend`/`frontend`?
-- `docker-compose.prod.yml` - existing prod ports per service/instance.
-- `infra/nginx/<frontend-domain>` and `infra/nginx/b.<backend-domain>` - is there already an `upstream` block, or a direct `proxy_pass http://localhost:<port>`?
-- `infra/deploy.sh` - single `up -d --wait` swap, or already a `roll_instance` loop?
-- `backend/src/Controller/HealthController.php` and `frontend/src/app/api/health/route.ts` - already present?
+- `docker-compose.prod.yml` - existing prod ports per service/instance, and whether each is bound to `127.0.0.1`.
+- the `worker` service in the compose files, if the project has one.
+- `infra/nginx/<frontend-domain>` and `infra/nginx/<backend-domain>` - is there already an `upstream` block, or a direct `proxy_pass` to `127.0.0.1:<port>` (or `localhost:<port>`)?
+- `infra/deploy.sh` - single-instance swap (`up -d --wait`), or already a `roll_instance` loop?
+- `backend/src/Controller/HealthController.php` (with API Platform: `backend/src/ApiResource/Health.php`) and `frontend/src/app/api/health/route.ts` - already present?
 - `.context/infra.md` - which topology does it currently document?
 
 From this, determine:
@@ -79,60 +80,63 @@ Same shape for `frontend_a`/`frontend_b`. **Only the first instance (`_a`) keeps
 
 **If rolling deploy is already active**: just add the new instance(s) (`backend_c`, `frontend_c`, ...), each `<<: *backend` / `<<: *frontend` with its own `container_name`, no `build:` block.
 
+**Worker**: it stays one service whatever the instance count (never `worker_b`: concurrent consumers of a Redis transport need distinct consumer names). It uses `<<: *backend`, keeps its own `entrypoint`, `restart` and `healthcheck`, and gets no `build:`.
+
 ---
 
 ## Step 5 - Update `docker-compose.override.yml`
 
-Local dev never needs more than the `_a` instance - leave it pointing only at `_a` (ports, bind mounts, hot reload). Do not add local ports for new instances.
+Local dev never needs more than the `_a` instance - leave it pointing only at `_a` (ports, bind mounts, hot reload). Do not add local ports for new instances. On first activation, point the worker's `volumes_from` at `backend_a`.
 
 ---
 
 ## Step 6 - Update `docker-compose.prod.yml`
 
-**If this is the first activation**: same lift-into-anchor treatment as Step 4, applied to the prod overrides (`restart`, `build.target`, prod `environment`/`volumes`). Apply the anchor to every instance; only `_a` overrides `build.target`.
+**If this is the first activation**: same lift-into-anchor treatment as Step 4, applied to the prod overrides (`restart`, `build.target`, prod `environment`/`volumes`). Apply the anchor to every instance and to the worker; only `_a` overrides `build.target`. Point the worker's `depends_on` at `backend_a`.
 
-**Either way**, add the new instance(s) with their assigned port:
+**Either way, every instance is bound to the loopback**, the already-running ones included: rewrite every `ports:` entry to `"127.0.0.1:<port>:<container-port>"` and point nginx at `127.0.0.1:<port>`. A public port lets a client bypass nginx and spoof `X-Forwarded-For` past the IP rate limits. The check on the server (Step 13) must list nothing for the app:
+
+```bash
+docker ps --format '{{.Names}}' | while read -r c; do docker port "$c" | grep -v ' 127\.0\.0\.1:' | sed "s/^/$c /"; done
+```
+
+Add the new instance(s) with their assigned port. Everything else comes from the anchor: do not redeclare `environment` or `networks`, which would replace the anchor's whole value.
 
 ```yaml
 backend_c:
     <<: *backend-prod
     ports:
-        - "[NEW_BACKEND_PORT]:80"
-    environment:
-        MERCURE_URL: http://mercure-mercure-1/.well-known/mercure   # only if this project uses Mercure
-    networks:
-        - default
-        - mercure_default                                            # only if this project uses Mercure
+        - "127.0.0.1:[NEW_BACKEND_PORT]:80"
 ```
 
 ```yaml
 frontend_c:
     <<: *frontend-prod
     ports:
-        - "[NEW_FRONTEND_PORT]:3000"
+        - "127.0.0.1:[NEW_FRONTEND_PORT]:3000"
 ```
 
 ---
 
 ## Step 7 - Update nginx configs
 
-`infra/nginx/<frontend-domain>` and `infra/nginx/b.<backend-domain>`:
+`infra/nginx/<frontend-domain>` and `infra/nginx/<backend-domain>`:
 
-**If this is the first activation**: wrap the current `proxy_pass http://localhost:<port>;` into an `upstream` block with passive health checks, and point `proxy_pass` at the upstream name instead:
+**If this is the first activation**: wrap the current `proxy_pass` target into an `upstream` block with passive health checks, and point `proxy_pass` at the upstream name instead:
 
 ```nginx
 upstream [project_slug]_backend {
-    server 127.0.0.1:[BACKEND_PORT_A] max_fails=1 fail_timeout=5s;
-    server 127.0.0.1:[BACKEND_PORT_B] max_fails=1 fail_timeout=5s;
+	server 127.0.0.1:[BACKEND_PORT_A] max_fails=1 fail_timeout=5s;
+	server 127.0.0.1:[BACKEND_PORT_B] max_fails=1 fail_timeout=5s;
 }
 ```
 
 ```nginx
 location / {
-    proxy_pass http://[project_slug]_backend;
-    proxy_connect_timeout 2s;
-    proxy_next_upstream error timeout;
-    # ... keep every existing proxy_set_header / proxy_http_version / client_max_body_size line as-is
+	proxy_pass http://[project_slug]_backend;
+	proxy_connect_timeout 2s;
+	proxy_next_upstream error timeout;
+	# ... keep every existing proxy_set_header / proxy_http_version / client_max_body_size line as-is
 }
 ```
 
@@ -146,48 +150,70 @@ Same pattern for the frontend config (`upstream [project_slug]_frontend { ... }`
 
 ## Step 8 - Update `infra/deploy.sh`
 
-**If this is the first activation**, replace the single `up -d --wait --remove-orphans` swap with a rolling sequence:
+**If this is the first activation**, replace the single-instance swap (both `up` commands and the migration between them) with a rolling sequence:
 
 ```bash
 HEALTH_TIMEOUT=60
 HEALTH_INTERVAL=2
 
 wait_for_health() {
-    local port="$1"
-    local elapsed=0
+	local port="$1"
+	local elapsed=0
 
-    until curl -sf "http://localhost:$port/api/health" > /dev/null; do
-        elapsed=$((elapsed + HEALTH_INTERVAL))
-        if [ "$elapsed" -ge "$HEALTH_TIMEOUT" ]; then
-            return 1
-        fi
-        sleep "$HEALTH_INTERVAL"
-    done
+	until curl -sf "http://127.0.0.1:$port/api/health" > /dev/null; do
+		elapsed=$((elapsed + HEALTH_INTERVAL))
+		if [ "$elapsed" -ge "$HEALTH_TIMEOUT" ]; then
+			return 1
+		fi
+		sleep "$HEALTH_INTERVAL"
+	done
 }
 
 roll_instance() {
-    local service="$1"
-    local port="$2"
+	local service="$1"
+	local port="$2"
 
-    echo "==> Rolling $service (port $port)..."
-    $COMPOSE up -d --no-deps "$service"
+	echo "==> Rolling $service (port $port)..."
+	$COMPOSE up -d --no-deps "$service"
 
-    if ! wait_for_health "$port"; then
-        echo "==> ERROR: $service did not become healthy within ${HEALTH_TIMEOUT}s. Aborting - the other instances are untouched and still serving."
-        exit 1
-    fi
+	if ! wait_for_health "$port"; then
+		echo "==> ERROR: $service did not become healthy within ${HEALTH_TIMEOUT}s. Aborting - the other instances are untouched and still serving."
+		exit 1
+	fi
 
-    echo "==> $service is healthy."
+	echo "==> $service is healthy."
 }
 ```
 
-Keep the existing `git pull` + `$COMPOSE build` steps, then call `roll_instance` once per instance, in order (`backend_a`, `backend_b`, ... then `frontend_a`, `frontend_b`, ...). Remove the old `doctrine:migrations:migrate` step if present - migrations already run automatically inside the backend's entrypoint script (`backend/frankenphp/docker-entrypoint.sh`) on every backend container start, and rolling `_a` before `_b` already serializes this safely. **Do not add a separate one-off migration container** - if the prod image's `ENTRYPOINT` starts the server whatever command it receives, a `docker compose run --rm backend_a php bin/console doctrine:migrations:migrate` never exits and hangs CI.
+Keep the existing `git pull` + `$COMPOSE build` steps, then call `roll_instance` once per instance, in order (`backend_a`, `backend_b`, ... then `frontend_a`, `frontend_b`, ...). **Keep the migration step**: run it once, right after `backend_a` is healthy and before the next backend instance is rolled, with `exec` in the running container:
+
+```bash
+roll_instance backend_a [BACKEND_PORT_A]
+
+echo "==> Running database migrations..."
+$COMPOSE exec -T backend_a php bin/console doctrine:migrations:migrate --no-interaction
+
+roll_instance backend_b [BACKEND_PORT_B]
+```
+
+**Worker**: if the project has one, recreate it once, after the last backend instance and before the frontends:
+
+```bash
+$COMPOSE up -d --no-deps --wait worker
+```
+
+**CI**: on first activation, rename the `backend` service to `backend_a` in the `up` and `exec` commands of the PHPStan job in `.github/workflows/deploy.yml`, which would otherwise fail and block every deploy.
+
+Keep every `--env-file` of the existing `COMPOSE` variable. When `backend/.env.prod.local` exists, it must be one of them, after `backend/.env`.
+
+The other instances still run the old code against the new schema meanwhile, so a migration must stay compatible with it. **Never use a one-off container** (`docker compose run --rm backend_a ...`): if the prod image's `ENTRYPOINT` starts the server whatever command it receives, it never exits and hangs CI.
 
 Since the project is already live, this conversion needs **one unavoidable swap**: the existing single-instance container occupies the port `_a` will reuse. Add this one-time cleanup immediately before the first `roll_instance backend_a ...` call (not earlier - keep the downtime window to just that one roll, not the whole build phase):
 
 ```bash
 docker rm -f [project_slug]_backend 2>/dev/null || true
 roll_instance backend_a [BACKEND_PORT_A]
+$COMPOSE exec -T backend_a php bin/console doctrine:migrations:migrate --no-interaction
 roll_instance backend_b [BACKEND_PORT_B]
 ```
 
@@ -199,13 +225,27 @@ Same for frontend (`docker rm -f [project_slug]_frontend` right before `roll_ins
 
 ## Step 9 - Update `infra/first-deploy.sh`
 
-Update it for consistency (in case the server is ever rebuilt from scratch) even though it won't run now: it should start **all** instances directly with `up -d --build --wait`, no rolling logic - nothing is live yet in that scenario.
+Update it for consistency (in case the server is ever rebuilt from scratch) even though it won't run now: no rolling logic - nothing is live yet in that scenario. Start **all** instances but not the worker, migrate with `exec` on `backend_a`, then start the worker:
+
+```bash
+SERVICES=$($COMPOSE config --services | grep -v '^worker')
+$COMPOSE up -d --build --wait $SERVICES
+$COMPOSE exec -T backend_a php bin/console doctrine:migrations:migrate --no-interaction
+$COMPOSE up -d --wait
+```
 
 ---
 
 ## Step 10 - Add health endpoints (skip whichever already exists)
 
-**Backend** - `GET /api/health`, no auth, `200 {"status":"ok"}` after a DB ping, `503 {"status":"error","message":...}` otherwise. Follow this project's "raw SQL never in services" convention (check `.context/coding-conventions/symfony.md` or `backend/`'s actual convention doc) - put the DB ping in a repository, not the service:
+**Backend with API Platform** (no classic controllers) - skip the controller version below. `GET /api/health` is a non-entity resource, public (`PUBLIC_ACCESS` in `access_control`, no `security:` attribute):
+
+- `src/ApiResource/Health.php`: `#[ApiResource(uriTemplate: '/health', operations: [new Get(formats: ['json'], provider: HealthProvider::class)])]`, with an identifier property `id = 'health'` and `status = 'ok'`; add `json: ['application/json']` to `formats` in `config/packages/api_platform.yaml`.
+- `src/State/HealthProvider.php`: implements `ProviderInterface`, calls the repository below and throws `ServiceUnavailableHttpException` (503) when the ping fails.
+- `src/Repository/HealthRepository.php`: as below.
+- The backend image's compose healthcheck calls `http://localhost/api/health`.
+
+**Backend without API Platform** - `GET /api/health`, no auth, `200 {"status":"ok"}` after a DB ping, `503 {"status":"error","message":...}` otherwise. Follow this project's "raw SQL never in services" convention (check `.context/coding-conventions/symfony.md` or `backend/`'s actual convention doc) - put the DB ping in a repository, not the service:
 
 `backend/src/Repository/HealthRepository.php`:
 ```php
@@ -220,21 +260,21 @@ use Throwable;
 
 class HealthRepository
 {
-    public function __construct(
-        private Connection $connection,
-    ) {
-    }
+	public function __construct(
+		private Connection $connection,
+	) {
+	}
 
-    public function pingDatabase(): bool
-    {
-        try {
-            $this->connection->executeQuery('SELECT 1');
+	public function pingDatabase(): bool
+	{
+		try {
+			$this->connection->executeQuery('SELECT 1');
 
-            return true;
-        } catch (Throwable) {
-            return false;
-        }
-    }
+			return true;
+		} catch (Throwable) {
+			return false;
+		}
+	}
 }
 ```
 
@@ -250,15 +290,15 @@ use App\Repository\HealthRepository;
 
 class HealthService
 {
-    public function __construct(
-        private HealthRepository $healthRepository,
-    ) {
-    }
+	public function __construct(
+		private HealthRepository $healthRepository,
+	) {
+	}
 
-    public function isDatabaseHealthy(): bool
-    {
-        return $this->healthRepository->pingDatabase();
-    }
+	public function isDatabaseHealthy(): bool
+	{
+		return $this->healthRepository->pingDatabase();
+	}
 }
 ```
 
@@ -279,23 +319,23 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api/health')]
 class HealthController extends AbstractController
 {
-    public function __construct(
-        private HealthService $healthService,
-    ) {
-    }
+	public function __construct(
+		private HealthService $healthService,
+	) {
+	}
 
-    #[Route('', methods: ['GET'])]
-    public function check(): JsonResponse
-    {
-        if (!$this->healthService->isDatabaseHealthy()) {
-            return $this->json([
-                'status' => 'error',
-                'message' => 'Database connection failed.',
-            ], Response::HTTP_SERVICE_UNAVAILABLE);
-        }
+	#[Route('', methods: ['GET'])]
+	public function check(): JsonResponse
+	{
+		if (!$this->healthService->isDatabaseHealthy()) {
+			return $this->json([
+				'status' => 'error',
+				'message' => 'Database connection failed.',
+			], Response::HTTP_SERVICE_UNAVAILABLE);
+		}
 
-        return $this->json(['status' => 'ok']);
-    }
+		return $this->json(['status' => 'ok']);
+	}
 }
 ```
 
@@ -308,7 +348,7 @@ If the project has a global request listener guarding a route prefix (e.g. an ad
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  return NextResponse.json({ status: "ok" });
+	return NextResponse.json({ status: "ok" });
 }
 ```
 
@@ -342,16 +382,16 @@ Document the new instance count and ports. If this project's `infra.md` still de
 
 Tell the user the exact sequence (do not run the push / prod-deploy / nginx-reload steps below yourself without confirmation - unlike the port registry edit in Step 11, these touch the live site and its git history):
 
-1. Commit and push the changes to `main` - this triggers `infra/deploy.sh` via GitHub Actions, which performs the rolling swap described in Step 8 (including the one-time `docker rm -f` if this was the first activation).
+1. Commit and push the changes to `main` - this triggers `infra/deploy.sh` via GitHub Actions, which performs the rolling swap described in Step 8 (including the one-time `docker rm -f` if this was the first activation). It only rolls the services it lists, so every instance must appear there for its port binding to apply.
 2. **One-time manual nginx update** (not handled by `deploy.sh`): SSH to the server and install the new nginx configs, then reload:
    ```bash
    ssh contabo
    cd /home/www/<project-slug>
    cp infra/nginx/<frontend-domain> /etc/nginx/sites-available/<frontend-domain>
-   cp infra/nginx/b.<backend-domain> /etc/nginx/sites-available/b.<backend-domain>
+   cp infra/nginx/<backend-domain> /etc/nginx/sites-available/<backend-domain>
    nginx -t && systemctl reload nginx
    ```
-3. Verify: hit both domains, confirm `GET https://<frontend-domain>/api/health` and `GET https://b.<backend-domain>/api/health` both return `200`.
+3. Verify: hit both domains, confirm `GET https://<frontend-domain>/api/health` and `GET https://<backend-domain>/api/health` both return `200`, that the worker is running (`docker ps`), and that the port check of Step 6 lists nothing for the app.
 
 ---
 

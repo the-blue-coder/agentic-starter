@@ -4,7 +4,7 @@
 >
 > Security and data isolation are listed under **Never simplify away** in `global.md`'s Absolute Directive. The decision ladder never applies to the rules below: "the minimum that works" is not a valid argument against any of them.
 >
-> A rule that names a tool (Clerk, Symfony, Next.js, nginx) applies when the project uses it. With another tool, provide the same guarantee its way.
+> A rule that names a tool (Symfony, LexikJWTAuthenticationBundle, Next.js, nginx) applies when the project uses it. With another tool, provide the same guarantee its way.
 
 ---
 
@@ -14,22 +14,36 @@ Untrusted input enters at a few known places. Validate at the boundary, not deep
 
 | Boundary | Entry point (example) | Guard |
 | --- | --- | --- |
-| Browser → frontend | the request interception file (Next.js proxy) | The auth provider protects the signed-in route group |
+| Browser → frontend | the request interception file (Next.js proxy) | Redirects visitors without a session cookie away from the signed-in route group |
 | Browser → API | the API firewall (Symfony `security.yaml`) | An authenticator that verifies the token signature and expiry |
-| Auth provider → API | its webhook route | Signature check on the raw body |
+| Third-party service → API | its webhook route | Signature check on the raw body |
 | Internal job → API | its webhook route (for example the backup runner) | Shared secret header check |
 
 **A webhook route excluded from the firewall (`security: false`) has only its own check between the internet and your database.** Never add such a route without a signature or secret check.
 
 ---
 
+## Authentication
+
+The backend owns authentication (Symfony with LexikJWTAuthenticationBundle). A project whose `.context/architecture.md` records another provider keeps it and provides the same guarantees its way.
+
+- **Passwords are stored with the framework's password hasher** and never compared in plain text, logged, or returned.
+- **Login, registration, and password reset are rate limited** (Symfony `login_throttling` and the rate limiter), and their errors never reveal whether an account exists.
+- **The JWT travels only in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie** set by the backend: never in a response body, a URL, `localStorage`, or a cookie readable by JavaScript. Logout expires the cookie.
+- **Tokens are short-lived** (hours, not months) and signed with a key pair kept out of Git.
+- **Tokens are revocable.** Expiring the cookie does not stop a copied token: logout revokes it server-side (Lexik `blocklist_token`), in a store shared by every instance that survives a deploy. A password reset or change invalidates every token of that user (for example a token version stored on the user, copied into the token and compared on each request).
+- **Cookie authentication needs CSRF protection**: `SameSite=Lax` does not stop a sibling subdomain, so every state-changing request that uses or sets the session cookie (login included) checks that its `Origin` is an allowed one and accepts only the API's JSON content types. A file upload is the one exception: `multipart/form-data` on explicitly listed routes only, with the same `Origin` check plus a required custom header that an HTML form cannot send. A webhook authenticated by its own secret or signature is exempt: it sends no `Origin`.
+- **A password-reset link is single-use, expires quickly**, and only its hash is stored.
+
+---
+
 ## Token authentication - what is verified, and what is not
 
-Verify the **signature** (against the provider's JWKS) and the **expiry** (`exp` / `nbf`) of every token, and treat everything you did not explicitly verify as untrusted.
+Verify the **signature** (with the public key, or the provider's JWKS for a third-party token) and the **expiry** (`exp` / `nbf`) of every token, and treat everything you did not explicitly verify as untrusted.
 
-- **Never make an authorization decision from a token claim.** Only the subject (`sub`) is trusted, and only to look up the local user.
-- **An email claim in a token is not verified.** The provider's verified channel (its webhook or API) is the source of truth for email - never branch on a token's email.
-- **The user identifier is the provider's user id (for Clerk, `clerkUserId`), never the email.** Emails change and can be re-registered. Never key a user, a permission, or a user scope check on one.
+- **Never make an authorization decision from a token claim.** Only the subject (`sub`) is trusted, and only to look up the local user. Revocation claims (`jti`, a token version) may only reject a token, never grant anything.
+- **An email claim in a token is not verified.** The stored, verified address is the source of truth - never branch on a token's email.
+- **The user identifier is the user's id (or the external provider's), never the email.** Emails change and can be re-registered. Never key a user, a permission, or a user scope check on one.
 - **When a valid token auto-provisions the local user**, no code may assume "the user row exists ⇒ the webhook ran".
 - When one auth instance serves more than one application, verify the `azp` claim against the frontend origin (or the audience claim) before trusting the token.
 
@@ -121,6 +135,7 @@ server_tokens off;
 - **`add_header` does not merge.** Adding one `add_header` inside a `location` block silently discards every header inherited from the server block. If you add one there, re-declare all of them.
 - **Start HSTS at 30 days.** Raise it to `max-age=31536000` once the domain is confirmed HTTPS-only for good, and add `includeSubDomains` only when every subdomain is HTTPS too - a wrong HSTS value cannot be taken back for the length of its max-age.
 - `X-Frame-Options: SAMEORIGIN` and the CSP go on the host that serves the UI - an API host has no UI to frame.
+- **Roll a CSP out as `Content-Security-Policy-Report-Only`**, fix what the browser console reports, then enforce it. List the origins the project really uses, never a bare `*` or `https:` source.
 - A web server upload limit (`client_max_body_size`) is set only where uploads are expected. Any upload endpoint still enforces its own size, extension, and MIME limits in the application - the server limit is a guardrail, not validation.
 
 ---
@@ -150,8 +165,10 @@ See `global.md` → *Library Usage* for when a new dependency is justified. Secu
 |---|---|
 | Compare a secret with `===` or `==` | A constant-time comparison (`hash_equals()`, `timingSafeEqual()`) |
 | Add a webhook route outside the firewall | Verify a signature or secret in its handler |
-| Trust `email` (or any claim) from a token | Only `sub` is trusted; email comes from the provider's verified channel |
-| Key a user or a user scope check on email | The provider's user id |
+| Trust `email` (or any claim) from a token | Only `sub` is trusted; email comes from the stored, verified address |
+| Key a user or a user scope check on email | The user's id |
+| Treat an expired cookie as a logout | Revoke the token server-side; revoke all of them on a password change |
+| Store the JWT in `localStorage` or a script-readable cookie | `HttpOnly`, `Secure`, `SameSite=Lax` cookie set by the backend |
 | Take a user id from the request body | Derive it from the authenticated token |
 | Add a user-scoped entity | Scope it at the data layer (Symfony: `UserScopedInterface`, creating the interface and extension if absent) |
 | Return an exception message to the client | Generic `{ "message": ... }`, log the detail server-side |

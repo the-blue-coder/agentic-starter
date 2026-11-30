@@ -12,7 +12,7 @@
 | Database       | [e.g. PostgreSQL] | |
 | Frontend       | [e.g. Next.js, plain HTML; use `None` if there is no user-facing UI] | |
 | Styling        | [e.g. Tailwind CSS] | |
-| Auth           | [e.g. Clerk, custom sessions] | |
+| Auth           | [e.g. Symfony + Lexik JWT cookie] | |
 
 ## Testing
 

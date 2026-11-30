@@ -23,8 +23,10 @@ Never add `"use client"` preemptively. Start server-side; only opt into client w
 
 ### Authentication
 
-- Auth guard lives in one place, Next.js's request interception file (`src/proxy.ts`, or the name the installed version expects) - Clerk middleware protects routes and handles redirects.
-- **Clerk** handles auth, JWT, and OAuth providers - never implement custom auth flows.
+- **The backend owns authentication** (Symfony with LexikJWTAuthenticationBundle; a project whose `.context/architecture.md` records another provider keeps it). The JWT lives only in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie the backend sets: never read, decode, or store it in JavaScript (no `localStorage`, no cookie written by the client, no `Authorization` header built in the browser).
+- Auth guard lives in one place, Next.js's request interception file (`src/proxy.ts`, or the name the installed version expects). It only checks that the session cookie is present and redirects; the API verifies the token on every request.
+- Browser calls send the cookie (`credentials: "include"`, set once in `api.ts`); Server Components forward it in `server.ts`. A `401` sends the user to the login page (except from the login call itself, which is a form error).
+- The signed-in user comes from the API (`GET /api/me`) through one `useSession` query, never from the token.
 
 ### Page titles - section-level metadata
 
@@ -55,32 +57,34 @@ Never add `"use client"` preemptively. Start server-side; only opt into client w
 
 > ## ⛔ NEVER USE `isLoading` ON A CONDITIONAL QUERY - USE `isPending`
 >
-> Gate on "there is no data yet", never on a flag that is `false` while the query is disabled. In TanStack Query, `isLoading = isPending && isFetching`. When a query is disabled (e.g. while `isSignedIn` is still `undefined`), `isFetching` is `false` → **`isLoading` is `false` even though there is no data yet** → your component sees an empty array and renders the empty state for one frame before the real data arrives.
+> Gate on "there is no data yet", never on a flag that is `false` while the query is disabled. In TanStack Query, `isLoading = isPending && isFetching`. When a query is disabled (e.g. while the session is still loading), `isFetching` is `false` → **`isLoading` is `false` even though there is no data yet** → your component sees an empty array and renders the empty state for one frame before the real data arrives.
 >
 > ```ts
 > // ❌ WRONG - flashes empty state while query is disabled
-> const { data, isLoading } = useQuery({ enabled: !!isSignedIn, ... })
+> const { data, isLoading } = useQuery({ enabled: !!user, ... })
 >
 > // ✅ CORRECT - stays pending until data is actually available
-> const { data, isPending: isLoading } = useQuery({ enabled: !!isSignedIn, ... })
+> const { data, isPending: isLoading } = useQuery({ enabled: !!user, ... })
 > ```
 >
 > **Every `useQuery` with an `enabled:` condition MUST alias `isPending` as `isLoading`. No exceptions.**
 
 ---
 
-**The Clerk trap**: `isSignedIn` starts as `undefined` while Clerk initialises. This makes the `enabled:` flash bug above even more likely - always combine the `isPending` fix with an `!isLoaded` gate.
+**The session trap**: `user` is `undefined` while the session query is still loading. This makes the `enabled:` flash bug above even more likely - always combine the `isPending` fix with the session's own pending gate.
 
-**Rule**: every authenticated screen must include `!isLoaded` (Clerk) in its loading gate.
+**Rule**: every authenticated screen must include the session's pending state in its loading gate.
+
+Gate a query on `user` only when it needs a value from it. The cookie already authenticates every other query, so it starts alongside the session query instead of waiting one round trip for it.
 
 ```ts
-const { getToken, isLoaded, isSignedIn } = useAuth();
+const { isPending: isSessionLoading, user } = useSession();
 
-const { isPending: isLoadingA } = useQuery({ enabled: !!isSignedIn, ... });
-const { isPending: isLoadingB } = useQuery({ enabled: !!isSignedIn, ... });
+const { isPending: isLoadingA } = useQuery({ ... }); // runs in parallel with the session
+const { isPending: isLoadingB } = useQuery({ enabled: !!user, ... }); // needs a value from user
 
-// Correct - Clerk + all queries
-const isLoading = !isLoaded || isLoadingA || isLoadingB;
+// Correct - session + all queries
+const isLoading = isSessionLoading || isLoadingA || isLoadingB;
 ```
 
 ```tsx
@@ -310,7 +314,7 @@ export const formatDate = (d: string) => moment(d).format("MMM D");
 |---|---|---|
 | Server state (client pages) | TanStack Query | Never use in Server Components |
 | Server state (SSR pages) | Native `fetch` in Server Components | No TanStack Query here |
-| Global client state | Zustand stores in `src/store/` | `useAuthStore`, `useUIStore` |
+| Global client state | Zustand stores in `src/store/` | `useUIStore` (the session is server state, not a store) |
 | Form state | React Hook Form + Zod (`src/schemas/`) | See Forms below |
 | Local UI state | `useState` | Toggles/modals only - never for API data |
 
@@ -479,7 +483,6 @@ src/lib/<domain>/
 | **BProgress** | Progress bar on route transitions; wrap in a client component, mount in root layout. |
 | **next-intl** | i18n - all user-facing strings must go through it, never hardcode. |
 | **react-cookie-consent** | Cookie consent - `CookieConsentBanner` in `src/components/layout/`; mount once in root layout. |
-| **Clerk** | Auth (sessions, JWT, OAuth) - never implement custom auth flows. |
 | **Moment.js** | Date/time formatting - never use raw `Date` methods for display or arithmetic. Date helpers live in `src/lib/shared/dates.ts`, never in `src/lib/utils.ts`. |
 
 ### Theme flash prevention (dark/light mode)
@@ -531,7 +534,7 @@ Inject a **blocking inline** `<script>` in `src/app/layout.tsx` inside `<head>`,
 | Effect body with a listener/timer/subscription/condition in the component | One-liner `useEffect(() => handleStartX(), [handleStartX])`; the logic and cleanup live in the hook handler |
 | Class-name ternary or lookup (`isActive ? ... : ...`) in the JSX | Compute it in the hook, return a `xClassName` value |
 | `useState` for API data | TanStack Query (client) or native `fetch` (SSR) |
-| `useContext` for auth/UI state | Zustand store |
+| `useContext` for auth/UI state | `useSession` for the session, a Zustand store for UI state |
 | `setIsLoading(false)` after form success + navigation | Keep disabled; use `isNavigating` combined with `isSubmitting` |
 | `finally { setIsLoading(false) }` on navigating form | Never - let RHF reset `isSubmitting` |
 | `process.env.NEXT_PUBLIC_*` in a component | `src/lib/shared/constants.ts` |

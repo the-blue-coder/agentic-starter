@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Make tokens revocable: logout blocklists the token and a password reset or change invalidates all of the user's tokens (`security.md`, Symfony + Next.js + Contabo recipe).
+- Use a dedicated deploy key for `CONTABO_SSH_PRIVATE_KEY` instead of printing the server's private SSH key (recipe).
+- Read the production database password from the untracked `backend/.env.prod.local`; every production compose command now passes both `--env-file` flags (recipe, `infra/`).
+- Require every instance, already-running ones included, to be bound to `127.0.0.1`, with a check command (`/setup-rolling-deploy`, `/teardown-rolling-deploy`, `infra/nginx`).
+- Add a report-only Content-Security-Policy to the frontend nginx configs and say how to adjust and enforce it (`security.md`, recipe, `infra/nginx`).
+- Keep rate limiter counters (`login_throttling` included) in a shared Redis pool instead of each container's filesystem (recipe).
+- Rate limit the backup webhook (`/setup-backup`).
+- Reject tokens and fail logout when Redis is unreachable, email the owner on a password change, and restrict the production env file to its owner (recipe).
+- Check published ports with `docker port`, which works without root, instead of `ss` process names (recipe, `/setup-rolling-deploy`, `/teardown-rolling-deploy`, `/setup-stack`).
+
+### Fixed
+- Start or update the Messenger worker only after the migrations, so new code never runs against an old schema (`infra/deploy.sh`, `infra/first-deploy.sh`, recipe, `/setup-rolling-deploy`, `/teardown-rolling-deploy`).
+- Describe the API Platform health resource in `/setup-rolling-deploy`, not only the controller.
+- Define the Messenger `worker` service in the recipe's compose files, deploy scripts and rolling deploy commands: without it no account email was sent.
+- Allow file uploads under the CSRF rule: `multipart/form-data` on listed routes only, with the `Origin` check and a custom header (`security.md`, `global.md`, recipe).
+- Fix setup instructions that would fail: the local env file is optional so CI can start the backend, rolling deploy renames the service in the PHPStan job, new instances keep the anchor's environment, nginx config names no longer double the `b.` prefix, and the recipe states what `postgres` and `redis` need.
+- Harden `/setup-backup`: exempt the webhook from the CSRF check, fail closed on an empty secret, and never return the error detail.
+
+### Removed
+- Clerk: authentication is now Symfony with LexikJWTAuthenticationBundle and a JWT in an `HttpOnly` cookie (`nextjs.md`, `security.md` with a new "Authentication" section, the Symfony + Next.js recipe, the architecture template). The recipe also says to keep the auth guard when removing i18n.
+
 ### Changed
 - Teach `/update-starter` to write version-independent preferences, version-free recipes and project-free text, and where a security rule must go to reach existing projects; remove the stale `middleware.ts`, `supervisord` and old entrypoint mentions from the Symfony + Next.js recipe and `/setup-rolling-deploy`.
 - Stop pinning versions in the stack recipes: they install the latest stable releases (latest LTS for the Twig stack), present their snippets as examples to check against the installed versions, and `/setup-stack` follows (`.context/stacks/`, `setup-stack.md`). Projects still fix their versions: committed lockfiles, explicit image tags (never `latest` or `lts`), and no PostgreSQL mount change on an existing database before a verified backup and migration (`global.md`).
@@ -57,6 +79,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add a complete Summary section at the top of the README, and reorder its workflow section: framing first, then features, then quick fixes.
 
 ### Fixed
+- The rolling deploy of the Symfony + Next.js recipe and `/setup-rolling-deploy` runs the migrations again, with `exec` in `backend_a`, instead of relying on an entrypoint the starter does not ship.
+- Harden the Symfony + Next.js recipe: authentication wiring (default-deny access control, firewalls, CSRF listener, trusted proxy, registration and password reset), a production CORS origin without localhost, real secrets in untracked env files with a required production file, and security headers in the rolling-deploy nginx snippets. `/setup-rolling-deploy` binds new instances' ports to the loopback.
 - Run the weekly security rules refresh in the starter repository only, so a project cloned from it never runs it (`update-security-rules.yaml`, `docs/security-rules.md`).
 - The `security-reviewer` agents read the committed OWASP rules instead of running a removed updater, and `/review-security` no longer announces a refresh or names one project's classes (both agents, `review-security.md`).
 - Fix the `/setup-backup` Mode A template: `BackupRun` no longer carries `#[ApiProperty(identifier: true)]` on `file` (the S3 key contains `/`, so the real 200 response failed with a 400), and the command now documents the forced test secret in `phpunit.dist.xml`, the 200 case the test must cover, the `postgresql-client` version note and the `null://null` default for the committed `MAILER_DSN`.

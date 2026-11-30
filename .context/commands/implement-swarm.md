@@ -30,31 +30,31 @@ For a new batch:
 
    ```json
    {
-     "batch_id": "batch-yyyy_mm_dd_hh_ii_ss",
-     "phase": "preparing",
-     "target_branch": "main",
-     "base_sha": "<full commit SHA>",
-     "specs": [
-      {
-        "id": "<spec-id>",
-        "worktree": ".worktrees/<spec-id>",
-        "branch": "feature/<spec-id>",
-        "worker": "pending",
-        "worker_attempt": 0,
-        "review": "pending",
-        "review_round": 0,
-        "worktree_cleanup": "pending",
-        "branch_cleanup": "pending"
-      }
-    ],
-    "integration_worktree": ".worktrees/.parallel-batches/<batch-id>/integration",
-    "integration_cleanup": "pending",
-    "transfer_verified": false,
-    "preflight_paths": [],
-    "paths": [],
-    "artifacts": []
-  }
-  ```
+   	"batch_id": "batch-yyyy_mm_dd_hh_ii_ss",
+   	"phase": "preparing",
+   	"target_branch": "main",
+   	"base_sha": "<full commit SHA>",
+   	"specs": [
+   		{
+   			"id": "<spec-id>",
+   			"worktree": ".worktrees/<spec-id>",
+   			"branch": "feature/<spec-id>",
+   			"worker": "pending",
+   			"worker_attempt": 0,
+   			"review": "pending",
+   			"review_round": 0,
+   			"worktree_cleanup": "pending",
+   			"branch_cleanup": "pending"
+   		}
+   	],
+   	"integration_worktree": ".worktrees/.parallel-batches/<batch-id>/integration",
+   	"integration_cleanup": "pending",
+   	"transfer_verified": false,
+   	"preflight_paths": [],
+   	"paths": [],
+   	"artifacts": []
+   }
+   ```
 
   Each spec also has `"excluded": false`, set to `true` with a `"excluded_reason"` when the spec is set aside (see autonomous mode); excluded specs are skipped by every later phase and by cleanup. `phase` is one of `preparing`, `preparation-blocked`, `implementing`, `workers-blocked`, `reviewing`, `review-blocked`, `integrating`, `integration-blocked`, `transferring`, or `cleanup-pending`. Worker and review states are `pending`, `running`, `passed`, or `failed`; worktree/branch cleanup states are `pending`, `complete`, or `failed`. Each `preflight_paths` entry records an allowed pre-existing target change as a normalized repository-relative path, its kind (`spec`, `design`, or `progress-tracker`), and its SHA-256. Each `paths` entry records a normalized repository-relative path, its pre-transfer SHA-256 or `absent`, its expected final SHA-256 or `absent` for deletion, a registered temporary sibling path (or `null` for deletion), and a transfer state (`pending`, `applying`, or `complete`). Each `artifacts` entry records a final path under this batch directory, its registered `.tmp` sibling path, its SHA-256, and a cleanup state (`pending`, `removing`, or `complete`). Populate every path snapshot before copying the first file. Write updates to a temporary sibling file and rename it over the manifest so an interruption cannot leave a half-written manifest. Never store secrets in it.
 8. Before and after every worktree or branch mutation, update the manifest. If interrupted between the Git operation and its following manifest update, reconcile the manifest against read-only `git worktree list`, `git branch --list`, and filesystem checks before doing anything else.
@@ -127,7 +127,7 @@ Clean up only after the complete target transfer has been verified and recorded.
 3. Remove the integration worktree only after confirming its final diff is fully represented in the target checkout.
 4. Record each successful worktree and branch removal immediately. If any removal fails or the process is interrupted, leave the manifest with `phase: cleanup-pending`; do not report cleanup complete. A resume must skip already-removed paths/branches and retry only verified remaining cleanup.
 5. After all recorded worktrees and branches are confirmed absent and target hashes remain verified, remove only the registered artifacts whose current SHA-256 still matches the manifest. Before deleting an artifact, set its cleanup state to `removing`; verify and remove its final file and registered `.tmp` sibling, then set the state to `complete`. On resume, accept both files as absent only if cleanup is `removing` or `complete`. Preserve any artifact with a different hash and any unregistered file; stop and report it. Delete the manifest last and remove the now-empty batch state directory. If a worktree exists without a readable manifest, do not remove it automatically; report it for inspection.
-6. Restore the project's runtime to the primary checkout (for a Docker stack, `docker compose up -d --no-deps backend_a frontend_a` from it, per `.context/architecture.md`), so no running container keeps mounting a worktree that was removed.
+6. Restore the project's runtime to the primary checkout (for a Docker stack, `docker compose up -d --no-deps backend_a worker frontend_a` from it, per `.context/architecture.md`), so no running container keeps mounting a worktree that was removed.
 
 When cleanup succeeds, deliver the final report defined in `.context/commands/autonomous-mode.md`. State that the combined changes are on the configured target branch, uncommitted and unstaged, and that only the user's later direct `/commit-and-push` invocation can commit and push.
 

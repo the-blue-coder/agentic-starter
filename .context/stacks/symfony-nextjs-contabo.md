@@ -9,7 +9,7 @@
 
 Tools move faster than this file. Before scaffolding or auditing anything:
 
-1. Look up the current stable releases of the tools in the Stack table below (Symfony, Next.js, API Platform, Clerk SDKs, Tailwind and the others) - a quick web check is enough, no need for exhaustive research.
+1. Look up the current stable releases of the tools in the Stack table below (Symfony, Next.js, API Platform, LexikJWTAuthenticationBundle, Tailwind and the others) - a quick web check is enough, no need for exhaustive research.
 2. If a snippet or pattern here is stale (a new major version, a deprecated API, a changed recommended pattern), don't silently follow the old instructions and don't silently switch to the new one either:
    - Tell the user what changed and what you're switching to.
    - **Update this file in place** (snippets and gotchas, without adding version numbers; name a version only for a gotcha that exists in it alone) so the next project init starts from the corrected version instead of drifting back into the same staleness.
@@ -18,7 +18,7 @@ Tools move faster than this file. Before scaffolding or auditing anything:
 
 This makes the recipe a living document, the same way `.context/coding-conventions/*.md` already are - it should improve every time it's used, not just the first time it was written.
 
-One paragraph description (for architecture selection): **Symfony + API Platform backend, Next.js (App Router) frontend, Clerk auth, Docker Compose, deployed to a Contabo VPS behind nginx + certbot, with GitHub Actions CI/CD.**
+One paragraph description (for architecture selection): **Symfony + API Platform backend, Next.js (App Router) frontend, Symfony authentication with a JWT cookie, Docker Compose, deployed to a Contabo VPS behind nginx + certbot, with GitHub Actions CI/CD.**
 
 ---
 
@@ -35,14 +35,14 @@ Reference architecture for /architecture. Use it to inform the project-specific 
 | Static analysis | PHPStan level 8 + Symfony/Doctrine extensions | Local (`composer phpstan`) and in the GitHub workflow |
 | JS packages    | pnpm                              | Every JavaScript dependency and script - never npm or yarn |
 | Database       | PostgreSQL + Doctrine ORM         | Persistence                       |
-| Cache          | Redis                              | Provisioned via Docker Compose, not yet wired into Symfony cache (see `backend/config/packages/cache.yaml`) |
-| Async          | Symfony Messenger                 | Background jobs                   |
+| Cache          | Redis                              | Messenger queue, token blocklist and rate limiter counters; the application cache is not wired to it (see `backend/config/packages/cache.yaml`) |
+| Async          | Symfony Messenger                 | Background jobs, consumed by a `worker` service |
 | Frontend       | Next.js (App Router)              | UI - SSR + client                 |
 | Styling        | Tailwind CSS + shadcn/ui          | Design system                     |
 | Server state   | TanStack Query                    | Fetch, cache, revalidate          |
-| Client state   | Zustand                           | Global UI / auth state            |
+| Client state   | Zustand                           | Global UI state                   |
 | Forms          | React Hook Form + Zod             | Validation + submission           |
-| Auth           | Clerk                             | Auth, JWT, webhooks               |
+| Auth           | Symfony Security + LexikJWTAuthenticationBundle | Accounts, JWT in an HttpOnly cookie |
 | i18n           | next-intl                         | Translations                      |
 
 `[POSTGRES_MAJOR]` is the major version of PostgreSQL: the latest stable one for a new project, the one already running for an existing database. Tag the image with it explicitly (never `latest` or no tag), and keep the tag and `serverVersion` identical.
@@ -111,7 +111,7 @@ src/
 ├── lib/
 │   ├── [domain]/            # Domain module: types, constants, parsers, api, server, index (see nextjs.md)
 │   ├── shared/              # Cross-domain helpers and constants (APP_NAME, MERCURE_URL, error wording, HTTP wrapper, formatters)
-│   ├── api.ts               # Fetch wrapper - JWT injection, 401 redirect
+│   ├── api.ts               # Fetch wrapper - sends the session cookie, 401 redirect
 │   ├── i18n.ts              # next-intl config: routing, navigation, getRequestConfig
 │   └── utils.ts             # Pure helpers (cn, formatAmount…) - NO utils/ subfolder
 ├── schemas/                 # Zod schemas + inferred form types
@@ -182,7 +182,7 @@ script runs before that exists.
 - The `<main>` landmark lives **only** in route group layouts - never in individual pages or client components.
 - The backend defines all API routes - frontend never invents routes.
 - All entity IDs are UUIDs (strings) - never cast to number.
-- Auth guard lives in `src/proxy.ts` (Clerk) - never implement a custom auth guard.
+- Auth guard lives in `src/proxy.ts` only; the API verifies the token on every request.
 
 ### System Boundaries
 
@@ -210,8 +210,12 @@ Default for the `## Testing` section of `.context/architecture.md` (TDD loop: `.
 
 ### Auth and Access Model
 
-- **Clerk** handles auth, JWT, and OAuth - never implement custom auth flows.
-- Auth guard in `src/proxy.ts` protects the `(dashboard)` route group via `clerkMiddleware`.
+- **Symfony owns authentication**: a `User` entity with a hashed password, the `json_login` firewall with `login_throttling`, and LexikJWTAuthenticationBundle. The rules are in `.context/coding-conventions/security.md` → *Authentication*; follow the bundle's documentation for the installed version.
+- **The token identifies the user by id, not email**: `getUserIdentifier()` returns the UUID and `user_id_claim` is `sub`. Login looks the user up by email through one user provider, the JWT authenticator by id through another, and every firewall names its `provider`.
+- **The JWT is set as an `HttpOnly`, `Secure`, `SameSite=Lax` cookie** (`set_cookies`; enable the cookie token extractor and disable the `authorization_header` one, which is on by default), removed from the response body, with a short `token_ttl`. The frontend and API are on subdomains of one domain, so the cookie's `Domain` comes from `AUTH_COOKIE_DOMAIN`: the narrowest domain covering both (the frontend domain itself when the API is `b.<frontend-domain>`), never one shared with other applications; empty locally. CORS allows credentials for the frontend origin only, and cookie-authenticated or login state-changing requests are rejected when their `Origin` is not allowed (secret or signed webhooks are exempt).
+- **Tokens are revocable**: logout blocklists the token, and a password reset or change invalidates every token of the user (§3.2).
+- Endpoints: `POST /api/login`, `POST /api/logout` (revokes the token and expires the cookie), `GET /api/me`, and with registration `POST /api/register`; password reset by emailed single-use link.
+- Auth guard in `src/proxy.ts` redirects visitors without the session cookie away from the `(dashboard)` route group.
 - **Every user-scoped API resource MUST implement `UserScopedInterface`**, so `CurrentUserScopeExtension` scopes its queries to the authenticated user and yields an empty result (never an unfiltered query) when nobody is authenticated. See `.context/coding-conventions/symfony.md` → _Data isolation - user scoping_.
 
 ---
@@ -245,7 +249,7 @@ Paste this into `.context/infra.md` verbatim (fill in real domains/ports as they
 
 **Topology A - single instance:**
 
-- `docker-compose.yml` (root) - shared service definitions for postgres + redis + backend + frontend.
+- `docker-compose.yml` (root) - shared service definitions for postgres + redis + backend + worker + frontend.
 - `docker-compose.override.yml` (root) - **local only** - ports, bind mounts, hot reload.
 - `docker-compose.prod.yml` (root) - **prod only** - production overrides (env, volumes, restart policies, build targets).
 - Backend API exposed on **port 8000** locally (http://localhost:8000); frontend on **port 3000** (http://localhost:3000).
@@ -258,12 +262,12 @@ Paste this into `.context/infra.md` verbatim (fill in real domains/ports as they
 **Local dev (single command, from the project root):**
 
 ```bash
-docker compose up    # postgres + redis + backend + frontend - API at http://localhost:8000, app at http://localhost:3000
+docker compose up    # postgres + redis + backend + worker + frontend - API at http://localhost:8000, app at http://localhost:3000
 ```
 
 **Topology B - rolling zero-downtime deploy:**
 
-- `docker-compose.yml` (root) - postgres + redis + `backend_a`/`backend_b` + `frontend_a`/`frontend_b`, defined via `x-backend`/`x-frontend` YAML anchors. Only `backend_a`/`frontend_a` carry a `build:` block - `backend_b`/`frontend_b` just reference the resulting image tag. **Never add `build:` to both instances of a pair** - building the same image tag concurrently races (`failed to solve: image "...:latest": already exists`).
+- `docker-compose.yml` (root) - postgres + redis + `backend_a`/`backend_b` + one `worker` + `frontend_a`/`frontend_b`, defined via `x-backend`/`x-frontend` YAML anchors. Only `backend_a`/`frontend_a` carry a `build:` block - `backend_b`/`frontend_b` just reference the resulting image tag. **Never add `build:` to both instances of a pair** - building the same image tag concurrently races (`failed to solve: image "...:latest": already exists`).
 - `docker-compose.override.yml` (root) - **local only** - ports/bind mounts/hot reload for the `_a` instance only. Local dev doesn't need 2 instances, only prod does.
 - `docker-compose.prod.yml` (root) - **prod only** - production overrides for both instances of both services, via anchors.
 - Backend on ports **[XXXX]**/**[XXXX]** (`_a`/`_b`), frontend on **[XXXX]**/**[XXXX]** (`_a`/`_b`) in prod; locally just **8000**/**3000** (single instance).
@@ -274,13 +278,13 @@ docker compose up    # postgres + redis + backend + frontend - API at http://loc
 **Local dev (from the project root) - only the `_a` instances run:**
 
 ```bash
-docker compose up postgres redis backend_a frontend_a    # API at http://localhost:8000, app at http://localhost:3000
+docker compose up postgres redis backend_a worker frontend_a    # API at http://localhost:8000, app at http://localhost:3000
 ```
 
-**Production** - `infra/deploy.sh` uses both compose files, plus `--env-file` since Compose does not read a service's `env_file` for `${VAR}` interpolation in the prod overrides:
+**Production** - every compose command on the server (scripts included) uses both compose files and both `--env-file` flags (the later one wins), since Compose does not read a service's `env_file` for `${VAR}` interpolation:
 
 ```bash
-docker compose --env-file ./backend/.env -f docker-compose.yml -f docker-compose.prod.yml
+docker compose --env-file ./backend/.env --env-file ./backend/.env.prod.local -f docker-compose.yml -f docker-compose.prod.yml
 ```
 
 > nginx on the **host** (not dockerized) proxies each domain to the port published by its container (frontend / backend). Run `infra/first-deploy.sh` once before `infra/nginx/setup.sh` so the containers are up and listening on those ports first.
@@ -289,9 +293,17 @@ docker compose --env-file ./backend/.env -f docker-compose.yml -f docker-compose
 
 - `.env` files are **committed** and hold production values.
 - `.env.local` files are **gitignored** and override values for local dev.
-- Backend env vars must be declared in **both** `backend/.env` AND `docker-compose.prod.yml`'s (root) `environment:` section (as `${VAR}`).
+- Backend env vars must be declared in **both** `backend/.env` AND `docker-compose.prod.yml`'s (root) `environment:` section (as `${VAR}`) - secrets excepted, see *Production secrets* below.
 - After adding a new backend env var → recreate: `docker compose up -d --force-recreate backend`.
 - `.env.example` must always be up to date.
+- **Production secrets** live in `backend/.env.prod.local` on the server (untracked, excluded in `backend/.dockerignore`), listed in the `env_file` of the backend and the worker in `docker-compose.prod.yml`. Never also declare them under `environment:`, which would override them with the committed placeholder.
+- **Database password**: `POSTGRES_PASSWORD` is set only in `backend/.env.prod.local` (empty in the committed `backend/.env`). It reaches `postgres` and `DATABASE_URL` through `${POSTGRES_PASSWORD}` interpolation, the one secret that goes under `environment:`, and `docker-compose.prod.yml` refuses to start without it. Use URL-safe characters.
+
+### Messenger worker
+
+- One `worker` service in both topologies, never one per backend instance: same image, env, secrets and volumes as the backend, no port, restarted on failure and recreated by a deploy that changes its image or configuration.
+- A deploy recreates it only after the migrations, so new code never runs against an old schema; until then the old worker keeps running, so a migration must stay compatible with it. The scripts recognise workers by name: every worker service is named `worker...`.
+- Locally, after a code or config change: `docker compose restart worker`. Logs: `docker compose logs worker`.
 
 ### Nginx
 
@@ -301,12 +313,22 @@ docker compose --env-file ./backend/.env -f docker-compose.yml -f docker-compose
 - Setup script: `infra/nginx/setup.sh` - installs config + runs certbot.
 - **Topology B only (rolling deploy)**: each config defines an `upstream` block listing both instances (`max_fails=1 fail_timeout=5s` per server, `proxy_next_upstream error timeout`, `proxy_connect_timeout 2s`), and `proxy_pass` targets the upstream name instead of `http://localhost:<port>`. Config is static and never reloaded by the deploy script - nginx's passive health checks route around whichever instance is currently down.
 
+### Content-Security-Policy
+
+Set on the frontend host only, at server level, as `Content-Security-Policy-Report-Only`: it blocks nothing. Per project:
+
+- Replace the backend domain; add every other origin the browser loads from or calls (S3/CDN images, fonts, embeds, payment widgets).
+- Remove the Google Analytics hosts if declined, and the Mercure hub if declined (otherwise set its public URL).
+- Microsoft Clarity: add `https://*.clarity.ms` to `script-src`, `img-src` and `connect-src`, and `https://c.bing.com` to `img-src`.
+
+Then browse every page (sign-in, theme switch, real-time features) with the browser console open, fix the reported violations, and rename the header to `Content-Security-Policy`. `'unsafe-inline'` in `script-src` is there for Next.js's inline scripts and the theme script, so this policy does not stop injected inline script; a nonce-based policy set by the request interception file would (see the Next.js documentation), at the cost of dynamic rendering.
+
 ### Deploy Scripts
 
 - `infra/deploy.sh` - triggered via GitHub Actions on push to `main`.
 - `infra/first-deploy.sh` - run **once** on the server to set up the environment (clone repo if not already present, build and start backend + frontend containers); the git clone must be conditional: `[ ! -d ".git" ] && git clone ...`.
-- **Topology A (single instance)** - deploys are **build-before-swap**: `infra/deploy.sh` builds new images while the old containers keep serving, then `up -d` only recreates the services whose image changed - minimal downtime, and a broken build (`set -e`) never touches the running site.
-- **Topology B (rolling deploy)** - `infra/deploy.sh` builds once, then rolls `backend_a` → `backend_b` → `frontend_a` → `frontend_b` one at a time: `up -d --no-deps <instance>`, poll that instance's own `/api/health` directly (bypassing nginx) until 200 or `HEALTH_TIMEOUT` (60s), only then move to the next. If an instance never becomes healthy, the script aborts (`exit 1`) and leaves the other, still-serving instance untouched. No separate migration step - `backend/frankenphp/docker-entrypoint.sh` already migrates on every backend container start, and the sequential roll order guarantees the schema is migrated before the second instance serves. `infra/first-deploy.sh` starts all 4 instances directly (`up -d --build --wait`) - nothing is live yet, so no rolling logic is needed.
+- **Topology A (single instance)** - deploys are **build-before-swap**: `infra/deploy.sh` builds new images while the old containers keep serving, then `up -d` only recreates the services whose image changed, the worker last, after the migrations - minimal downtime, and a broken build (`set -e`) never touches the running site.
+- **Topology B (rolling deploy)** - `infra/deploy.sh` builds once, runs the migrations in `backend_a` as soon as it is healthy, and rolls `backend_a` → `backend_b` → `frontend_a` → `frontend_b` one at a time: `up -d --no-deps <instance>`, poll that instance's own `/api/health` directly (bypassing nginx) until 200 or `HEALTH_TIMEOUT` (60s), only then move to the next; the worker is recreated once both backends run the new code. If an instance never becomes healthy, the script aborts (`exit 1`) and leaves the other, still-serving instance untouched. `infra/first-deploy.sh` starts all 4 instances (`up -d --build --wait`), migrates with `exec` in `backend_a`, then starts the worker - nothing is live yet, so no rolling logic is needed.
 
 ### GitHub Actions
 
@@ -318,7 +340,7 @@ docker compose --env-file ./backend/.env -f docker-compose.yml -f docker-compose
 
 #### Published ports - always bind to 127.0.0.1
 
-A production compose `ports:` entry such as `"8013:80"` listens on `0.0.0.0` and `[::]`, so the container answers directly from the Internet, bypassing nginx (no HTTPS, none of its headers or limits). Docker publishes through its own iptables rules, so an inactive or default-deny `ufw` does not block it. Always write `"127.0.0.1:8013:80"` for every instance in `docker-compose.prod.yml` and point nginx at `127.0.0.1:<port>`. Check a deployed project with `ss -tlnp | grep docker-proxy | grep -v 127.0.0.1` on the server: it must list nothing for the app. Services that must be public on purpose (a shared hub, for example) are the only exception.
+A production compose `ports:` entry such as `"8013:80"` listens on `0.0.0.0` and `[::]`, so the container answers directly from the Internet, bypassing nginx (no HTTPS, none of its headers or limits). Docker publishes through its own iptables rules, so an inactive or default-deny `ufw` does not block it. Always write `"127.0.0.1:8013:80"` for every instance in `docker-compose.prod.yml` and point nginx at `127.0.0.1:<port>`. A public port also lets a client send its own `X-Forwarded-For` straight to the application, which trusts private proxy ranges, and so slip past IP rate limits. Check a deployed project on the server, as the deploy user (no root needed): `docker ps --format '{{.Names}}' | while read -r c; do docker port "$c" | grep -v ' 127\.0\.0\.1:' | sed "s/^/$c /"; done` must list nothing for the app. Services that must be public on purpose (a shared hub, for example) are the only exception.
 
 #### PostgreSQL volume - mount `/var/lib/postgresql`
 
@@ -334,9 +356,9 @@ Fix: use Docker's internal resolver with a short TTL **and** a variable upstream
 resolver 127.0.0.11 valid=5s ipv6=off;
 
 location / {
-    set $upstream http://backend:80;
-    proxy_pass $upstream;
-    ...
+	set $upstream http://backend:80;
+	proxy_pass $upstream;
+	...
 }
 ```
 
@@ -373,9 +395,8 @@ docker compose exec backend composer phpstan
 ```
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml \
-  exec -T -e APP_ENV=test -e APP_SECRET=test-secret backend \
-  php bin/phpunit tests/Unit --no-coverage
+docker compose exec -T -e APP_ENV=test -e APP_SECRET=test-secret backend \
+	php bin/phpunit tests/Unit --no-coverage
 ```
 
 > Topology B (rolling deploy): replace `backend` with `backend_a`.
@@ -416,9 +437,9 @@ Skip any question already answered in `.context/architecture.md` (for example th
      - Single instance (default): one line per service, e.g. `3005  my-app.example.com` and `8004  b.my-app.example.com`.
      - Rolling deploy (if enabled): one line per instance, with the **second** instance's domain suffixed `(2nd)` - e.g. `3010  my-app.example.com (2nd)` and `8008  b.my-app.example.com (2nd)`.
 4. **Mercure** - does this project need real-time push features? (default: **yes**)
-5. **Authentication mode** - Clerk is the only option. Choose the registration mode:
-   - **Clerk with registration** (default) - public sign-in + sign-up.
-   - **Clerk without registration** - sign-in only, users created via the Clerk dashboard. Delete the register route (see §3.3).
+5. **Authentication mode** - choose the registration mode:
+	- **With registration** (default) - public sign-in + sign-up.
+	- **Without registration** - sign-in only, users created by a console command. Delete the register route (see §3.3).
 6. **API Platform** - settled at `/architecture` as all or nothing: either every endpoint is an API Platform operation with no classic controllers, or API Platform is not installed. Reuse that answer; if it is missing, brainstorm it as described in `/architecture` before continuing. (default: **yes**)
    - **Use it when**: public/partner-facing REST/GraphQL API, need automatic OpenAPI docs, or external clients consume the backend.
    - **Skip it when**: the backend only serves this one frontend, you prefer full control over controllers/serialization, or the project is simple enough that the overhead isn't worth it.
@@ -456,19 +477,195 @@ Then add secrets at **https://github.com/`<owner>`/[project-slug]/settings/secre
 | `CONTABO_USER` | ask the user for their SSH user |
 | `CONTABO_SSH_PRIVATE_KEY` | see below |
 
-**How to get `CONTABO_SSH_PRIVATE_KEY`:**
+**`CONTABO_SSH_PRIVATE_KEY` is a dedicated deploy key**, one per project: never the server's or a personal key, and never printed or pasted into a chat. The user runs this on their machine (it writes on the server), with `ssh contabo` logging in as the `CONTABO_USER` account:
 
 ```bash
-ssh contabo "cat ~/.ssh/id_rsa"
+KEY=~/.ssh/[project-slug]_deploy
+ssh-keygen -t ed25519 -N "" -C "github-actions-[project-slug]" -f "$KEY"
+printf 'restrict %s\n' "$(cat "$KEY.pub")" | ssh contabo "cat >> ~/.ssh/authorized_keys"
+gh secret set CONTABO_SSH_PRIVATE_KEY --repo <owner>/<project-slug> < "$KEY"
+rm "$KEY" "$KEY.pub"
 ```
 
-Copy the full output (including `-----BEGIN ... PRIVATE KEY-----` / `-----END ... PRIVATE KEY-----`) and paste it as the secret value. These must be in place before the first push to `main` so CI/CD can deploy immediately.
+`restrict` disables forwarding and terminal allocation; the key can still run any command as that user. These secrets must be in place before the first push to `main` so CI/CD can deploy immediately.
 
 ### 3.2 Scaffold the code
 
 If `backend/` and `frontend/` don't exist yet, scaffold them:
-- `backend/` - Symfony skeleton + API Platform (if enabled in §3.0.6), running on FrankenPHP (`backend/frankenphp/`), with PHPStan set up as in `.context/coding-conventions/php.md` (`composer require --dev phpstan/phpstan phpstan/phpstan-symfony phpstan/phpstan-doctrine`, `phpstan.dist.neon`, `phpstan-baseline.neon`, the `phpstan` composer script).
+- `backend/` - Symfony skeleton + API Platform (if enabled in §3.0.6), running on FrankenPHP (`backend/frankenphp/`), with PHPStan set up as in `.context/coding-conventions/php.md` (`composer require --dev phpstan/phpstan phpstan/phpstan-symfony phpstan/phpstan-doctrine`, `phpstan.dist.neon`, `phpstan-baseline.neon`, the `phpstan` composer script), and authentication as in Part 1 → *Auth and Access Model* (`composer require symfony/security-bundle symfony/rate-limiter lexik/jwt-authentication-bundle`, plus `nelmio/cors-bundle` if the skeleton did not bring it), and the worker's packages (`composer require symfony/messenger symfony/redis-messenger symfony/mailer symfony/amazon-mailer`). The backend `Dockerfile` installs the `redis` and `pcntl` PHP extensions (`pcntl` lets the worker finish its message when stopped).
 - `frontend/` - `create-next-app` with `src/` directory (answer **Yes**), App Router, Tailwind CSS, using **pnpm** (`--use-pnpm`; commit `pnpm-lock.yaml`).
+
+Backend authentication wiring - each point is required; check the names against the installed versions:
+
+- **Firewalls**, all `stateless: true`, replacing the Flex recipe's in-memory provider: one for `^/api/(login|logout)$` (`json_login` with `check_path: /api/login`, `username_path: email`, `success_handler: lexik_jwt_authentication.handler.authentication_success` and `failure_handler: lexik_jwt_authentication.handler.authentication_failure`; `login_throttling`; `logout` with `path: /api/logout`); `security: false` for the exact registration and password reset paths; then `^/api` with `jwt: ~`. Keep public paths out of the `jwt` firewall: it answers `401` to a stale cookie even on a public route.
+- **Default deny**: `access_control` lists each public path as `PUBLIC_ACCESS` (login, logout, registration, password reset, `/api/health`, webhooks), then ends with `{ path: ^/api, roles: IS_AUTHENTICATED_FULLY }`. A firewall alone does not require a user.
+- **Routes and logout**: `/api/login` and `/api/logout` need a `POST` route even without a controller. Logout clears the cookie through `logout.delete_cookies`, with the same name, `path`, `domain`, `secure` and `samesite` as `set_cookies`, and a `LogoutEvent` listener answers `204` instead of the default redirect.
+- **CSRF**: a `kernel.request` listener with a priority above the firewall's (`8`), otherwise login and logout are answered before it runs. For every method other than `GET`, `HEAD` and `OPTIONS`, and for `/api/logout` whatever its method, it rejects a missing `Origin` or one not matching `CORS_ALLOW_ORIGIN`, and a body that is not one of the API's JSON content types. It exempts only the secret or signed webhook paths.
+- **File uploads**: that listener also accepts `multipart/form-data`, only on upload routes listed one by one (method and exact path pattern) and only with a custom header (`X-Upload: 1`) that an HTML form cannot send, so a cross-origin script needs a CORS preflight; the `Origin` check still applies. Add the header to nelmio's `allow_headers`, send a `FormData` without setting `Content-Type` by hand, follow the framework's file upload documentation, and validate size, extension and MIME type. Files kept on disk need a volume in `x-backend-prod`, shared by every instance and the worker.
+- **Logout revocation and rate limits**: enable Lexik's `blocklist_token` with a Redis pool of its own, and move `cache.rate_limiter` (used by `login_throttling` and `framework.rate_limiter`) to Redis too. The default `cache.app` lives on the container's filesystem: not shared between instances and lost on redeploy. `REDIS_URL=redis://redis:6379` goes in `backend/.env`, `backend/.env.example` and the compose `environment:`.
+  ```yaml
+  # config/packages/cache.yaml
+  framework:
+      cache:
+          pools:
+              cache.jwt_blocklist:
+                  adapter: cache.adapter.redis
+                  provider: '%env(REDIS_URL)%'
+              cache.rate_limiter:
+                  adapter: cache.adapter.redis
+                  provider: '%env(REDIS_URL)%'
+
+  # config/packages/lexik_jwt_authentication.yaml
+  lexik_jwt_authentication:
+      blocklist_token:
+          enabled: true
+          cache: cache.jwt_blocklist
+  ```
+  Logout runs on the login firewall and tokens are checked on the `jwt` one: that works, since Lexik listens to `LogoutEvent` globally and Symfony copies the listener to every firewall. Cover it with a test: a copy of the cookie answers `401` after logout. `login_throttling` may key its counters on the container build, so a deploy can restart its short window. **Fail closed**: the cache only logs a Redis error, which would let a revoked token pass, so the `on_jwt_authenticated` listener below and the `LogoutEvent` listener `ping()` a client from `RedisAdapter::createConnection()`, which throws when Redis is unreachable. The limiters still stop counting then: watch the cache logs.
+- **Password reset and change revocation**: `User` holds an integer `tokenVersion`, incremented by the entity method that changes the password. A `JWTCreatedEvent` listener copies it into the payload, and a `lexik_jwt_authentication.on_jwt_authenticated` listener throws Lexik's `InvalidTokenException` when the claim is missing or differs from the loaded user's.
+- **CORS**: `allow_credentials: true` in `nelmio_cors.yaml`.
+- **Trusted proxy**: in `framework.yaml`, `trusted_proxies: private_ranges` and `trusted_headers: ['x-forwarded-for', 'x-forwarded-proto']`. Without it every visitor has the Docker gateway's IP and shares one login limit. This relies on the loopback-only published ports (Part 2).
+- **Registration**: accepts only the email and password (never roles or ids), enforces a minimum password length, does not sign the user in, and answers the same status and body whether or not the address is taken (no `UniqueEntity` error in the response); the owner of an existing account is told by email. An address counts as verified only once its owner followed an emailed link.
+- **Password reset**: a random token, stored only as a hash, single-use, expiring within an hour; the link is built from the configured frontend URL, never from the request's `Host`; the request answers the same whether or not the account exists. The owner is emailed whenever the password changes.
+- **Limits and timing**: registration and both reset endpoints use `framework.rate_limiter` (`login_throttling` covers login only). Accounts are looked up and emails sent from a Messenger handler, with a worker running (§3.2b), so response times do not reveal accounts and no raw reset token is queued.
+- **Messenger**: in `messenger.yaml`, an `async` transport on `%env(MESSENGER_TRANSPORT_DSN)%` with the account messages routed to it. Remove the Flex recipe's routing of Mailer's `SendEmailMessage`: it would queue the rendered email, raw reset link included. `MAILER_DSN` is `null://null` in `backend/.env`, the real one in `backend/.env.prod.local`.
+
+### 3.2b Compose services and the Messenger worker
+
+The shape of the three compose files for a single instance (§3.3b replaces them under rolling deploy). Complete `postgres`, `redis` and `frontend` as Part 2 describes, around the lines below: `postgres` and `redis` each need an image, a `healthcheck` (the `service_healthy` conditions require one) and `networks: [network]`, or the backend cannot reach them.
+
+`docker-compose.yml`:
+
+```yaml
+name: [project_slug]
+
+x-backend: &backend
+    image: [project_slug]_backend
+    depends_on:
+        postgres:
+            condition: service_healthy
+        redis:
+            condition: service_healthy
+    env_file:
+        - ./backend/.env
+    environment:
+        DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@postgres:5432/${POSTGRES_DB:-app}?serverVersion=[POSTGRES_MAJOR]&charset=utf8
+        MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
+        REDIS_URL: redis://redis:6379
+    networks:
+        - network
+
+services:
+    postgres:
+        environment:
+            POSTGRES_USER: ${POSTGRES_USER:-app}
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+            POSTGRES_DB: ${POSTGRES_DB:-app}
+
+    redis:
+        volumes:
+            # Holds the queue, the token blocklist and the rate limiter counters
+            - redis_data:/data
+
+    backend:
+        <<: *backend
+        container_name: [project_slug]_backend
+        build:
+            context: ./backend
+            dockerfile: Dockerfile
+            target: dev
+
+    worker:
+        <<: *backend
+        container_name: [project_slug]_worker
+        restart: unless-stopped
+        # Replaces the image entrypoint: no web server and no migrations in the worker
+        entrypoint: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
+        stop_grace_period: 30s
+        # The image's healthcheck targets the web server, which does not run here
+        healthcheck:
+            disable: true
+
+volumes:
+    postgres_data:
+    redis_data:
+
+networks:
+    network:
+        driver: bridge
+```
+
+`docker-compose.override.yml` (local only; CI uses it too, without any `.env.local`, hence `required: false`):
+
+```yaml
+services:
+    backend:
+        ports:
+            - "8000:80"
+        env_file:
+            # Untracked: absent in CI
+            - path: ./backend/.env.local
+              required: false
+        volumes:
+            - ./backend:/var/www/html
+            - /var/www/html/vendor
+
+    worker:
+        env_file:
+            # Untracked: absent in CI
+            - path: ./backend/.env.local
+              required: false
+        # Same source and same vendor volume as the backend
+        volumes_from:
+            - backend
+```
+
+`docker-compose.prod.yml`:
+
+```yaml
+x-backend-prod: &backend-prod
+    restart: unless-stopped
+    env_file:
+        - ./backend/.env.prod.local
+    environment:
+        # Every other backend variable goes here too
+        MERCURE_URL: http://mercure-mercure-1/.well-known/mercure
+    volumes:
+        - jwt_keys:/var/www/html/config/jwt
+    networks:
+        - default
+        - mercure_default
+
+services:
+    postgres:
+        environment:
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in backend/.env.prod.local}
+
+    backend:
+        <<: *backend-prod
+        build:
+            target: prod
+        ports:
+            - "127.0.0.1:[PROD_BACKEND_PORT]:80"
+
+    worker:
+        <<: *backend-prod
+        # The deploy scripts start the worker after the migrations
+        depends_on:
+            backend:
+                condition: service_healthy
+
+volumes:
+    jwt_keys:
+
+networks:
+    mercure_default:
+        external: true
+```
+
+> Drop `MERCURE_URL` and `mercure_default` if Mercure was declined.
+
+The worker consumes only `async`. A job that can wait long on an outside service gets its own transport and a second worker service (`performance/symfony.md`); add none before such a job exists. Run one container per worker service: concurrent consumers of a Redis transport need distinct consumer names.
 
 ### 3.3 Replace all placeholders
 
@@ -483,9 +680,9 @@ Use the shared project identity and preferences from init-project plus the stack
 > **Docker network naming**: the internal network is always called `network` in compose files. Docker Compose automatically prefixes it with the project name (`name:` field), producing `[project_slug]_network`. Never name the network `[project_slug]_network` directly.
 
 | `[project].domain.com` | Frontend domain - in `.context/infra.md`, `backend/.env`, `backend/.env.example`, `infra/nginx/setup.sh` |
-| `b.[project].domain.com` | Backend domain - same files as above |
+| `b.[project].domain.com` | Backend domain - same files as above, and the `Content-Security-Policy` of the frontend nginx config |
 | `[FRONTEND_PORT]` | Prod frontend port - in `.context/infra.md`, `docker-compose.prod.yml`, `infra/nginx/setup.sh` |
-| `[PROD_BACKEND_PORT]` | Prod backend port - in `.context/infra.md`, `docker-compose.prod.yml`, `infra/nginx/setup.sh`, AND in `infra/nginx/b.<domain>` (`proxy_pass http://localhost:<port>;`) |
+| `[PROD_BACKEND_PORT]` | Prod backend port - in `.context/infra.md`, `docker-compose.prod.yml`, `infra/nginx/setup.sh`, AND in `infra/nginx/b.<domain>` (`proxy_pass http://127.0.0.1:<port>;`) |
 | `[owner]/[repo]` | GitHub repo - in `infra/first-deploy.sh` |
 | `[LETSENCRYPT_EMAIL]` | Let's Encrypt notification email (ask the user) - in `infra/nginx/setup.sh` |
 
@@ -507,21 +704,24 @@ Update their contents with the real domains and prod ports. Update `.context/inf
 
 **Check `README.md`**: `/init-project` already rewrote it with the project name and objective; if it still describes the starter, replace its title and description with the project name, slug, and objective.
 
-**Set `CORS_ALLOW_ORIGIN`** in `backend/.env` and `backend/.env.example` - build the regex from the frontend domain:
+**Set `CORS_ALLOW_ORIGIN`** - in `backend/.env` and `backend/.env.example`, the frontend domain only (dots escaped as `\.`):
 ```
-^(https?://(localhost|127\.0\.0\.1)(:[0-9]+)?|https://<frontend-domain>)$
+^https://<frontend-domain>$
 ```
-(dots in the domain must be escaped as `\.`)
+In `backend/.env.local` and `backend/.env.local.example`, the local origins only (production never allows them):
+```
+^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$
+```
 
 **Authentication mode**:
-- **Clerk with registration** → leave as-is; proceed to §3.4 for Clerk setup.
-- **Clerk without registration** → proceed to §3.4, then delete `frontend/src/app/[locale]/(auth)/register/` and any link to it.
+- **With registration** → leave as-is.
+- **Without registration** → delete `frontend/src/app/[locale]/(auth)/register/` and any link to it, drop `POST /api/register`, and add a console command that creates a user (it asks for the password with a hidden prompt, never as an argument).
 
 **API Platform**:
 - **No** → `backend/composer.json` remove `api-platform/core` + `composer update`; delete `backend/config/packages/api_platform.yaml` and `backend/config/routes/api_platform.yaml` if present; remove `#[ApiResource]` + its `use` from all entities.
 
 **i18n / next-intl**:
-- **No** → remove `next-intl` from `frontend/package.json` + `pnpm install`; remove the `withNextIntl` wrapper from `next.config.ts`; remove i18n routing from `frontend/src/proxy.ts`; delete `frontend/src/i18n/`, `frontend/messages/`, `frontend/src/app/[locale]/(dashboard)/settings/`; remove the Settings nav entry from `DashboardLayoutClient.tsx`; remove `locale` params/`useTranslations`/`getTranslations`/`[locale]/` segments everywhere under `frontend/src/app/`.
+- **No** → remove `next-intl` from `frontend/package.json` + `pnpm install`; remove the `withNextIntl` wrapper from `next.config.ts`; remove i18n routing from `frontend/src/proxy.ts` (keep its auth guard, update the guarded paths to the unprefixed routes, and check that a signed-out visit to a dashboard page still redirects); delete `frontend/src/i18n/`, `frontend/messages/`, `frontend/src/app/[locale]/(dashboard)/settings/`; remove the Settings nav entry from `DashboardLayoutClient.tsx`; remove `locale` params/`useTranslations`/`getTranslations`/`[locale]/` segments everywhere under `frontend/src/app/`.
 
 **Google Analytics**:
 - **No** → delete `frontend/src/components/tracking/GoogleAnalytics.tsx`, its import/usage in `layout.tsx`, `GA_MEASUREMENT_ID` from `lib/shared/constants.ts`, and `NEXT_PUBLIC_GA_MEASUREMENT_ID` from env files.
@@ -553,9 +753,10 @@ x-backend: &backend
             condition: service_healthy
     env_file:
         - ./backend/.env
-    environment: &backend-environment
+    environment:
         DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@postgres:5432/${POSTGRES_DB:-app}?serverVersion=[POSTGRES_MAJOR]&charset=utf8
         MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
+        REDIS_URL: redis://redis:6379
     networks:
         - network
 
@@ -566,10 +767,10 @@ x-frontend: &frontend
 
 services:
     postgres:
-        # ... unchanged from the single-instance file
+        # ... unchanged from the single-instance file (§3.2b)
 
     redis:
-        # ... unchanged from the single-instance file
+        # ... unchanged from the single-instance file (§3.2b)
 
     backend_a:
         <<: *backend
@@ -582,6 +783,16 @@ services:
     backend_b:
         <<: *backend
         container_name: [project_slug]_backend_b
+
+    # One worker only, never one per backend instance (see §3.2b)
+    worker:
+        <<: *backend
+        container_name: [project_slug]_worker
+        restart: unless-stopped
+        entrypoint: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
+        stop_grace_period: 30s
+        healthcheck:
+            disable: true
 
     frontend_a:
         <<: *frontend
@@ -597,6 +808,7 @@ services:
 
 volumes:
     postgres_data:
+    redis_data:
 
 networks:
     network:
@@ -613,10 +825,20 @@ services:
         ports:
             - "8000:80"
         env_file:
-            - ./backend/.env.local
+            # Untracked: absent in CI
+            - path: ./backend/.env.local
+              required: false
         volumes:
             - ./backend:/var/www/html
             - /var/www/html/vendor
+
+    worker:
+        env_file:
+            # Untracked: absent in CI
+            - path: ./backend/.env.local
+              required: false
+        volumes_from:
+            - backend_a
 
     frontend_a:
         ports:
@@ -629,7 +851,7 @@ services:
             - /app/.next
 ```
 
-Document in `.context/infra.md` that local dev only starts the `_a` instances: `docker compose up postgres redis backend_a frontend_a`.
+Document in `.context/infra.md` that local dev only starts the `_a` instances: `docker compose up postgres redis backend_a worker frontend_a`.
 
 **3. Rewrite `docker-compose.prod.yml`** - prod overrides on both instances via anchors:
 
@@ -638,6 +860,16 @@ name: [project_slug]
 
 x-backend-prod: &backend-prod
     restart: unless-stopped
+    env_file:
+        - ./backend/.env.prod.local
+    environment:
+        # Every other backend variable goes here too
+        MERCURE_URL: http://mercure-mercure-1/.well-known/mercure
+    volumes:
+        - jwt_keys:/var/www/html/config/jwt
+    networks:
+        - default
+        - mercure_default
 
 x-frontend-prod: &frontend-prod
     restart: unless-stopped
@@ -648,6 +880,8 @@ services:
     postgres:
         container_name: [project_slug]_postgres
         restart: unless-stopped
+        environment:
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in backend/.env.prod.local}
         volumes:
             # New database only: an existing one keeps its mount until migrated (see "PostgreSQL volume")
             - /var/data/[project-slug]/postgres:/var/lib/postgresql
@@ -662,21 +896,17 @@ services:
             - "127.0.0.1:[BACKEND_PORT_A]:80"
         build:
             target: prod
-        environment:
-            MERCURE_URL: http://mercure-mercure-1/.well-known/mercure
-        networks:
-            - default
-            - mercure_default
 
     backend_b:
         <<: *backend-prod
         ports:
             - "127.0.0.1:[BACKEND_PORT_B]:80"
-        environment:
-            MERCURE_URL: http://mercure-mercure-1/.well-known/mercure
-        networks:
-            - default
-            - mercure_default
+
+    worker:
+        <<: *backend-prod
+        depends_on:
+            backend_a:
+                condition: service_healthy
 
     frontend_a:
         <<: *frontend-prod
@@ -690,81 +920,97 @@ services:
         ports:
             - "127.0.0.1:[FRONTEND_PORT_B]:3000"
 
+volumes:
+    jwt_keys:
+
 networks:
     mercure_default:
         external: true
 ```
 
-> Drop the `MERCURE_URL` override / `mercure_default` network from both backend services if Mercure was declined.
+> Drop `MERCURE_URL` and `mercure_default` from `x-backend-prod` and the top-level `networks:` if Mercure was declined.
 
 **4. Rewrite the nginx configs** - `infra/nginx/<frontend-domain>` and `infra/nginx/b.<backend-domain>` each get an `upstream` block with passive health checks:
 
 ```nginx
 upstream [project_slug]_frontend {
-    server 127.0.0.1:[FRONTEND_PORT_A] max_fails=1 fail_timeout=5s;
-    server 127.0.0.1:[FRONTEND_PORT_B] max_fails=1 fail_timeout=5s;
+	server 127.0.0.1:[FRONTEND_PORT_A] max_fails=1 fail_timeout=5s;
+	server 127.0.0.1:[FRONTEND_PORT_B] max_fails=1 fail_timeout=5s;
 }
 
 server {
-    listen 80;
-    server_name [project].domain.com;
-    return 301 https://$host$request_uri;
+	listen 80;
+	server_name [project].domain.com;
+	return 301 https://$host$request_uri;
 }
 
 server {
-    listen 443 ssl;
-    server_name [project].domain.com;
+	listen 443 ssl;
+	server_name [project].domain.com;
 
-    ssl_certificate /etc/letsencrypt/live/[project].domain.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/[project].domain.com/privkey.pem;
+	ssl_certificate /etc/letsencrypt/live/[project].domain.com/fullchain.pem;
+	ssl_certificate_key /etc/letsencrypt/live/[project].domain.com/privkey.pem;
 
-    location / {
-        proxy_pass http://[project_slug]_frontend;
-        proxy_connect_timeout 2s;
-        proxy_next_upstream error timeout;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
-    }
+	server_tokens off;
+	add_header Strict-Transport-Security "max-age=2592000" always;
+	add_header X-Content-Type-Options "nosniff" always;
+	add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+	add_header X-Frame-Options "SAMEORIGIN" always;
+	# Report-only first: see "Content-Security-Policy" in Part 2
+	add_header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://b.[project].domain.com https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self' data:; connect-src 'self' https://b.[project].domain.com https://mercure.madainsight.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
+
+	location / {
+		proxy_pass http://[project_slug]_frontend;
+		proxy_connect_timeout 2s;
+		proxy_next_upstream error timeout;
+		proxy_http_version 1.1;
+		proxy_set_header Upgrade $http_upgrade;
+		proxy_set_header Connection 'upgrade';
+		proxy_set_header Host $host;
+		proxy_set_header X-Real-IP $remote_addr;
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+		proxy_set_header X-Forwarded-Proto $scheme;
+		proxy_cache_bypass $http_upgrade;
+	}
 }
 ```
 
 ```nginx
 upstream [project_slug]_backend {
-    server 127.0.0.1:[BACKEND_PORT_A] max_fails=1 fail_timeout=5s;
-    server 127.0.0.1:[BACKEND_PORT_B] max_fails=1 fail_timeout=5s;
+	server 127.0.0.1:[BACKEND_PORT_A] max_fails=1 fail_timeout=5s;
+	server 127.0.0.1:[BACKEND_PORT_B] max_fails=1 fail_timeout=5s;
 }
 
 server {
-    listen 80;
-    server_name b.[project].domain.com;
-    return 301 https://$host$request_uri;
+	listen 80;
+	server_name b.[project].domain.com;
+	return 301 https://$host$request_uri;
 }
 
 server {
-    listen 443 ssl;
-    server_name b.[project].domain.com;
+	listen 443 ssl;
+	server_name b.[project].domain.com;
 
-    ssl_certificate /etc/letsencrypt/live/b.[project].domain.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/b.[project].domain.com/privkey.pem;
+	ssl_certificate /etc/letsencrypt/live/b.[project].domain.com/fullchain.pem;
+	ssl_certificate_key /etc/letsencrypt/live/b.[project].domain.com/privkey.pem;
 
-    client_max_body_size 20M;
+	server_tokens off;
+	add_header Strict-Transport-Security "max-age=2592000" always;
+	add_header X-Content-Type-Options "nosniff" always;
+	add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 
-    location / {
-        proxy_pass http://[project_slug]_backend;
-        proxy_connect_timeout 2s;
-        proxy_next_upstream error timeout;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
+	client_max_body_size 20M;
+
+	location / {
+		proxy_pass http://[project_slug]_backend;
+		proxy_connect_timeout 2s;
+		proxy_next_upstream error timeout;
+		proxy_http_version 1.1;
+		proxy_set_header Host $host;
+		proxy_set_header X-Real-IP $remote_addr;
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+		proxy_set_header X-Forwarded-Proto $scheme;
+	}
 }
 ```
 
@@ -775,36 +1021,36 @@ server {
 set -e
 
 DEPLOY_PATH="/home/www/[project-name]"
-COMPOSE="docker compose --env-file ./backend/.env -f docker-compose.yml -f docker-compose.prod.yml"
+COMPOSE="docker compose --env-file ./backend/.env --env-file ./backend/.env.prod.local -f docker-compose.yml -f docker-compose.prod.yml"
 HEALTH_TIMEOUT=60
 HEALTH_INTERVAL=2
 
 wait_for_health() {
-    local port="$1"
-    local elapsed=0
+	local port="$1"
+	local elapsed=0
 
-    until curl -sf "http://localhost:$port/api/health" > /dev/null; do
-        elapsed=$((elapsed + HEALTH_INTERVAL))
-        if [ "$elapsed" -ge "$HEALTH_TIMEOUT" ]; then
-            return 1
-        fi
-        sleep "$HEALTH_INTERVAL"
-    done
+	until curl -sf "http://127.0.0.1:$port/api/health" > /dev/null; do
+		elapsed=$((elapsed + HEALTH_INTERVAL))
+		if [ "$elapsed" -ge "$HEALTH_TIMEOUT" ]; then
+			return 1
+		fi
+		sleep "$HEALTH_INTERVAL"
+	done
 }
 
 roll_instance() {
-    local service="$1"
-    local port="$2"
+	local service="$1"
+	local port="$2"
 
-    echo "==> Rolling $service (port $port)..."
-    $COMPOSE up -d --no-deps "$service"
+	echo "==> Rolling $service (port $port)..."
+	$COMPOSE up -d --no-deps "$service"
 
-    if ! wait_for_health "$port"; then
-        echo "==> ERROR: $service did not become healthy within ${HEALTH_TIMEOUT}s. Aborting - the other instance is untouched and still serving."
-        exit 1
-    fi
+	if ! wait_for_health "$port"; then
+		echo "==> ERROR: $service did not become healthy within ${HEALTH_TIMEOUT}s. Aborting - the other instance is untouched and still serving."
+		exit 1
+	fi
 
-    echo "==> $service is healthy."
+	echo "==> $service is healthy."
 }
 
 echo "==> Pulling latest code..."
@@ -814,14 +1060,17 @@ git pull origin main
 echo "==> Building new images (current instances keep serving - no downtime)..."
 $COMPOSE build
 
-# Migrations run automatically inside backend/frankenphp/docker-entrypoint.sh on every backend
-# container start (before FrankenPHP starts serving) - no separate migration step
-# needed here. Rolling backend_a before backend_b already serializes this:
-# backend_a's entrypoint applies pending migrations and only then starts
-# serving, so backend_b never starts against a not-yet-migrated schema.
-
 roll_instance backend_a [BACKEND_PORT_A]
+
+# Run once, in the running container, before the next backend instance is rolled.
+echo "==> Running database migrations..."
+$COMPOSE exec -T backend_a php bin/console doctrine:migrations:migrate --no-interaction
+
 roll_instance backend_b [BACKEND_PORT_B]
+
+# One worker, never two: recreated once every backend runs the new code.
+echo "==> Updating the worker..."
+$COMPOSE up -d --no-deps --wait worker
 
 roll_instance frontend_a [FRONTEND_PORT_A]
 roll_instance frontend_b [FRONTEND_PORT_B]
@@ -829,7 +1078,7 @@ roll_instance frontend_b [FRONTEND_PORT_B]
 echo "==> Done!"
 ```
 
-> **Critical pitfall - do not add a separate migration step.** A one-off container like `docker compose run --rm backend_a php bin/console doctrine:migrations:migrate` may not do what it looks like: the prod image's `ENTRYPOINT` (`backend/frankenphp/docker-entrypoint.sh`) can start the server instead of exiting after the command - the container then never exits, `--rm` never fires, and CI times out. Migrations already run automatically in that script on every backend container start; the sequential roll order is enough to guarantee they're applied before the second instance serves.
+> **Critical pitfall - never migrate from a one-off container.** `docker compose run --rm backend_a php bin/console doctrine:migrations:migrate` may not do what it looks like: if the prod image's `ENTRYPOINT` starts the server whatever command it receives, the container never exits, `--rm` never fires, and CI times out. Use `exec` in the running `backend_a`, as above, even when the entrypoint also applies migrations (running them again does nothing). The instances not yet rolled still run the old code against the new schema, so a migration must stay compatible with it.
 
 > **Retrofitting an already-deployed single-instance project**: add a one-time `docker rm -f [project_slug]_backend` / `[project_slug]_frontend` immediately before rolling `backend_a` / `frontend_a` respectively - removing the old container right before its replacement claims the port keeps the downtime window to just that one roll.
 
@@ -840,23 +1089,31 @@ set -e
 
 REPO_URL="https://github.com/[owner]/[repo].git"
 DEPLOY_PATH="/home/www/[project-name]"
-COMPOSE="docker compose --env-file ./backend/.env -f docker-compose.yml -f docker-compose.prod.yml"
+COMPOSE="docker compose --env-file ./backend/.env --env-file ./backend/.env.prod.local -f docker-compose.yml -f docker-compose.prod.yml"
 
 echo "==> Setting up deployment directory..."
 mkdir -p "$DEPLOY_PATH"
 cd "$DEPLOY_PATH"
 
 if [ ! -d ".git" ]; then
-    git clone "$REPO_URL" .
+	git clone "$REPO_URL" .
 fi
 
 echo "==> Starting both instances of backend and frontend..."
-# Nothing is live yet, so no rolling logic is needed - migrations run
-# automatically inside backend/frankenphp/docker-entrypoint.sh on each backend container start.
-$COMPOSE up -d --build --wait
+# Nothing is live yet, so no rolling logic is needed.
+SERVICES=$($COMPOSE config --services | grep -v '^worker')
+$COMPOSE up -d --build --wait $SERVICES
+
+echo "==> Running database migrations..."
+$COMPOSE exec -T backend_a php bin/console doctrine:migrations:migrate --no-interaction
+
+echo "==> Starting the worker on the migrated schema..."
+$COMPOSE up -d --wait
 
 echo "==> First deploy complete! Run bash infra/nginx/setup.sh from the project root to configure nginx + SSL."
 ```
+
+In `.github/workflows/deploy.yml`, rename the `backend` service to `backend_a` in the `up` and `exec` commands of the PHPStan job, which would otherwise fail and block every deploy.
 
 **6. Add health endpoints**:
 
@@ -879,21 +1136,21 @@ Controller version - `GET /api/health`, no auth, `200 {"status":"ok"}` after a s
 
   class HealthRepository
   {
-      public function __construct(
-          private Connection $connection,
-      ) {
-      }
+  	public function __construct(
+  		private Connection $connection,
+  	) {
+  	}
 
-      public function pingDatabase(): bool
-      {
-          try {
-              $this->connection->executeQuery('SELECT 1');
+  	public function pingDatabase(): bool
+  	{
+  		try {
+  			$this->connection->executeQuery('SELECT 1');
 
-              return true;
-          } catch (Throwable) {
-              return false;
-          }
-      }
+  			return true;
+  		} catch (Throwable) {
+  			return false;
+  		}
+  	}
   }
   ```
 
@@ -909,15 +1166,15 @@ Controller version - `GET /api/health`, no auth, `200 {"status":"ok"}` after a s
 
   class HealthService
   {
-      public function __construct(
-          private HealthRepository $healthRepository,
-      ) {
-      }
+  	public function __construct(
+  		private HealthRepository $healthRepository,
+  	) {
+  	}
 
-      public function isDatabaseHealthy(): bool
-      {
-          return $this->healthRepository->pingDatabase();
-      }
+  	public function isDatabaseHealthy(): bool
+  	{
+  		return $this->healthRepository->pingDatabase();
+  	}
   }
   ```
 
@@ -938,23 +1195,23 @@ Controller version - `GET /api/health`, no auth, `200 {"status":"ok"}` after a s
   #[Route('/api/health')]
   class HealthController extends AbstractController
   {
-      public function __construct(
-          private HealthService $healthService,
-      ) {
-      }
+  	public function __construct(
+  		private HealthService $healthService,
+  	) {
+  	}
 
-      #[Route('', methods: ['GET'])]
-      public function check(): JsonResponse
-      {
-          if (!$this->healthService->isDatabaseHealthy()) {
-              return $this->json([
-                  'status' => 'error',
-                  'message' => 'Database connection failed.',
-              ], Response::HTTP_SERVICE_UNAVAILABLE);
-          }
+  	#[Route('', methods: ['GET'])]
+  	public function check(): JsonResponse
+  	{
+  		if (!$this->healthService->isDatabaseHealthy()) {
+  			return $this->json([
+  				'status' => 'error',
+  				'message' => 'Database connection failed.',
+  			], Response::HTTP_SERVICE_UNAVAILABLE);
+  		}
 
-          return $this->json(['status' => 'ok']);
-      }
+  		return $this->json(['status' => 'ok']);
+  	}
   }
   ```
 
@@ -967,17 +1224,13 @@ Controller version - `GET /api/health`, no auth, `200 {"status":"ok"}` after a s
   import { NextResponse } from "next/server";
 
   export async function GET() {
-    return NextResponse.json({ status: "ok" });
+  	return NextResponse.json({ status: "ok" });
   }
   ```
 
 **7. Update `.context/infra.md`** with the dual-instance topology, ports, and rolling deploy mechanics (delete the single-instance variant instead).
 
-### 3.4 Generate secrets and Clerk setup
-
-```bash
-openssl rand -hex 32      # → APP_SECRET in backend/.env
-```
+### 3.4 Generate secrets and authentication keys
 
 Create `.env.local` files from their templates:
 
@@ -986,23 +1239,38 @@ cp backend/.env.local.example backend/.env.local
 cp frontend/.env.local.example frontend/.env.local
 ```
 
-The user must:
+Then generate the application secrets (the committed `backend/.env` keeps `APP_SECRET=change-me-in-production`):
 
-1. Create a Clerk application at **https://dashboard.clerk.com** → "Add application".
-2. **Switch to the Production instance** before copying any keys - using development keys (`pk_test_`) shows a "Development mode" badge.
-3. Copy **production** keys into `frontend/.env`: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (`pk_live_`), `CLERK_SECRET_KEY` (`sk_live_`).
-4. For **local development**, switch to the **Development** instance and copy dev keys (`pk_test_`/`sk_test_`) into `frontend/.env.local`.
-5. Copy the JWKS URL into `backend/.env` as `CLERK_JWKS_URI` (API Keys → Advanced → JWKS endpoint). Also copy the **Development** JWKS URL into `backend/.env.local`.
-6. Create a webhook for user sync: Clerk dashboard → Webhooks → Add endpoint → `https://<backend-domain>/api/webhook/clerk`, events `user.created`/`user.updated`/`user.deleted`. Copy the Signing Secret into `backend/.env` as `CLERK_WEBHOOK_SECRET` (and the Development one into `backend/.env.local`).
+```bash
+openssl rand -hex 32      # → APP_SECRET in backend/.env.local
+openssl rand -hex 32      # → another one for the server's backend/.env.prod.local (§3.7)
+openssl rand -hex 32      # → POSTGRES_PASSWORD, in the server's backend/.env.prod.local only (new database)
+```
+
+Authentication secrets (the key pair itself is generated in §3.5 locally, §3.7 in production):
+
+```bash
+openssl rand -hex 32      # → JWT_PASSPHRASE in backend/.env.local
+openssl rand -hex 32      # → another one for the server's backend/.env.prod.local (§3.7)
+```
+
+- The key pair (`backend/config/jwt/`) is **never committed nor baked into an image**: list `/config/jwt/` in `backend/.gitignore` and `config/jwt/` in `backend/.dockerignore`. Production generates its own, kept in a `jwt_keys` volume so a redeploy does not sign everyone out.
+- `backend/.env` and `backend/.env.example` hold the key paths and `JWT_PASSPHRASE=change-me-in-production` (replace any value the Flex recipe generated).
+- `AUTH_COOKIE_DOMAIN` is the shared domain (Part 1 → *Auth and Access Model*) in `backend/.env` and empty in `backend/.env.local` and `backend/.env.local.example`. Declare it and the key paths in `docker-compose.prod.yml` too (`JWT_PASSPHRASE` excepted, see Part 2 → *Env Variables*).
+- In `docker-compose.prod.yml`, give every backend instance and the worker the `env_file` entry `./backend/.env.prod.local` (required, so a missing file stops the deploy instead of falling back to the committed placeholders) and the volume `jwt_keys:/var/www/html/config/jwt` (one volume shared by all instances, declared under the top-level `volumes:`).
 
 ### 3.5 Install dependencies
 
 ```bash
 # Backend + frontend (from the project root)
+# Topology B: `docker compose up -d postgres redis backend_a worker frontend_a`, and `backend_a` for `backend` below
 docker compose up -d
 docker compose exec backend composer install
+docker compose exec backend php bin/console lexik:jwt:generate-keypair --skip-if-exists
 docker compose exec backend php bin/console doctrine:migrations:migrate --no-interaction
 docker compose exec backend composer phpstan
+docker compose restart worker
+docker compose ps worker    # must be running, not restarting
 
 # Frontend - local node_modules for editor tooling (lint, type-check, IDE autocomplete)
 cd frontend
@@ -1011,12 +1279,14 @@ pnpm install
 
 ### 3.6 Fill in remaining environment values
 
+Real secret values below go in `backend/.env.local` locally and `backend/.env.prod.local` on the server; the committed `.env` keeps placeholders.
+
 **AWS - IAM users (S3 + SES)** at **https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-2#/users/create**:
 
-1. **S3 backup user** (`s3__[project_slug]`) → add to group **s3_group** → create access key → fill `backend/.env`: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BACKUP_BUCKET` (ask for the full S3 URI, don't guess).
-2. **SES mailer user** (`ses__[project_slug]`) → add to group **ses_group** → create access key → fill `backend/.env`: `MAILER_FROM`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` for SES.
+1. **S3 backup user** (`s3__[project_slug]`) → add to group **s3_group** → create access key → fill `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (untracked env files) and `AWS_S3_BACKUP_BUCKET` in `backend/.env` (ask for the full S3 URI, don't guess).
+2. **SES mailer user** (`ses__[project_slug]`) → add to group **ses_group** → create access key → fill `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` for SES and the SES `MAILER_DSN` (untracked env files), and `MAILER_FROM` in `backend/.env`.
 
-**Mercure**: shared hub at `mercure.madainsight.com` (port 4000). JWT secret never hardcoded/committed - ask the user for `MERCURE_JWT_SECRET` and fill `backend/.env` + `frontend/.env`, or remove all `MERCURE_*` vars if declined.
+**Mercure**: shared hub at `mercure.madainsight.com` (port 4000). JWT secret never hardcoded/committed - ask the user for `MERCURE_JWT_SECRET` and fill the untracked env files (the backend's; for server-side frontend code only, a `frontend/.env.prod.local` listed in the frontend's `env_file` and excluded in `frontend/.dockerignore`; never a `NEXT_PUBLIC_` variable), or remove all `MERCURE_*` vars if declined.
 
 ### 3.7 First server deploy
 
@@ -1034,11 +1304,14 @@ git push origin main
 ssh contabo
 git clone https://github.com/<owner>/<project-slug>.git /home/www/<project-slug>
 cd /home/www/<project-slug>
+# First create backend/.env.prod.local (chmod 600) with APP_SECRET, JWT_PASSPHRASE, POSTGRES_PASSWORD and MAILER_DSN (§3.4, §3.6)
 bash infra/first-deploy.sh
+# Once per server: the production key pair (backend_a under Topology B)
+docker compose --env-file ./backend/.env --env-file ./backend/.env.prod.local -f docker-compose.yml -f docker-compose.prod.yml exec -T backend php bin/console lexik:jwt:generate-keypair --skip-if-exists
 bash infra/nginx/setup.sh
 ```
 
-Verify: frontend loads at its domain, backend `/api` returns the API Platform entrypoint (or `/` if API Platform was removed). From here, every push to `main` auto-deploys.
+Verify: frontend loads at its domain, and an anonymous `GET https://<backend-domain>/api/me` answers `401`, a password reset email arrives (the worker runs), and the port check of Part 2 → *Published ports* lists nothing. From here, every push to `main` auto-deploys.
 
 ### 3.8 Configure automated backup
 
@@ -1062,7 +1335,7 @@ Same list as Part 3 §3.0, but only ask for what the codebase doesn't already re
 
 ### 4.3 Wire up `.context/` files
 
-For each of `project-overview.md`, `architecture.md` (Part 1 above), `infra.md` (Part 2 above), `ui-context.md`, `coding-conventions/tailwind.md`, `progress-tracker.md`: if missing or still placeholder, fill it in from the codebase + answers. If it already has real content, leave it.
+For each of `project-overview.md`, `architecture.md` (Part 1 above), `infra.md` (Part 2 above), `ui-context.md`, `coding-conventions/tailwind.md`, `progress-tracker.md`: if missing or still placeholder, fill it in from the codebase + answers. If it already has real content, leave it. An existing project keeps its current authentication: document that one, not Part 1's, and skip the JWT steps unless the user asks to migrate.
 
 Ensure `CLAUDE.md`/`AGENTS.md` point at `.context/ai-workflow-entrypoint.md`.
 
@@ -1070,7 +1343,12 @@ Ensure `CLAUDE.md`/`AGENTS.md` point at `.context/ai-workflow-entrypoint.md`.
 
 - `git remote -v` → fix if wrong.
 - GitHub Actions secrets (`CONTABO_HOST`, `CONTABO_USER`, `CONTABO_SSH_PRIVATE_KEY`) - verify present.
-- Secrets in `.env` - generate any missing (`openssl rand -hex 32` for `APP_SECRET`).
+- Secrets - generate any missing into the untracked env files (`openssl rand -hex 32` for `APP_SECRET`), never into a committed `.env`.
+- **Database password in a committed file** - an existing database keeps its password (changing the variable does not change it). **Before** pushing the compose change, copy the current value into the server's `backend/.env.prod.local` (`POSTGRES_PASSWORD=app` if none was ever set: the default the database was created with). Then empty it in the committed files, add the prod `postgres` override (§3.2b) and the second `--env-file` to every script and compose command. The old value stays in Git history: advise changing a real or default one (`ALTER USER` in the database, then the env file, then recreate the containers).
+- **Deploy key** - if `CONTABO_SSH_PRIVATE_KEY` holds a server or personal key, replace it with a dedicated one (§3.1) and advise rotating the exposed key once nothing else uses it.
+- **Published ports** - bind every instance to `127.0.0.1` and point nginx there (Part 2 → *Published ports*).
+- **Worker** - if the project sends messages through Messenger and no service consumes them, add it (§3.2b, plus its line in a rolling `deploy.sh`, or the start-after-migrations steps of `infra/deploy.sh`). Check the queue first: old messages are processed as soon as it starts.
+- **Revocation, uploads, CSP** - check the guarantees of `security.md` (logout and password change revoke tokens, rate limit counters live in a shared store, §3.2), keep the project's own mechanism when it differs, and add the report-only CSP (Part 2).
 - Ask for any blank remaining values: AWS S3/SES credentials, `MAILER_FROM`, `CORS_ALLOW_ORIGIN`.
 - Verify `.env.example` matches `.env` (values redacted).
 

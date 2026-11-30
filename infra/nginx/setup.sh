@@ -21,21 +21,21 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 echo "==> Installing HTTP-only bootstrap configs..."
 cat > "/etc/nginx/sites-available/$DOMAIN" <<EOF
 server {
-    listen 80;
-    server_name $DOMAIN;
-    location / {
-        proxy_pass http://localhost:$FRONTEND_PORT;
-    }
+	listen 80;
+	server_name $DOMAIN;
+	location / {
+		proxy_pass http://127.0.0.1:$FRONTEND_PORT;
+	}
 }
 EOF
 
 cat > "/etc/nginx/sites-available/$BACKEND_DOMAIN" <<EOF
 server {
-    listen 80;
-    server_name $BACKEND_DOMAIN;
-    location / {
-        proxy_pass http://localhost:$PROD_BACKEND_PORT;
-    }
+	listen 80;
+	server_name $BACKEND_DOMAIN;
+	location / {
+		proxy_pass http://127.0.0.1:$PROD_BACKEND_PORT;
+	}
 }
 EOF
 

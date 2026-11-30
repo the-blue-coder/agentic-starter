@@ -130,7 +130,7 @@ These conventions state **preferences** that outlive any release. File names, AP
 - The **backend defines the routes** - frontend follows, never the other way.
 - All routes under `/api`.
 - All requests use `Accept: application/ld+json` (set globally in `api.ts`).
-- `Content-Type` by method: POST/PUT → `application/ld+json`, PATCH → `application/merge-patch+json`.
+- `Content-Type` by method: POST/PUT → `application/ld+json`, PATCH → `application/merge-patch+json`. File uploads are the exception: `multipart/form-data` (see `security.md` → *Authentication*).
 - Only `jsonld` format enabled → collections always return `member`. Always unwrap: `{ "member": [...], "totalItems": n }`.
 - All entity IDs are **UUIDs (strings)** - never `Number(id)`.
 

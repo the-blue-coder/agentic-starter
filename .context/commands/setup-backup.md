@@ -452,6 +452,7 @@ declare(strict_types=1);
 namespace App\Controller\Webhook;
 
 use App\Service\BackupService;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -463,6 +464,7 @@ class BackupController
 {
 	public function __construct(
 		private readonly BackupService $backupService,
+		private readonly LoggerInterface $logger,
 		#[Autowire(env: 'AWS_S3_BACKUP_WEBHOOK_SECRET')]
 		private readonly string $webhookSecret,
 	) {
@@ -471,7 +473,7 @@ class BackupController
 	#[Route('/api/webhook/backup', name: 'app_webhook_backup', methods: ['POST'])]
 	public function __invoke(Request $request): JsonResponse
 	{
-		if (!hash_equals($this->webhookSecret, $request->headers->get('X-Backup-Secret', ''))) {
+		if ('' === $this->webhookSecret || !hash_equals($this->webhookSecret, $request->headers->get('X-Backup-Secret', ''))) {
 			return new JsonResponse([
 				'message' => 'Unauthorized.',
 			], Response::HTTP_UNAUTHORIZED);
@@ -480,8 +482,10 @@ class BackupController
 		try {
 			$result = $this->backupService->run();
 		} catch (Throwable $e) {
+			$this->logger->error('Backup failed.', ['exception' => $e]);
+
 			return new JsonResponse([
-				'message' => $e->getMessage(),
+				'message' => 'Backup failed.',
 			], Response::HTTP_INTERNAL_SERVER_ERROR);
 		}
 
@@ -542,6 +546,10 @@ access_control:
 ```
 
 Place the `webhook` firewall before the `api` firewall, and the `^/api/webhook` access rule before `^/api`.
+
+**Both modes**: the scheduler sends no `Origin`. If the project has a CSRF listener checking it (`security.md`, *Authentication*), add the exact path `/api/webhook/backup` to its exemptions, and cover in the test of Step 7 that a call without `Origin` succeeds.
+
+**Both modes**: rate limit the webhook (`security.md`, *Rate limiting*): add `symfony/rate-limiter`, declare a `framework.rate_limiter` limiter, and consume it per client IP before comparing the secret (in the authenticator for Mode A, in the controller for Mode B), answering `429` once exhausted. Keep `cache.rate_limiter` in a store shared by every instance that survives a deploy, and cover the `429` in the test of Step 7.
 
 ---
 
