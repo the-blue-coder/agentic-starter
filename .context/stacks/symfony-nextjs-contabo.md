@@ -1277,6 +1277,26 @@ cd frontend
 pnpm install
 ```
 
+### 3.5b Real checks before calling the setup done
+
+How to run the *Behaviour checks* of `/setup-stack` on this stack; its rules on reporting and recording them apply.
+
+**Automated tests**, kept in `backend/tests/Functional/` so a later change cannot break them silently (clear the `cache.rate_limiter` pool between tests; send requests over HTTPS, or the test client drops the `Secure` cookie, and check that a cookie answers `200` before expecting `401`, and that a login or request is accepted before expecting it to be refused):
+
+| Test | Expected |
+|---|---|
+| Anonymous `GET /api/me` | `401` |
+| Successful login | cookie is `HttpOnly`, `Secure`, `SameSite=Lax`; no token in the body |
+| Replay a copy of the cookie after logout | `401` |
+| Replay the old cookie after a password change, then after a reset | `401` |
+| Correct password after too many failed logins | refused |
+| Login, logout and an authenticated write with a missing or foreign `Origin` | rejected; accepted with the frontend origin |
+
+**By hand, locally** (`backend_a` under Topology B):
+
+- **Worker**: run `docker compose stop worker`, request a password reset for an existing account and see that no new reset token hash appears in the database; then `docker compose start worker` and see it appear. If it appears while the worker is stopped, the message is not routed to `async`. If it never appears, stop the worker, run `docker compose exec backend php bin/console messenger:consume async --limit=1 -vv` to read the error, and start it again after the fix. Locally this does not prove delivery (§3.7 does).
+- **Migrations**: on a new scratch database (point `DATABASE_URL` at it for these commands and create it with `doctrine:database:create`; never drop or empty an existing one), `doctrine:migrations:migrate` runs, then `doctrine:schema:validate` passes.
+
 ### 3.6 Fill in remaining environment values
 
 Real secret values below go in `backend/.env.local` locally and `backend/.env.prod.local` on the server; the committed `.env` keeps placeholders.
@@ -1311,7 +1331,16 @@ docker compose --env-file ./backend/.env --env-file ./backend/.env.prod.local -f
 bash infra/nginx/setup.sh
 ```
 
-Verify: frontend loads at its domain, and an anonymous `GET https://<backend-domain>/api/me` answers `401`, a password reset email arrives (the worker runs), and the port check of Part 2 → *Published ports* lists nothing. From here, every push to `main` auto-deploys.
+Verify the deployment (the *deploy* checks of `/setup-stack`, and a few repeated on the server), with a throwaway account only, never a real one (its address is a mailbox the user reads; the user types a password used nowhere else; never write that password or a session cookie into the repository or the chat; remove the account afterwards, with the user's agreement):
+
+- The frontend loads at its domain, and an anonymous `GET https://<backend-domain>/api/me` answers `401`.
+- **Ports**: the check of Part 2 → *Published ports* lists nothing, and a request from outside the server to `http://<server-ip>:<port>` fails for every app port, while port `80` on the same IP answers.
+- **Revocation**: a copy of the session cookie answers `200` on `GET /api/me` before logout and `401` after it.
+- **`Origin`, then login limit**: a correct login is accepted with the frontend `Origin` and rejected with a foreign one; only then, repeated wrong passwords end up refusing the correct one.
+- **Worker and email**: a password reset email actually arrives in the mailbox.
+- **Migrations**: `doctrine:migrations:up-to-date` passes after this first deploy, and again after the next push to `main` that carries a migration, once the server runs that commit and `doctrine:migrations:list` shows the new migration as migrated.
+
+From here, every push to `main` auto-deploys.
 
 ### 3.8 Configure automated backup
 

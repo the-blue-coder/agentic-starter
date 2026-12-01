@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Behaviour checks for any stack that authentication, background jobs, migrations, email and ports really work (`/setup-stack`), with how to run them in the Symfony + Next.js + Contabo recipe.
+
 ### Security
 - Make tokens revocable: logout blocklists the token and a password reset or change invalidates all of the user's tokens (`security.md`, Symfony + Next.js + Contabo recipe).
 - Use a dedicated deploy key for `CONTABO_SSH_PRIVATE_KEY` instead of printing the server's private SSH key (recipe).

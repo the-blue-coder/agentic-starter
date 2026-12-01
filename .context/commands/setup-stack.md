@@ -45,6 +45,22 @@ Run the recipe's setup steps in order, adapted to the approved plan. Write the g
 
 Prove the setup works with the checks that fit (for a container-based stack, every published port in the production compose file is bound to `127.0.0.1`, and after the first deploy `docker ps --format '{{.Names}}' | while read -r c; do docker port "$c" | grep -v ' 127\.0\.0\.1:' | sed "s/^/$c /"; done`, run on the server, lists nothing for the app): dependencies install, the application builds and starts, the backend answers a health check, the frontend renders, the static analysis and typecheck commands run, and one test of each configured level passes. Fix what the setup broke. Report any check that could not be run and why; never claim a pass that was not observed.
 
+**Behaviour checks, whatever the stack and with or without a recipe.** These protections can be wrong without raising any error, so observe each one; a recipe only says how for its tools.
+
+| Check | Expected | When |
+|---|---|---|
+| Protected endpoint without signing in | refused | setup, automated test |
+| Session or token replayed after logout, password change or reset (accepted before) | refused | setup, automated test |
+| Correct password (accepted before) after too many failed logins | refused | setup, automated test |
+| Cookie authentication: state-changing request from a foreign origin (accepted from the app's own) | rejected | setup, automated test |
+| Background job (an account email, for example) | processed by the running worker, and not while it is stopped | setup |
+| Migrations on a new, empty scratch database (never empty an existing one) | succeed and match the model | setup |
+| Migrations on the server | up to date after the first deploy and after a later one that adds a migration | deploy |
+| App ports, from outside the server | unreachable | deploy |
+| Email sent by the app | arrives in a real mailbox | deploy |
+
+Say which checks do not apply (no accounts, no background jobs). A check that cannot run yet (feature not built, not deployed) is recorded in `.context/progress-tracker.md`, to be done with that feature or deploy: the recipe may be deleted before then.
+
 Update `.context/architecture.md` only for statements the setup made false or concrete (for example `Unknown` values now settled, or exact folder names); do not redesign it. Record any structural deviation from the recipe in the architecture ADR or a new ADR, following `.context/adr/README.md`.
 
 Finally, when `.context/stacks/` exists, ask: **Delete `.context/stacks/`? (yes / no)**. On yes, remove the whole folder: the project no longer needs the recipes, and everything stays recoverable from Git. Do not stage anything.
