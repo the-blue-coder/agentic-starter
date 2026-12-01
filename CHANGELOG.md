@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Behaviour checks for any stack that authentication, background jobs, migrations, email and ports really work (`/setup-stack`), with how to run them in the Symfony + Next.js + Contabo recipe.
+- `/setup-stack` records the corrections it made to the recipe or starter files and ends by recommending `/update-starter` to carry them back.
+- `/update-starter` checks the staged diff, the commit message and any unpushed commit for secrets and project or personal details before committing, and stops if they add any beyond placeholders and what the starter already ships.
+- `/commit-and-push` runs that same check when `origin` is the starter.
 
 ### Security
 - Make tokens revocable: logout blocklists the token and a password reset or change invalidates all of the user's tokens (`security.md`, Symfony + Next.js + Contabo recipe).

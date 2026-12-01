@@ -63,8 +63,12 @@ Say which checks do not apply (no accounts, no background jobs). A check that ca
 
 Update `.context/architecture.md` only for statements the setup made false or concrete (for example `Unknown` values now settled, or exact folder names); do not redesign it. Record any structural deviation from the recipe in the architecture ADR or a new ADR, following `.context/adr/README.md`.
 
-Finally, when `.context/stacks/` exists, ask: **Delete `.context/stacks/`? (yes / no)**. On yes, remove the whole folder: the project no longer needs the recipes, and everything stays recoverable from Git. Do not stage anything.
+When the setup corrected the recipe, or a file the starter shipped (an `infra/` script, for example), first record each correction in `.context/progress-tracker.md`, precisely enough to apply it again: deleting the recipe loses its uncommitted edits. Write it generically, with placeholders, never a secret or a value that identifies the project (name, domain, server alias or address): these notes can end up in the public starter.
+
+Finally, when `.context/stacks/` exists, ask: **Delete `.context/stacks/`? (yes / no)**. On yes, remove the whole folder: the project no longer needs the recipes, and everything committed stays recoverable from Git. Do not stage anything.
 
 ## Phase 6 - Hand off
 
 Report what was created, the verification results, the deviations from the recipe, the confirmations that were skipped or declined, and what remains to do manually. Recommend `/setup-backup` next when the project has a database (it needs the backend deployed and its secrets in place), then, for a UI project, `/design-system`, now that the UI stack and its tokens exist. Commands are separate and never chain automatically. Never commit or push.
+
+When there were such corrections, end the report by listing them and recommending that the user run `/update-starter` so future projects get them. Only the user runs it: never run it yourself.

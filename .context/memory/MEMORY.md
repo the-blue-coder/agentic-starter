@@ -17,3 +17,4 @@
 - [API Platform all or nothing](feedback_api_platform_all_or_nothing.md) - brainstorm in /architecture; no classic controllers with API Platform
 - [Agnostic commands](feedback_commands_agnostic_code_is_example.md) - no hardcoded engine/language in commands; embedded code is an example, state the contract
 - [Close starter gaps now](feedback_close_starter_gaps_now.md) - fix known gaps in the same session; never assume an unshipped file covers a removed step
+- [Stack-neutral guarantees](feedback_guarantees_are_stack_neutral.md) - rules valid for any stack go in commands or shared conventions, recipes only say how

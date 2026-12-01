@@ -61,6 +61,8 @@ Write one commit-message line following these rules:
 
 The commit message is the plain `-m` string only. No trailers, `Co-Authored-By`, `Generated with`, or AI attribution.
 
+**Starter check.** When any URL from `git remote get-url --push --all origin` contains `the-blue-coder/agentic-starter` (ignoring case), this push publishes to the public starter: before committing, apply the check of `.context/commands/update-starter.md` Step 4, item 2. If it blocks, do not commit or push.
+
 Confirm again that `git branch --show-current` is the branch resolved in Step 1. Then, and only because the user directly invoked this command, commit the staged changes and push the current branch:
 
 ```bash
@@ -76,6 +78,7 @@ Report one concise line:
 
 - Successful push: `pushed <hash> - <message>`.
 - No changes: `nothing to commit; no push was made`.
+- Blocked by the starter check: `not committed: <file or commit> adds <kind of value>`, never repeating a secret.
 - Push failed after commit: `committed <hash> - <message>; push failed: <reason>`.
 
 There is no PR creation, PR confirmation, remote feature-branch push, post-merge invocation, or worktree cleanup in this command. The worktree and feature branch are removed by the verified local-main handoff before the user reviews the target-branch changes.

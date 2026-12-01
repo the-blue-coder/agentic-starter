@@ -36,9 +36,10 @@ Take the change from `$ARGUMENTS`. When it is empty or refers to the conversatio
 Invoking `/update-starter` authorizes this commit and push; do not ask again.
 
 1. Stage only the files this change touched, by name (never `git add -A` or `git add .`).
-2. Commit with one imperative, lowercase line under 72 characters, no period, in the style of the starter's recent human commits (`git log --format="%s" -10`), with no AI attribution or trailers.
-3. `git push origin HEAD`, never `--force`. If the push fails, leave the commit as it is and report the error.
+2. **The starter is public and Git history keeps what is pushed.** Before committing, read everything the push will publish: the whole staged diff (`git diff --cached`), the commit message you are about to use, and any earlier unpushed commit (`git log -p --cc HEAD --not --remotes=origin`, where `--cc` also shows what a merge resolution added). Open any file the diff shows no content for (binary, image). Look for secrets (keys, tokens, passwords, connection strings) and details that identify a project or a person (names, domains, server aliases or addresses, ports, email addresses, local paths). Values the starter already ships on purpose and placeholders are fine. If any of it adds anything else of that kind, or cannot be read, do not commit or push: report the file or commit and the kind of value, without repeating a secret.
+3. Commit with one imperative, lowercase line under 72 characters, no period, in the style of the starter's recent human commits (`git log --format="%s" -10`), with no AI attribution or trailers.
+4. `git push origin HEAD`, never `--force`. If the push fails, leave the commit as it is and report the error.
 
 ## Step 5 - Report
 
-One short summary: what changed, the files touched, and `pushed <hash> - <message>` (or the push error). Say nothing was propagated to other projects.
+One short summary: what changed, the files touched, and `pushed <hash> - <message>` (or the push error, or what blocked the commit). Say nothing was propagated to other projects.
