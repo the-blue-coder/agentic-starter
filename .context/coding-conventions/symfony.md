@@ -366,6 +366,7 @@ The backend runs on **FrankenPHP** (`dunglas/frankenphp`), a Caddy-based PHP app
 - Unit tests for **services** and **domain logic**; repository tests against the test database when a query carries a business rule.
 - Functional tests for **API endpoints** that carry business rules or access control.
 - ✅ Test (TDD): services, domain rules, state processors/providers, security filters/voters/listeners, validators with business rules, and bug fixes. ❌ Skip: simple CRUD, getters/setters, serialization groups, config files, generated code, migrations (verify by running them).
+- **Clear the test cache with the console, never `rm`**: after adding, renaming or removing an API resource, route or service, run `php bin/console cache:clear --env=test` inside the container before the functional tests. A plain `cache:clear` only clears the dev cache, and `rm -rf var/cache` from the host triggers permission prompts that stall autonomous runs.
 - **The TDD loop is MANDATORY** for the ✅ list (`.context/coding-conventions/tdd.md`): the tests of one acceptance criterion, minimum code, refactor, next criterion. Use `WebTestCase` for API/page functional tests, fakes for ports, and real objects for entities.
 
 ---

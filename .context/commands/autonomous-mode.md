@@ -14,6 +14,14 @@ Autonomy never extends to Git history. No agent in these workflows runs `git com
 - Never invent behavior the spec does not describe to fill a gap. Choose the minimal reading and record it as a decision.
 - Hard stops remain: unsafe or ambiguous Git state, a missing or inconsistent manifest, an unexpected destination hash, or a destructive action outside the workflow. These preserve all data and appear in the final report instead of being decided.
 
+## Never trigger a permission prompt
+
+A permission prompt stalls an unattended run until the user comes back, often for hours. Every agent, and every brief the orchestrator writes, uses only commands that run without interactive approval:
+
+- Clear caches and generated files with the framework's own command inside the container (Symfony: `php bin/console cache:clear --env=test`), never with `rm -rf` on the host.
+- Run project tools through `docker compose exec <service> ...` or the package manager's scripts rather than ad hoc host shell commands.
+- Restore temporary local edits (such as an `.env.local` toggle for an e2e run) by copying a backup back, not by deleting files.
+
 ## Record every decision
 
 Workers and reviewers report each non-trivial decision to the orchestrator as: spec ID, the question, the choice made, the reason, and the alternative rejected. The orchestrator keeps them in the batch's reports (`decisions.md` under `.worktrees/.parallel-batches/<batch-id>/reports/`, registered as an artifact like any other report) and does not drop any.
