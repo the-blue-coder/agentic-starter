@@ -20,14 +20,7 @@ flowchart LR
   design --> firstSpec
 ```
 
-| Command | What it does |
-| --- | --- |
-| `/init-project` | Sets up shared project context and workflow settings, including whether the project is SEO-friendly (`yes`, `no`, or `hybrid` with a public scope); does not choose or bootstrap a stack |
-| `/prd` | Frames the product: problem, perimeter, out-of-scope, success criteria, constraints - writes them into `.context/project-overview.md` |
-| `/architecture` | Chooses and documents architecture for a new project (including hosting and domains, then pruning unused stack conventions), or documents the actual architecture of an existing codebase |
-| `/setup-stack` | Applies the approved stack-specific setup (scaffold, infra, environment, verification) from the architecture decision and the matching recipe; asks before every outward-facing action, never commits, then offers to delete `.context/stacks/` |
-| `/setup-backup` | Sets up the database backup to S3 for projects with a database, whatever the engine (PostgreSQL and MySQL/MariaDB out of the box, any other engine by adding its dump tool): webhook (API Platform operation or controller, per the architecture), dump and upload services, retention, failure email, a test; asks before outward-facing actions and never commits; strongly recommended when the project has a database |
-| `/design-system` | UI projects only - locks design tokens, the brand identity (logo, favicon, share image) and a contrast audit into `.context/ui-context.md` |
+Each command is described in [Every command](commands.md).
 
 ## Day-to-day work: two paths
 
@@ -94,18 +87,36 @@ flowchart TD
   ship --> pushed["Commit and push the target branch"]
 ```
 
-| Command | What it does |
-| --- | --- |
-| `/spec` | Explicitly classifies whether the feature has user-facing UI. UI specs may use any design tool (OpenDesign is one example) and include reviewed, versioned design references under `.context/feature-specs/design/`; non-UI specs skip design. The spec and handoff are shared across coding agents. |
-| `/implement-queue` | Autonomous serial run: implements and reviews each selected spec in its own worktree on top of the previous verified result, then hands the combined uncommitted changes to the target branch with a decision report |
-| `/implement-swarm` | Autonomous parallel run: implements and reviews multiple independent specs concurrently, integrates their diffs for local review, and records resumable cleanup state |
-| `/implement` | Runs `/dev` → `/review-spec-implementation` → `/review-changes` → `/review-performance` → `/review-seo` (only for specs with `seo: true`) → `/review-security` in series, looping (up to 5 iterations) until everything checks out, and marks the spec done; the spec verifier runs again last whenever a reviewer edited code |
-
 `/implement` is the recommended entry point for a feature - it's `/dev`, `/review-spec-implementation`, `/review-changes`, `/review-performance`, `/review-security`, and, for specs with `seo: true`, `/review-seo` wired together into one self-correcting loop. The reviewers fix in place, so when one of them edits code after the spec verification, the verifier runs again at the end of the iteration (in `/implement-queue` and `/implement-swarm` too, per spec and again on the integrated result); a failure there sends the loop back to `/dev`. It never commits or pushes: `/commit-and-push` is always a separate, manual step after `/implement` hands off. Each of the six stays available individually for a narrower job (e.g. running `/review-security` alone after a manual edit).
 
-Specs live in `.context/feature-specs/` as Markdown files with `status: todo / in-progress / done`. New UI specs persist a design brief at `.context/feature-specs/design/<spec-id>/brief.md`; reviewed visual references and relevant assets live alongside it and travel with the spec worktree. The brief alone does not count as a reviewed visual reference; the user may explicitly approve a prose-only design. After review, the handoff places the changes on the local `Target branch` for manual inspection. `/commit-and-push` commits and pushes that target branch only after the user directly invokes it. Run `/status` at any point to see framing, design handoff, worktree, verification, and local-branch state.
+Specs live in `.context/feature-specs/` as Markdown files with `status: todo / in-progress / done`, `ui:` and `seo:` frontmatter flags, and a `## Test map` at the end. `/spec` explicitly classifies whether the feature has user-facing UI; non-UI specs skip design. New UI specs persist a design brief at `.context/feature-specs/design/<spec-id>/brief.md`; reviewed visual references and relevant assets live alongside it and travel with the spec worktree. The brief alone does not count as a reviewed visual reference; the user may explicitly approve a prose-only design. After review, the handoff places the changes on the local `Target branch` for manual inspection. `/commit-and-push` commits and pushes that target branch only after the user directly invokes it. Run `/status` at any point to see framing, design handoff, worktree, verification, and local-branch state.
 
 After the user has reviewed and committed/pushed the local target-branch changes, the normal spec worktree is already gone and the target checkout is ready for the next spec. No second invocation or post-merge pull is needed. A queue or swarm batch normally removes the worktrees of every spec it transferred before handoff; if cleanup is interrupted, `/status` reports the manifest and `resume <batch-id>` on the command that started it (`/implement-queue` or `/implement-swarm`) safely resumes it before more implementation starts.
+
+## Design references
+
+Use any design process that fits the project: a design workspace such as Figma or OpenDesign, another design application, or existing local references. `/spec` saves a self-contained `brief.md`; review it, create or inspect the design in your preferred tool, then place the reviewed visual references and relevant assets beside it under `.context/feature-specs/design/<spec-id>/`. For derived screens, the brief describes changes from the existing screen instead of repeating its design. The local coding agent reads the files synchronized into the feature worktree; it does not connect to or inspect the live design workspace. After verified handoff, the spec and design references are preserved in the local target checkout. A workspace URL is optional, and this file handoff does not require provider-specific MCP setup. Supplied HTML and other active content are inspected as source and never executed; use a screenshot or static export for visual review.
+
+## The review pipeline
+
+| Order | Review | Subagent | Looks at | Fixes in place |
+| --- | --- | --- | --- | --- |
+| 1 | `/review-spec-implementation` | `spec-verifier` | Acceptance criteria, data model, API contract | Flags gaps, never invents behavior |
+| 2 | `/review-changes` | `convention-reviewer` | Coding conventions, placement rules, lint, tests against `tdd.md` | Yes |
+| 3 | `/review-performance` | `performance-reviewer` | Cost the diff introduces, per stack (`coding-conventions/performance/`) | Yes, with concrete cost and bounded fix only |
+| 4 | `/review-seo` | `seo-reviewer` | Public pages against `seo.md` and `html.md`, only for flagged work (`SEO:` `yes` or `hybrid`, spec `seo: true`) | Yes, never invents titles, descriptions, or copy |
+| 5 | `/review-security` | `security-reviewer` | Project `security.md` plus the committed OWASP Secure Coding rules ([What's included](whats-included.md#security-rules)) | Yes |
+
+`/review-seo` runs only on flagged work: with `SEO: no`, or a spec whose `seo:` flag is `false` (set by `/spec`, like `ui:`, and `true` for `hybrid` only when the spec touches the public scope), it is neither launched nor mentioned in any report, handoff message, or status suggestion. When launched and nothing in the public scope changed, it returns "Not applicable" silently. Other subagents: `implementer` (builds from precise instructions) and `codebase-researcher` (grounds a spec in analog features and best practices).
+
+## Test-driven development
+
+Every agent that writes code follows the red-green-refactor loop in `.context/coding-conventions/tdd.md`, one acceptance criterion at a time: the tests that pin the criterion, the minimum code to pass them, refactor, next criterion. This is deliberately not "write all the tests first", which lets an AI anticipate and over-build. It is mandatory for business logic (services, domain rules, state processors, security filters, hooks and schemas carrying business rules) and for bug fixes. UI components get component tests only when they carry behavior, and Playwright e2e tests cover only the journeys the spec marks as critical; simple CRUD, serialization groups, trivial utilities, config, generated files, pure markup/styling, and migrations are verified by running them.
+
+- **Tools are chosen per stack.** `/architecture` fills a mandatory `## Testing` table in `.context/architecture.md` (backend unit and integration, frontend logic, components, e2e), and `/spec` is blocked until it is complete. Stack recipes under `.context/stacks/` provide defaults.
+- **Acceptance criteria drive the cycles.** Each criterion that touches business logic becomes one red-green cycle with one to three test cases, worked from simplest to richest; a criterion that is pure UI, markup, styling, copy, or configuration is marked "verified manually" with the method used.
+- **Evidence.** The implementing agent records a `## Test map` (one row per criterion: its tests, or "verified manually" and how) at the end of the spec. `/review-spec-implementation` checks that every criterion is mapped or verified and can run a neutralization check on criteria guarding security or data integrity (break the logic, confirm its test goes red, restore); `/review-changes` checks that tests assert behavior rather than mirror the implementation.
+- **Browser verification.** After UI work the agent checks the result in a real browser, using Claude in Chrome under Claude Code and Playwright elsewhere. That is inspection only; committed e2e tests use Playwright.
 
 ## Autonomous spec batches
 

@@ -1,24 +1,47 @@
 # What's included
 
-- **`.context/`** - the project's persistent context: architecture, conventions, progress tracking, feature specs, and a small memory system for decisions and corrections. See `.context/ai-workflow-entrypoint.md` for the full read order.
-- **`.context/project-settings.md`** - project-specific settings: target branch, optional design workspace URL, and the test/typecheck commands the pipeline runs. Each spec gets a temporary local worktree and branch; verified changes are reviewed on the local target branch. The workflow creates no PRs.
-- **`.context/stacks/`** - stack-specific architecture and setup recipes. `/architecture` may consult them as examples after learning the product constraints; they are not a closed menu, and `/init-project` never selects or executes one. Apply an approved recipe with `/setup-stack` after the architecture decision; the recipe's last step deletes `.context/stacks/` once the setup is done.
-- **`.context/coding-conventions/`** - shared rules plus language/framework guidance for supported stacks (Symfony API and Twig fullstack, Next.js, Gatsby, plus TDD, security, performance, and styling). Each stack file is modeled on a real reference project and describes its `src/` layout. Keep these reference files intact; read the ones matching the architecture documented in `.context/architecture.md`.
-- **Commands and agents**, written once in `.context/commands/` and `.context/agents/` and generated for each tool (`.claude/`, `.opencode/`) so the workflow is the same regardless of which local coding agent you use:
-  - `/init-project` → `/prd` → `/architecture` → `/setup-stack` (if needed) → `/setup-backup` (strongly recommended if there is a database) → `/design-system` for UI projects - framing before the first `/spec`
-  - `/spec` → `/implement` - the feature pipeline (TDD implementation, spec verification, conventions, performance, security, and for SEO-flagged specs SEO review, looped until clean)
-  - `/implement-queue` - autonomously implements several specs one after another, each on top of the previous verified result, and ends with a decision report
-  - `/implement-swarm` - autonomously implements several independent specs concurrently, integrates their verified diffs, and ends with a decision report
-  - `/status` - shows the project's framing state and every spec's pipeline stage, derived entirely from files and read-only Git queries
-  - `/review-changes`, `/review-performance`, `/review-seo`, `/review-security` - convention/performance/SEO/security sweeps over local changes (`/review-seo` only on SEO-friendly projects)
-  - `/init-project` - set up shared project context and workflow settings without choosing a stack
-  - `/setup-backup` - database backup to S3, a strongly recommended step of the setup sequence for projects with a database (never blocks `/spec`, which reminds you)
-  - `/scale-deploy` - infra runbook that scales a live project up or down, from a single instance to rolling zero-downtime deploy and back (currently only implemented for the `symfony-nextjs-contabo` recipe)
-  - `/update-workflow` - updates an existing project's workflow files (`.context/`, `.claude/`, `.opencode/`, git hooks) to the latest starter version and migrates legacy numeric specs to UTC IDs
-  - `/commit-and-push`, `/just-respond`, `/update-starter`
-- **`.claude/hooks/`** - Claude Code hooks: suggest `/spec` for feature-sized requests, block code writes while a spec is unfinished, and regenerate the wrappers when a command or agent source changes (`sync-wrappers-on-edit.sh`). Without Claude Code, run `bash .context/scripts/sync-wrappers.sh` after editing a source.
+## `.context/`
+
+The project's persistent context. See `.context/ai-workflow-entrypoint.md` for the full read order.
+
+| Path | Role |
+| --- | --- |
+| `project-overview.md`, `architecture.md`, `infra.md`, `ui-context.md` | The project's framing: product (problem, perimeter, success criteria, constraints), architecture, infrastructure, design tokens |
+| `project-settings.md` | `Target branch:`, `Design workspace URL:`, `Test command:`, `Typecheck command:`, `SEO:` (`yes`, `no`, `hybrid`), `SEO public scope:`, `Starter source:`, `Starter version:`. Each spec gets a temporary local worktree and branch; verified changes are reviewed on the local target branch. The workflow creates no PRs. |
+| `progress-tracker.md`, `feature-specs/` | Work in progress, specs (each ends with its test map) |
+| `coding-conventions/` | `global.md`, `security.md`, `tdd.md`, `html.md`, `seo.md`, `performance/`, and one file per supported stack (Symfony API and Twig fullstack, Next.js, Gatsby, plus styling). Each stack file is modeled on a real reference project and describes its `src/` layout. Keep these reference files intact; read the ones matching the architecture documented in `.context/architecture.md`. |
+| `stacks/` | Stack recipes: `symfony-nextjs-contabo`, `symfony-twig-stimulus`. `/architecture` may consult them as examples after learning the product constraints; they are not a closed menu, and `/init-project` never selects or executes one. Apply an approved recipe with `/setup-stack` after the architecture decision; its last step deletes `.context/stacks/` once the setup is done. |
+| `adr/`, `memory/` | Decisions with rejected alternatives, and corrections or validated approaches, both loaded automatically, with no command; a superseded ADR is deleted (Git keeps it), and a memory note that became a rule moves into the workflow files |
+| `commands/`, `agents/` | Canonical commands ([Every command](commands.md)) and subagents, written once; `scripts/sync-wrappers.sh` generates their wrappers for each tool (`.claude/`, `.opencode/`), so the workflow is the same whichever local coding agent you use |
+| `security-rules/`, `ai-workflow-*.md` | The committed OWASP rules snapshot (below), the entrypoint and workflow rules |
+
+**Supported stacks:** Symfony API with API Platform, Symfony with Twig and Stimulus, Next.js, and Gatsby, with TypeScript, JavaScript, React, PHP, HTML, Tailwind, and UI conventions. PHP runs on FrankenPHP, static analysis is PHPStan (level 8, locally and in the GitHub workflow), and JavaScript dependencies are managed with pnpm.
+
+**Quality rules in force:** a red-green-refactor TDD loop per acceptance criterion for business logic and bug fixes, with test tools chosen per stack at `/architecture` time; the simplicity ladder from the Absolute Directive; per-stack performance rules; HTML and SEO rules for SEO-friendly projects; and OWASP-backed security review.
+
+## Outside `.context/`
+
+- **`.claude/`, `.opencode/`** - the generated command and agent wrappers, plus Claude Code's hooks and settings (guardrails below). Without Claude Code, run `bash .context/scripts/sync-wrappers.sh` after editing a source.
+- **`.githooks/pre-commit`** - a plain git hook (not tool-specific), activated once per clone when `/init-project` initializes the shared workflow (`git config core.hooksPath .githooks`), so it applies regardless of which AI tool is committing.
 - **`infra/`** - reference deploy scripts and nginx configurations for the supported stack recipes; stack-specific setup is applied separately.
 - **`.github/workflows/`** - CI/CD examples matching the current stack recipes; they are not installed or selected by `/init-project`.
-- **`.githooks/pre-commit`** - a plain git hook (not tool-specific): refuses a commit whose staged wrappers are out of date with their sources (`.context/scripts/sync-wrappers.sh --check`), and a commit on a `feature/<spec-id>` branch unless that spec exists and `/dev` has picked it up. The normal workflow transfers reviewed changes to the target branch before the user-authorized commit. Activated once per clone when `/init-project` initializes the shared workflow (`git config core.hooksPath .githooks`), so it applies regardless of which AI tool is committing.
 
-**Commit and push require a direct user command.** `/spec`, `/dev`, `/implement`, `/implement-queue`, `/implement-swarm`, quick fixes, and reviews never commit, push, or invoke the commit-and-push command automatically. Only when you directly call `/commit-and-push` does the agent run its commit and push workflow.
+## Guardrails that run automatically
+
+| Guardrail | Effect |
+| --- | --- |
+| `.claude/hooks/check-request-scope.sh` (prompt hook) | Suggests `/spec` first when a request looks like substantial feature work |
+| `.claude/hooks/enforce-spec-pipeline.sh` (pre-write hook) | Refuses writes to application code while a spec is in progress with unchecked criteria |
+| `.claude/hooks/sync-wrappers-on-edit.sh` (post-write hook) | Regenerates the `.claude/` and `.opencode/` wrappers when a source in `.context/commands/` or `.context/agents/` changes |
+| `.githooks/pre-commit` | Refuses a commit whose staged wrappers are out of date with their staged sources (`.context/scripts/sync-wrappers.sh --check`), and a commit on `feature/<spec-id>` unless that spec exists and `/dev` has picked it up |
+| Spec framing gate | `/spec` stops until `/init-project`, the product framing in `project-overview.md`, architecture (with `## Testing`), and the design system are complete |
+| Commit and push gate | Nothing commits or pushes unless you directly invoke `/commit-and-push`: `/spec`, `/dev`, `/implement`, `/implement-queue`, `/implement-swarm`, quick fixes, and reviews never commit, push, or invoke it |
+| Mandatory review gate | Every direct code edit is followed by the reviews before the work counts as done |
+
+## Security rules
+
+`/review-security` keeps `.context/coding-conventions/security.md` as the project's authority and uses the [OWASP Secure Coding Markdown compilation](https://github.com/vchirrav-eng/owasp-secure-coding-md) for supplementary rule IDs. The starter commits the snapshot under `.context/security-rules/` (`rules/*.md` plus `source.json` with the upstream commit), so a project needs no network, Python, or first download, and every machine reviews against the same rules. Review reports include the source commit SHA.
+
+A weekly GitHub Action (`.github/workflows/update-security-rules.yaml`), which runs in the starter repository only even though a cloned project receives the file, clones the upstream, and when its commit differs from `source.json` opens a pull request that must be reviewed before merge, because the rules are reference data fed to the security review. The starter repository must allow GitHub Actions to create pull requests. Projects receive the snapshot through `/update-workflow` like any other workflow file; they never refresh it themselves, and their own `security.md` is preserved. A project that earlier ran its own updater script or Action deletes `.github/workflows/update-security-rules.yaml` and any old `.cache/security-rules/` folder itself, and `/update-workflow` removes the old updater script from `.context/scripts/`. Delete the old `security-review-ecc` skill copies yourself.
+
+The upstream repository currently declares no redistribution license. The starter owner accepts that: every project repository is private and holds a copy of the rules. Revisit this if the upstream adds a license or if a project becomes public.

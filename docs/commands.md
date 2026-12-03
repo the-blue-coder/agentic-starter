@@ -5,7 +5,7 @@
 | Framing | `/init-project` | Sets up shared project context and workflow settings, and settles whether the project is SEO-friendly (`yes`, `no`, or `hybrid`), without choosing a stack |
 | | `/prd` | Frames the product once: problem, perimeter, out-of-scope, success criteria |
 | | `/architecture` | Chooses and documents the architecture, including the test tools (`## Testing`) and the hosting inputs (domains, DNS, server access), prunes unused stack conventions, or documents an existing codebase |
-| | `/setup-stack` | Applies the approved stack-specific setup: scaffold, infra, environment and verification, adapted from the matching stack recipe and the architecture decision; confirms every outward-facing action and never commits |
+| | `/setup-stack` | Applies the approved stack-specific setup: scaffold, infra, environment and verification, adapted from the matching stack recipe and the architecture decision; confirms every outward-facing action, never commits, then offers to delete `.context/stacks/` |
 | | `/setup-backup` | Sets up the database backup to S3, whatever the engine (PostgreSQL and MySQL/MariaDB out of the box; webhook, dump and upload services, retention, failure email, test) for the stack's architecture mode, then lists the scheduler workflow to duplicate; strongly recommended when the project has a database (`/spec` and `/status` remind you, it never blocks); run after the first deploy |
 | | `/design-system` | UI projects only: locks design tokens, the brand identity (logo, favicon, share image) and a contrast audit into `.context/ui-context.md` |
 | Features | `/spec` | Plans a feature after the framing gate: research, questions, design brief for UI specs, spec file with acceptance criteria and its `ui:` and `seo:` flags |

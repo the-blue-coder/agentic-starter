@@ -69,15 +69,8 @@ A complete overview of the starter for readers who want everything in one place.
 | --- | --- |
 | [Getting started](docs/getting-started.md) | Starting a project, and updating an initialized one with `/update-workflow` |
 | [Every command](docs/commands.md) | All slash commands, grouped by purpose |
-| [AI development workflow](docs/workflow.md) | Framing, features and quick fixes, the per-spec cycle, autonomous batches |
-| [The review pipeline](docs/reviews.md) | The five reviews, their subagents and what each one fixes |
-| [Specs and isolation](docs/specs-and-isolation.md) | Spec IDs, worktrees, per-spec files, batches |
-| [Guardrails](docs/guardrails.md) | Hooks and gates that run automatically |
-| [Test-driven development](docs/tdd.md) | The red-green-refactor loop and how tests are tracked |
-| [Design tools](docs/design-tools.md) | Design briefs and references handed to the local coding agent |
-| [What lives in `.context/`](docs/context-folder.md) | Project context files, supported stacks, quality rules |
-| [What's included](docs/whats-included.md) | Every folder and file the starter ships |
-| [Security rule updates](docs/security-rules.md) | The committed OWASP snapshot and its weekly refresh |
+| [AI development workflow](docs/workflow.md) | Framing, features and quick fixes, the per-spec cycle and its isolation, design references, the review pipeline, TDD, autonomous batches |
+| [What's included](docs/whats-included.md) | Every folder the starter ships, what lives in `.context/`, the guardrails, the committed OWASP rules |
 
 ---
 

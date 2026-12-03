@@ -29,7 +29,7 @@ Take the change from `$ARGUMENTS`. When it is empty or refers to the conversatio
 - **`security.md` reaches new projects only** (`/update-workflow` never changes a project's copy): a security rule existing projects need goes in a workflow-owned convention (the stack file or `global.md`), and the report says which projects get it.
 - **Write it explicitly.** A rule says what to do, what never to do, and why in one line, with a ❌/✅ example when it is a code rule and a Quick Reference row when the file has one.
 - Follow the starter's own conventions for the files you touch (headings, tables, wording, line endings).
-- A **new command** gets its body and frontmatter in `.context/commands/<name>.md`, plus its row in `docs/commands.md` and its mention in `docs/whats-included.md`. A new or changed subagent lives in `.context/agents/<name>.md`. After either, run `bash .context/scripts/sync-wrappers.sh` to regenerate the `.claude/` and `.opencode/` wrappers, and stage them with the change.
+- A **new command** gets its body and frontmatter in `.context/commands/<name>.md`, plus its row in `docs/commands.md`, the only page that describes commands. A new or changed subagent lives in `.context/agents/<name>.md`. After either, run `bash .context/scripts/sync-wrappers.sh` to regenerate the `.claude/` and `.opencode/` wrappers, and stage them with the change.
 - Add one line to `CHANGELOG.md` under `## [Unreleased]` (in the matching `### Added`, `### Changed`, `### Removed` or `### Fixed` section) saying what changed and where.
 
 ## Step 4 - Commit and push the starter directly
