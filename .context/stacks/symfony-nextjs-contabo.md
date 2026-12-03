@@ -142,7 +142,7 @@ Entity invariants and the service boundary: see `.context/coding-conventions/sym
 
 ### Component & Hook Placement
 
-Components, hooks (each in a `hooks/` folder next to its component, never beside it), domain modules (`src/lib/[domain]/`, with `server.ts` for Server Components, no `services/` folder) and tests (`frontend/tests/`, mirroring `src/`): see `.context/coding-conventions/nextjs.md` → *File and folder structure*, *Hook file placement*, *Domain modules* and *Test file placement*.
+Components, hooks (each in a `hooks/` folder next to its component, never beside it), domain modules (`src/lib/[domain]/`, with `server.ts` for Server Components, no `services/` folder) and tests (`frontend/tests/`, mirroring `src/`): see `.context/coding-conventions/nextjs.md` → *File and folder structure*, *Hook file placement* and *Domain modules*, and `react.md` → *Test file placement*.
 
 ### Scripts That Must Run Before First Paint
 
@@ -181,8 +181,8 @@ Default for the `## Testing` section of `.context/architecture.md` (TDD loop: `.
 
 | Level | Tool | Location | Command |
 | ----- | ---- | -------- | ------- |
-| Backend unit | PHPUnit | `backend/tests/Unit/` | `php bin/phpunit tests/Unit --no-coverage` |
-| Backend integration / API | PHPUnit `WebTestCase` | `backend/tests/Functional/` | `php bin/phpunit tests/Functional --no-coverage` |
+| Backend unit | PHPUnit | `backend/tests/` (mirrors `src/`) | `php bin/phpunit --no-coverage`, one file: `php bin/phpunit tests/<path>/<Name>Test.php` |
+| Backend integration / API | PHPUnit `WebTestCase` | `backend/tests/` (mirrors `src/`) | Same as above |
 | Frontend logic (hooks, utils) | Jest | `frontend/tests/` (mirrors `src/`), `*.test.ts` | `pnpm test --ci` |
 | Frontend components | Jest + React Testing Library | `frontend/tests/` (mirrors `src/`), `*.test.tsx` | `pnpm test --ci` |
 | End-to-end | Playwright (`testDir: "./tests/e2e"` in `frontend/playwright.config.ts`) | `frontend/tests/e2e/` | `pnpm exec playwright test` |
@@ -373,7 +373,7 @@ docker compose exec backend composer phpstan
 
 ```bash
 docker compose exec -T -e APP_ENV=test -e APP_SECRET=test-secret backend \
-	php bin/phpunit tests/Unit --no-coverage
+	php bin/phpunit --no-coverage
 ```
 
 > Topology B (rolling deploy): replace `backend` with `backend_a`.
@@ -758,7 +758,7 @@ pnpm install
 
 How to run the *Behaviour checks* of `/setup-stack` on this stack; its rules on reporting and recording them apply.
 
-**Automated tests**, kept in `backend/tests/Functional/` so a later change cannot break them silently (clear the `cache.rate_limiter` pool between tests; send requests over HTTPS, or the test client drops the `Secure` cookie, and check that a cookie answers `200` before expecting `401`, and that a login or request is accepted before expecting it to be refused):
+**Automated tests**, kept in `backend/tests/`, in the mirror of the class each one exercises, so a later change cannot break them silently (clear the `cache.rate_limiter` pool between tests; send requests over HTTPS, or the test client drops the `Secure` cookie, and check that a cookie answers `200` before expecting `401`, and that a login or request is accepted before expecting it to be refused):
 
 | Test | Expected |
 |---|---|

@@ -16,7 +16,7 @@ For each project, only what the starter owns changes (the procedure is `.context
 | --- | --- | --- |
 | Workflow-owned | `.context/commands/`, `agents/`, `scripts/`, `security-rules/`, `stacks/`, `coding-conventions/` (except `security.md`), `ai-workflow-*.md`; `.claude/` and `.opencode/` commands, agents, and hooks; `.githooks/` | Adds, updates, or deletes them, then regenerates every wrapper from its source |
 | Merge-only | `.claude/settings.json`, `.gitignore`, `.gitattributes`, `AGENTS.md`, `CLAUDE.md`, `.context/project-settings.md` | Adds what the starter has and the project lacks, never removes local content (a framework-generated block in `AGENTS.md` survives) |
-| Retired and starter-only commands | `/update-workflow`, `/propagate-to-all-projects`, `/update-all-projects`, `/update-projects` (source and wrappers) | Deletes them: a project neither pulls nor pushes workflow updates |
+| Retired and starter-only commands | `/update-workflow`, `/propagate-to-all-projects`, `/update-all-projects`, `/update-projects` (source and wrappers) and its internal procedure `update-project-workflow.md` | Deletes them: a project neither pulls nor pushes workflow updates |
 | Starter-seeded | memory entries and ADRs the starter once shipped and has since dropped | Deletes an untouched copy (and its `MEMORY.md` line); keeps and lists a customized one |
 | Project-owned | overview, architecture, tracker, specs, your own ADRs and memory entries, `security.md`, README, changelog, `infra/`, code, and any custom command of yours | Never touched, except the spec renames below |
 

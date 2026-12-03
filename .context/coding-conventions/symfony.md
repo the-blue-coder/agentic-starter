@@ -83,7 +83,7 @@ class OrderRepository extends ServiceEntityRepository
 
 ### `src/` layout - where each class lives
 
-One folder per kind of class, never a catch-all. Unit tests mirror `src/` under `tests/Unit/` (`tests/Unit/Service/FooServiceTest.php` for `src/Service/FooService.php`); functional and API tests go in `tests/Functional/`. Modeled on the reference Symfony projects: an API Platform JSON API and a server-rendered Twig app.
+One folder per kind of class, never a catch-all. `tests/` mirrors `src/`, unit and functional tests alike: the test of `src/<path>/<Name>.php` is `tests/<path>/<Name>Test.php` (`tests/Service/FooServiceTest.php`, `tests/Controller/FooControllerTest.php`). A functional test of an API Platform resource sits in the mirror of its entity, named after what it checks (`tests/Entity/UserApiSecurityTest.php`). No `tests/Unit/` or `tests/Functional/` split: the base class (`TestCase`, `KernelTestCase`, `WebTestCase`) says what kind of test it is. Modeled on the reference Symfony projects: an API Platform JSON API and a server-rendered Twig app.
 
 | Folder | Holds | API (JSON) | Twig fullstack |
 | --- | --- | :-: | :-: |
@@ -241,7 +241,7 @@ A flat `src/Service/` stops being navigable fast: past about 15 services, or as 
 - **One level only**: `Service/<Domain>/FooService.php`, namespace `App\Service\<Domain>`. No `Service/Campaign/Delivery/`; if a domain is too big for one folder, split it into two domains.
 - **A service lives in the domain of the use case it serves**, not where its first caller happens to be. Services that serve no single domain (secret encryption, entity validation, the current user) go in `Service/Shared/`, never in a domain by default.
 - **Keep the class names and the `*Service` suffix** (`CampaignService` stays `CampaignService` in `Service/Campaign/`): grouping moves classes, it never renames them.
-- **Tests mirror**: `tests/Unit/Service/Campaign/CampaignServiceTest.php` for `src/Service/Campaign/CampaignService.php`.
+- **Tests mirror**: `tests/Service/Campaign/CampaignServiceTest.php` for `src/Service/Campaign/CampaignService.php`.
 - **Regrouping existing services is a pure refactor, in its own change** (never mixed with a feature): `git mv`, update the namespaces, the `use` statements and any explicit service id in `config/services.yaml`, change no behavior, and prove it with `lint:container`, the static analysis and the whole test suite.
 
 ### Email sending - always via EmailService

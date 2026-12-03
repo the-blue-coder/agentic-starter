@@ -185,6 +185,25 @@ export default Features;
 
 Use the frontend test tools recorded in `## Testing` of `.context/architecture.md`; hooks, schemas, and state logic carrying business rules follow the TDD loop in `.context/coding-conventions/tdd.md`, components with behavior get component tests, and only the journeys the spec marks as critical get Playwright e2e tests. If no JS/TS test runner is wired in yet (check `package.json`), `/architecture` must record one in `## Testing` before this logic is written; adding a runner needs explicit validation per the library-usage rule.
 
+#### Test file placement - a separate `tests/` folder that mirrors `src/`
+
+**Tests never live inside `src/`.** They sit in a top-level `tests/` folder next to `src/`, and its tree mirrors `src/` exactly: the test of `src/<path>/<Name>.ts(x)` is `tests/<path>/<Name>.test.ts(x)`. Hook tests mirror the `hooks/` folder too. The only exception is `tests/e2e/` (Playwright journeys, see below). When the React code lives under `assets/` (islands in a server-rendered app, whose `tests/` belongs to the backend), its tests mirror `assets/` under `tests/assets/` instead.
+
+| File under test | Its test |
+| --- | --- |
+| `src/components/lists/hooks/useListDetail.ts` | `tests/components/lists/hooks/useListDetail.test.tsx` |
+| `src/components/auth/LoginForm.tsx` | `tests/components/auth/LoginForm.test.tsx` |
+| `src/hooks/useProjects.ts` | `tests/hooks/useProjects.test.tsx` |
+| `src/lib/shared/http.ts` | `tests/lib/shared/http.test.ts` |
+| `src/schemas/project.ts` | `tests/schemas/project.test.ts` |
+
+- Tests import the code under test through the project's path alias (`@/lib/shared/http`), never a relative path, and the test runner only collects `tests/**/*.test.ts(x)` (`testMatch` / `include`). Shared setup (`jest.setup.ts`, `vitest.setup.ts`) stays at the frontend root.
+- Playwright journeys live in `tests/e2e/` (`*.spec.ts`), never beside the unit tests' mirrored `src/` tree and never inside `src/`. `tests/e2e/` is the only subfolder of `tests/` that does not mirror `src/`; `testMatch` never collects it (`*.test.ts(x)` only) and `playwright.config.ts` points `testDir` at it. No `e2e/` folder at the frontend root.
+- ❌ `e2e/auth.spec.ts` (a second test folder at the frontend root), `tests/auth/login.spec.ts` (a journey inside the mirrored tree), `src/app/(auth)/login/login.spec.ts` (a journey inside `src/`).
+- ✅ `tests/e2e/auth.spec.ts`.
+- ❌ `src/lib/shared/http.test.ts`, `src/components/lists/hooks/useListDetail.test.tsx` - a test inside `src/`.
+- ✅ `tests/lib/shared/http.test.ts`.
+
 ---
 
 ## Quick Reference
@@ -198,5 +217,7 @@ Use the frontend test tools recorded in `## Testing` of `.context/architecture.m
 | Fetch data an island prop already provided | Seed state from the prop, `fetch()` only for refresh/polling |
 | Add Redux/Zustand/TanStack Query "just in case" | Plain `useState` + `fetch()` until complexity genuinely warrants a library - then propose it |
 | Hardcode an API endpoint or feature flag in a component | The constants module, or an island prop from the server template |
+| Create `*.test.ts(x)` inside `src/` | Put it in `tests/`, mirroring the source path: `tests/<path>/<Name>.test.ts(x)` |
+| Create a Playwright `*.spec.ts` in an `e2e/` folder at the frontend root, inside `src/`, or in the mirrored `tests/` tree | Put it in `tests/e2e/`: `tests/e2e/<journey>.spec.ts` |
 | Pure helper at the bottom of a hook/component file | `lib/utils.ts` |
 | A clickable `<div>`/`<span>` with no pointer cursor | Add `cursor-pointer` |
