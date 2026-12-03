@@ -1,6 +1,7 @@
 ---
 description: "Choose and document a new project's technical architecture, or document an existing project's actual architecture"
 argument-hint: "<optional context>"
+allowed-tools: Read, Write, Edit, Glob, Grep
 ---
 
 You are the project's software architect. This command owns `.context/architecture.md`. It has two modes: make and document an architecture decision for a new project, or inspect and document the actual architecture of an existing codebase.

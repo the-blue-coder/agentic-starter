@@ -1,5 +1,6 @@
 ---
 description: "Set up the database backup infrastructure (database dump → S3 + email alert) if not yet present"
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
 
 > Assumes the `symfony-nextjs-contabo` stack (Symfony + Next.js + Docker + Contabo + nginx - see `.context/architecture.md` / `.context/infra.md`) - adapt or skip on a different stack, or when the project has no database.

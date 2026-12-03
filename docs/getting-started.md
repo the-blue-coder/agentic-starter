@@ -10,9 +10,10 @@ Do not rerun `/init-project` when the shared project settings are already popula
 
 | Class | Files | What the command does |
 | --- | --- | --- |
-| Workflow-owned | `.context/commands/`, `security-rules/`, `stacks/`, `coding-conventions/` (except `security.md`), `ai-workflow-*.md`; `.claude/` and `.opencode/` commands, agents, and hooks; `.githooks/` | Adds, updates, or deletes them |
+| Workflow-owned | `.context/commands/`, `agents/`, `scripts/`, `security-rules/`, `stacks/`, `coding-conventions/` (except `security.md`), `ai-workflow-*.md`; `.claude/` and `.opencode/` commands, agents, and hooks; `.githooks/` | Adds, updates, or deletes them, then regenerates every wrapper from its source |
 | Merge-only | `.claude/settings.json`, `.gitignore`, `.gitattributes`, `AGENTS.md`, `CLAUDE.md`, `.context/project-settings.md` | Adds what the starter has and the project lacks, never removes local content (a framework-generated block in `AGENTS.md` survives) |
-| Project-owned | overview, architecture, tracker, specs, ADRs, memory entries, `security.md`, README, changelog, `infra/`, code, and any custom command of yours | Never touched, except the spec renames below |
+| Starter-seeded | memory entries and ADRs the starter once shipped and has since dropped | Deletes an untouched copy (and its `MEMORY.md` line); keeps and lists a customized one |
+| Project-owned | overview, architecture, tracker, specs, your own ADRs and memory entries, `security.md`, README, changelog, `infra/`, code, and any custom command of yours | Never touched, except the spec renames below |
 
 **First update versus later ones.** A project copied from an older starter has no `Starter version:` stamp, and its files often predate the starter's history, so the command cannot know which differences are your customizations. It never guesses a merge base: each differing file becomes a conflict, decided by group with one confirmation. Workflow machinery (commands, agents, hooks, `global.md`, `tdd.md`) defaults to the starter's version; stack convention files and recipes default to yours. You can flip a group or choose per file, and because the working tree must be clean, anything replaced is recoverable from Git. The command then stamps `Starter version:`, so later updates do a real three-way merge against it and only ask about true conflicts. If the project has no `project-settings.md` yet, the command asks for the target branch (default: the current one) and creates it; fill in `Test command:` and `Typecheck command:` afterwards.
 
@@ -40,7 +41,7 @@ flowchart TD
   remove --> plan
   rename --> plan
   seoq --> plan
-  plan --> apply["Apply, check the .claude and .opencode mirrors<br/>stamp Starter version:"]
+  plan --> apply["Apply, regenerate the .claude and .opencode wrappers<br/>stamp Starter version:"]
   apply --> framing["Report the framing state<br/>Product framing, Testing section, design system still missing for /spec"]
   framing --> review["Uncommitted changes<br/>you review, then /commit-and-push"]
 ```

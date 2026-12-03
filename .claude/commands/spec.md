@@ -1,13 +1,13 @@
 ---
-description: "Plan a feature after the mandatory project-framing gate passes"
+description: "Interactive feature planning - brainstorms ideas if needed, clarifies requirements against project specs, writes a feature spec file, updates the progress tracker"
 argument-hint: "<feature description>"
 allowed-tools:
-  - Read
-  - Write
-  - Bash
-  - Glob
-  - Grep
-  - Agent
+    - Read
+    - Write
+    - Bash
+    - Glob
+    - Grep
+    - Agent
 ---
 
 Argument: `$ARGUMENTS`

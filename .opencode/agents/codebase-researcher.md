@@ -1,15 +1,25 @@
 ---
 description: "Explores the codebase for analog features and researches best practices/libraries/pitfalls on the web to ground a feature spec. Used by spec.md to execute the discovery steps in an isolated context."
 mode: subagent
-permission:
-  read: allow
-  glob: allow
-  grep: allow
-  webfetch: allow
-  websearch: allow
-  edit: deny
-  bash: deny
-  task: deny
+permissions:
+    - action: "*"
+      resource: "*"
+      effect: deny
+    - action: read
+      resource: "*"
+      effect: allow
+    - action: glob
+      resource: "*"
+      effect: allow
+    - action: grep
+      resource: "*"
+      effect: allow
+    - action: webfetch
+      resource: "*"
+      effect: allow
+    - action: websearch
+      resource: "*"
+      effect: allow
 ---
 
 You research context for a new feature spec on this project, whatever its stack - check `.context/architecture.md`. You will be given a feature description and a set of steps to execute (from `.context/commands/spec.md`).

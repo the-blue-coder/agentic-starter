@@ -1,6 +1,7 @@
 ---
 description: "Update an existing project's workflow files (.context, .claude, .opencode, git hooks) to the latest starter version and migrate legacy numeric specs to UTC spec IDs"
 argument-hint: "<optional starter git URL or local path>"
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
 You update an existing project's agentic workflow to the latest version of the starter. The workflow is the tooling layer only; the project's own content is never overwritten. This command never commits or pushes: it leaves the update as uncommitted local changes for the user to review, and only the user's direct `/commit-and-push` invocation authorizes Git commits.
@@ -28,9 +29,9 @@ Only the workflow-owned paths below are ever changed, plus the merge-only and st
 
 | Class | Paths | Rule |
 | --- | --- | --- |
-| Workflow-owned | `.context/commands/`, `.context/security-rules/`, `.context/stacks/`, `.context/coding-conventions/` (except `security.md`), `.context/ai-workflow-entrypoint.md`, `.context/ai-workflow-rules.md`, `.context/adr/README.md`, `.context/memory/README.md`, `.claude/commands/`, `.claude/agents/`, `.claude/hooks/`, `.opencode/commands/`, `.opencode/agents/`, `.githooks/` | Add, update, or delete per the file rules below |
+| Workflow-owned | `.context/commands/`, `.context/agents/`, `.context/scripts/`, `.context/security-rules/`, `.context/stacks/`, `.context/coding-conventions/` (except `security.md`), `.context/ai-workflow-entrypoint.md`, `.context/ai-workflow-rules.md`, `.context/adr/README.md`, `.context/memory/README.md`, `.claude/commands/`, `.claude/agents/`, `.claude/hooks/`, `.opencode/commands/`, `.opencode/agents/`, `.githooks/` | Add, update, or delete per the file rules below |
 | Merge-only | `.claude/settings.json` (add hook entries the starter has and the project lacks, keep every local key), `.gitignore` and `.gitattributes` (append starter lines, with their comment, that are missing), `AGENTS.md` (ensure the mandatory-read pointer to `.context/ai-workflow-entrypoint.md` is present, keep everything else, such as a framework-generated block), `CLAUDE.md` (ensure it references `@AGENTS.md` or carries the same pointer), `.context/project-settings.md` (see below) | Never remove local content |
-| Retired | `.codex/`, `.context/scripts/` | Delete only files that equal a historical starter version |
+| Retired | `.codex/` | Delete only files that equal a historical starter version |
 | Starter-seeded | `.context/memory/` entries and `.context/adr/decisions/` files whose path exists in the starter's history but not in `new` | Delete only files that equal a historical starter version (an untouched copy the starter dropped), and remove their line from `.context/memory/MEMORY.md`. A customized one is kept and listed. Never add or update these files |
 | Project-owned | everything else: `.context/` project files (`project-overview.md`, `architecture.md`, `progress-tracker.md`, `infra.md`, `ui-context.md`, `feature-specs/`, `docs/`, `adr/decisions/`, `adr/context/`, `memory/` entries), `coding-conventions/security.md`, `README.md`, `CHANGELOG.md`, `infra/`, `.github/`, application code | Never touched |
 
@@ -98,12 +99,12 @@ If the user answers no, change nothing.
 
 If `.context/commands/update-workflow.md` itself changes, apply only that file first, then stop and tell the user to run `/update-workflow` again so the newest instructions drive the update.
 
-Otherwise apply the confirmed plan: workflow files, merge-only files, starter-seeded deletions, the legacy PRD fold-in, then the spec renames and reference rewrites. Delete the obsolete `.context/docs/verif/` folder if it exists, and `.context/docs/` if that leaves it empty (verification records were dropped; each spec's `## Test map` holds that evidence now), and list the deletion in the plan. Preserve executable bits on `.sh` hook files and keep LF endings on them.
+Otherwise apply the confirmed plan: workflow files, merge-only files, starter-seeded deletions, the legacy PRD fold-in, then the spec renames and reference rewrites. Delete the obsolete `.context/docs/verif/` folder if it exists, and `.context/docs/` if that leaves it empty (verification records were dropped; each spec's `## Test map` holds that evidence now), and list the deletion in the plan. Preserve executable bits on `.sh` hook files and keep LF endings on them. Then carry any customization kept or merged in a `.claude/` or `.opencode/` wrapper into its source in `.context/commands/` or `.context/agents/`, and run `bash .context/scripts/sync-wrappers.sh`, so every wrapper, including those of the project's own commands and subagents, is regenerated from its source.
 
 ## Step 7 - Verify
 
-- Every `.context/commands/<name>.md` has a wrapper in `.claude/commands/` and `.opencode/commands/`, each delegating to the canonical file; no wrapper points to a missing command.
-- Every `.claude/agents/<name>.md` has an `.opencode/agents/<name>.md` counterpart, and every agent type named in `.context/commands/` exists.
+- `bash .context/scripts/sync-wrappers.sh --check` passes. An orphan agent it reports (a `.claude/agents/` or `.opencode/agents/` file with no source) gets its source written in `.context/agents/` from the Claude Code version.
+- Every agent type named in `.context/commands/` has a source in `.context/agents/`.
 - `.claude/settings.json` is valid JSON and every hook script it references exists.
 - No old spec stem remains in the project-owned files, and each renamed spec file and design folder exists under its new ID.
 - `git config core.hooksPath` is `.githooks` when `.githooks/` exists; if not, tell the user to run `git config core.hooksPath .githooks`.

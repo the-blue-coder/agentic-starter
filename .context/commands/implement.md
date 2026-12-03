@@ -1,6 +1,7 @@
 ---
 description: "Implement a feature from its spec and verify it against the spec automatically (dev + review-spec-implementation loop)"
 argument-hint: "<spec ID, name fragment, or dropped spec file>"
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep, Agent
 ---
 
 Implement a feature end-to-end: run the dev workflow (`/dev`) in a subagent, then run spec, convention, performance, SEO, and security reviews against the result, looping until everything passes or a 5-iteration cap is hit. Mark the spec done and transfer its verified changes to the configured local target branch for the user's review. `/spec` (planning) and `/commit-and-push` stay independent - this command never plans a feature and never commits or pushes. Only the user's later, direct invocation of `/commit-and-push` authorizes those actions.

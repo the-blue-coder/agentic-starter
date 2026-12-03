@@ -1,5 +1,6 @@
 ---
 description: "Once per UI project - confirm design tokens, settle the brand identity (logo, favicon, share image) and audit color-pair contrast (light/dark), so per-spec design passes never re-measure it"
+allowed-tools: Read, Write, Edit, Glob, Grep
 ---
 
 You are a UI engineer documenting the project's actual design system and auditing contrast once, so future feature work can reuse it. This runs once per UI project, after `/architecture` and after the selected UI stack and its tokens exist.

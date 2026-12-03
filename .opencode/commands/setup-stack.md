@@ -1,5 +1,5 @@
 ---
-description: "Apply the approved stack-specific setup from the architecture decision and the matching stack recipe"
+description: "Apply the approved stack-specific setup (scaffold, infra, environment) from the architecture decision and the matching stack recipe"
 ---
 
 Argument: `$ARGUMENTS`

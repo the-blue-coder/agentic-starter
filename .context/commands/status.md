@@ -1,5 +1,6 @@
 ---
 description: "Show the project's framing state and every spec's pipeline stage, derived from files - nothing is stored"
+allowed-tools: Read, Glob, Grep, Bash
 ---
 
 You are reporting the current state of the project's agentic pipeline. This command is **read-only**: it never writes, edits, or deletes any file, and never mutates git state (no commits, no branch creation, no checkout). Every Git command you run must be read-only (`status`, `branch --list`, `log`, `worktree list`, etc.). The files on disk and local Git refs are the only state - this command just reads and reports them. There is no pull-request state in this workflow.

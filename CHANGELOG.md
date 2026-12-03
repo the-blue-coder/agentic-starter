@@ -12,8 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/setup-stack` records the corrections it made to the recipe or starter files and ends by recommending `/update-starter` to carry them back.
 - `/update-starter` checks the staged diff, the commit message and any unpushed commit for secrets and project or personal details before committing, and stops if they add any beyond placeholders and what the starter already ships.
 - `/commit-and-push` runs that same check when `origin` is the starter.
+- `.context/scripts/sync-wrappers.sh` generates every `.claude/` and `.opencode/` command and agent wrapper from its single source; `--check` lists out-of-date or orphan wrappers, and `.githooks/pre-commit` refuses a commit whose staged wrappers do not match their staged sources. `.context/scripts/` is a workflow folder again (no longer retired in `/update-workflow`). `/update-workflow` runs it after applying an update.
+- `.context/agents/` holds the one source of each subagent. OpenCode agents use the V2 `permissions:` rules: every action is denied first, then only the actions of the Claude Code tool list are allowed.
+- A Claude Code `PostToolUse` hook (`.claude/hooks/sync-wrappers-on-edit.sh`) regenerates the wrappers as soon as a command or subagent source is edited, in the checkout or spec worktree that holds it.
+- `disable-model-invocation: true` in a command's frontmatter keeps Claude from starting it on its own; `/commit-and-push` uses it.
 
 ### Changed
+- Command metadata (`description`, `argument-hint`, `allowed-tools`) lives only in `.context/commands/<name>.md`. `argument-hint` is written only to Claude Code wrappers, since OpenCode documents no such field. Regenerating the wrappers fixed six that had drifted (descriptions, argument handling, a missing argument hint), and `/just-respond` gained a proper wrapper.
 - Each workflow rule now has one home: the commit and push gate lives only at the top of the entrypoint, the framing checks only in `/spec`, the TDD rules only in `tdd.md`, and the ADR and memory protocols only in their own READMEs. The other files point to them instead of restating them.
 - The implementer and convention-reviewer agents point to the most-violated rules in the conventions instead of copying them.
 - A replaced ADR is now deleted instead of kept with `status: superseded`, so `decisions/` only lists active decisions; git history keeps the old ones. The progress tracker no longer keeps its own copy of the ADR list.
@@ -21,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/update-workflow` deletes the memory entries and ADRs a project still has as untouched copies of files the starter no longer ships, and removes their lines from `MEMORY.md`. Customized copies are kept and listed.
 
 ### Removed
+- `/setup-rolling-deploy` and `/teardown-rolling-deploy`, merged into `/scale-deploy <count>`: one runbook that detects the current instance count and enables, adds, removes, or reverts rolling deploy. It closes two gaps of the old teardown: removed instances' containers are now deleted (the rolling sequence never removed them), and reverting to one instance frees the `_a` ports before the plain services reuse them. It also no longer points to a "Topology B" template that projects do not have once the recipe is deleted.
+- `/add-new-color` and `/rebuild-tailwind`: how to add a design token and how to rebuild the CSS are now two short sections of `tailwind.md`, so a plain request does the same without a command, and projects without Tailwind no longer receive them.
 - Fifteen memory entries: nine repeated a rule already written in the conventions, the entrypoint, or an ADR, and six became workflow rules in the entrypoint.
 - The sixteen superseded ADRs.
 

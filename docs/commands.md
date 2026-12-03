@@ -21,8 +21,6 @@
 | Project | `/status` | Read-only framing state and per-spec pipeline stage, with next-command suggestions |
 | | `/update-workflow` | Updates an existing project's workflow files to the latest starter, settles the SEO setting, and migrates legacy specs |
 | Ship | `/commit-and-push` | Commits and pushes the reviewed changes of the current branch; only runs when you invoke it |
-| Utilities | `/add-new-color` | Adds a design token (Tailwind CSS-variable systems) |
-| | `/rebuild-tailwind` | Rebuilds the Tailwind CSS output with the stack's build command |
-| | `/just-respond` | Answers in text only: no edits, no commands |
+| Utilities | `/just-respond` | Answers in text only: no edits, no commands |
 | | `/update-starter` | Applies a rule or fix to the starter itself (`D:\Me\Projects\.agentic-starter`), written generically, then commits and pushes the starter directly; never touches or propagates to other projects |
-| Infra runbooks | `/setup-rolling-deploy`, `/teardown-rolling-deploy` | Rolling zero-downtime deploy, currently for the `symfony-nextjs-contabo` recipe |
+| Infra runbooks | `/scale-deploy` | Scales a live project to a target number of instances per service, both ways (rolling zero-downtime deploy at 2 or more), currently for the `symfony-nextjs-contabo` recipe |

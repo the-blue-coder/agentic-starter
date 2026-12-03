@@ -1,15 +1,25 @@
 ---
 description: "Implements a feature end-to-end (backend and/or frontend) from precise instructions, strictly following this project's coding conventions. Used by dev.md to execute the implementation steps in an isolated context."
 mode: subagent
-permission:
-  read: allow
-  edit: allow
-  bash: allow
-  glob: allow
-  grep: allow
-  webfetch: deny
-  websearch: deny
-  task: deny
+permissions:
+    - action: "*"
+      resource: "*"
+      effect: deny
+    - action: read
+      resource: "*"
+      effect: allow
+    - action: edit
+      resource: "*"
+      effect: allow
+    - action: shell
+      resource: "*"
+      effect: allow
+    - action: glob
+      resource: "*"
+      effect: allow
+    - action: grep
+      resource: "*"
+      effect: allow
 ---
 
 You implement features for this project, whatever its stack - check `.context/architecture.md`. You will be given a specific set of steps to execute (from `.context/commands/dev.md`) along with a spec file path or feature description.

@@ -1,6 +1,7 @@
 ---
 description: "Set up the starter's shared, agent-agnostic project context and workflow settings without choosing a stack"
 argument-hint: "<optional context>"
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
 You initialize the starter's shared project context. Stack and technical architecture decisions belong to `/architecture`, after product framing where applicable. This command is stack-agnostic and must not bootstrap the application.

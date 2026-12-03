@@ -1,6 +1,7 @@
 ---
 description: "Autonomously implement several specs one after another in isolated worktrees, each building on the previous, and hand off uncommitted changes with a decision report"
 argument-hint: "<spec ID or dropped spec file> <spec ID or dropped spec file> [more] | resume <batch-id>"
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep, Agent
 ---
 
 Implement two or more existing feature specs in series and autonomously, in the order given. Each spec is implemented and reviewed by its own subagent in its own worktree, on top of the verified result of the previous spec, so a later spec can depend on an earlier one. The primary agent is the queue orchestrator; at the end it hands the complete reviewed result to the configured local target branch.

@@ -1,5 +1,5 @@
 ---
-description: "Review all local changes against project conventions and fix violations. Args: frontend | backend | all"
+description: "Review all local changes (tracked + untracked) against project conventions and fix violations. Args: frontend | backend | all"
 ---
 
 Argument: `$ARGUMENTS`

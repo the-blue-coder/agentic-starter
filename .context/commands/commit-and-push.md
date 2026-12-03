@@ -1,6 +1,8 @@
 ---
 description: "Commit reviewed local changes and push the current branch to origin"
 argument-hint: "<optional spec ID>"
+allowed-tools: Bash
+disable-model-invocation: true
 ---
 
 You are committing and pushing the developer's reviewed local changes.

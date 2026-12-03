@@ -7,7 +7,7 @@
 | `progress-tracker.md`, `feature-specs/` | Work in progress, specs (each ends with its test map) |
 | `coding-conventions/` | `global.md`, `security.md`, `tdd.md`, `html.md`, `seo.md`, `performance/`, and one file per supported stack |
 | `stacks/` | Stack recipes: `symfony-nextjs-contabo`, `symfony-twig-stimulus` |
-| `adr/`, `memory/` | Decisions with rejected alternatives, and corrections or validated approaches, both loaded automatically, with no command |
+| `adr/`, `memory/` | Decisions with rejected alternatives, and corrections or validated approaches, both loaded automatically, with no command; a superseded ADR is deleted (Git keeps it), and a memory note that became a rule moves into the workflow files |
 | `commands/`, `security-rules/`, `ai-workflow-*.md` | Canonical commands, the committed OWASP rules snapshot, the entrypoint and workflow rules |
 
 **Supported stacks:** Symfony API with API Platform, Symfony with Twig and Stimulus, Next.js, and Gatsby, with TypeScript, JavaScript, React, PHP, HTML, Tailwind, and UI conventions. PHP runs on FrankenPHP, static analysis is PHPStan (level 8, locally and in the GitHub workflow), and JavaScript dependencies are managed with pnpm. Each stack file is modeled on a real reference project.

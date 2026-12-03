@@ -9,6 +9,20 @@
 # Activate once per clone: git config core.hooksPath .githooks
 # (done automatically by /init-project; if you set this up by hand, do the same.)
 
+# On every branch: the staged Claude Code and OpenCode wrappers must match their staged sources.
+# The check runs on an export of the index, not the working tree, so wrappers regenerated but
+# never staged are caught.
+sync_paths=(.context/scripts/sync-wrappers.sh .context/commands .context/agents .claude/commands .claude/agents .opencode/commands .opencode/agents)
+if git cat-file -e :.context/scripts/sync-wrappers.sh 2>/dev/null; then
+	index_export=$(mktemp -d) || exit 1
+	trap 'rm -rf "$index_export"' EXIT
+	git ls-files -z -- "${sync_paths[@]}" | xargs -0 git checkout-index --prefix="$index_export/" -- || exit 1
+	if ! bash "$index_export/.context/scripts/sync-wrappers.sh" --check >&2; then
+		echo "Pre-commit gate: staged wrappers are out of date. Run bash .context/scripts/sync-wrappers.sh, then stage the result." >&2
+		exit 1
+	fi
+fi
+
 branch=$(git symbolic-ref --short HEAD 2>/dev/null)
 
 case "$branch" in

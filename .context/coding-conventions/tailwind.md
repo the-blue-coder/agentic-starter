@@ -60,6 +60,18 @@ Always use brand token classes - no raw hex values in templates or CSS.
 | Error | `--state-error` | `#[hex]` |
 | Success | `--state-success` | `#[hex]` |
 
+### Adding a design token - three places, same change
+
+A new token is named after its semantic role, like the table above (`bg-*`, `text-*`, `accent-*`, `border-*`, `state-*`), never `brand-*`, and its hex is lowercase. It goes in three places:
+
+1. The CSS variable under `:root` in the project's global stylesheet: `--<token-name>: <hex>;`.
+2. Its registration as a theme color, the way the installed version does it (an `@theme inline` block with `--color-<token-name>: var(--<token-name>);`, or `theme.extend.colors` in the config file). This is what makes `bg-<token-name>`, `text-<token-name>` and `border-<token-name>` exist.
+3. A row in the **Brand tokens** table above: `| <Role label> | --<token-name> | <hex> |`.
+
+### Rebuilding the CSS output
+
+Use the first build command that matches the stack in `.context/architecture.md`, run once without `--watch`, from the folder that owns the Tailwind entry (inside the container when commands run there): `php bin/console tailwind:build` with `symfonycasts/tailwind-bundle`, otherwise a dedicated Tailwind script in `package.json` (for example `build:css`), otherwise the framework's `build` script for Next.js or Gatsby. If none matches, say which command is missing instead of guessing one.
+
 ### Component-specific CSS - colocate, never in `globals.css`
 
 `src/app/globals.css` holds only global concerns: the Tailwind import, theme tokens (the Tailwind theme, `:root`, `.dark`), `@layer base` resets. A keyframe animation or class tied to one component never lives inline there, no matter how small.

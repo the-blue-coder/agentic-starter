@@ -1,6 +1,5 @@
 ---
-description: "Autonomously implement several specs one after another, hand off uncommitted changes with a decision report"
-argument-hint: "<spec ID or dropped spec file> <spec ID or dropped spec file> [more] | resume <batch-id>"
+description: "Autonomously implement several specs one after another in isolated worktrees, each building on the previous, and hand off uncommitted changes with a decision report"
 ---
 
 Argument: `$ARGUMENTS`

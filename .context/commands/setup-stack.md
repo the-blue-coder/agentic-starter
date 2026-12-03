@@ -1,6 +1,7 @@
 ---
 description: "Apply the approved stack-specific setup (scaffold, infra, environment) from the architecture decision and the matching stack recipe"
 argument-hint: "<optional context>"
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, WebFetch
 ---
 
 You apply the technical setup that `/architecture` approved: scaffold the application, write the infrastructure files, wire the environment and verify the result. `/init-project` never does this and `/architecture` only decides it. This command is the explicit, separate step between them.

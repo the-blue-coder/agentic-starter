@@ -132,32 +132,16 @@ See `.context/ai-workflow-rules.md` - scoping rules, protected files, doc sync p
 
 ## 7. Maintaining commands, hooks, and subagents
 
-**All commands and hooks must be agent-agnostic**: the logic lives in `.context/` and is mirrored to every tool directory. Never add logic only to one tool's folder.
+**All commands, subagents, and hooks must be agent-agnostic**: the logic lives once in `.context/`, and each tool gets generated wrappers. Never add logic only to one tool's folder.
 
-Command logic lives in `.context/commands/` - that is the single source of truth.
+| Source (edit this) | Generated for Claude Code | Generated for OpenCode |
+| --- | --- | --- |
+| `.context/commands/<name>.md` - frontmatter `description`, optional `argument-hint` (Claude Code only), `allowed-tools` (Claude Code tool list), and `disable-model-invocation: true` for a command only the user may start | `.claude/commands/<name>.md` | `.opencode/commands/<name>.md` |
+| `.context/agents/<name>.md` - frontmatter `name`, `description`, `tools` (Claude Code tool list), then the persona | `.claude/agents/<name>.md` | `.opencode/agents/<name>.md` (`permissions:` deny every action, then allow those of `tools`) |
 
-Each tool has thin wrapper files that delegate to the shared source:
+**After adding, changing, renaming, or deleting a command or subagent source, the wrappers must be regenerated with `bash .context/scripts/sync-wrappers.sh`** and kept in the same change. In Claude Code, the `.claude/hooks/sync-wrappers-on-edit.sh` hook runs it after every edit of a source; in another tool, or after a deletion or rename made outside an edit, run it yourself. Never edit a generated wrapper by hand: the next run overwrites it. A command file without frontmatter (a shared include such as `autonomous-mode.md`) gets no wrapper. The delegation steps that name a subagent (e.g. "agent type: `implementer`") stay tool-agnostic in `.context/commands/` and fall back to a general subagent where a tool has no named types.
 
-| Tool | Commands | Hooks / Rules | Specialized subagents |
-| --- | --- | --- | --- |
-| Claude Code | `.claude/commands/` | `.claude/settings.json` + `.claude/hooks/` | `.claude/agents/` |
-| OpenCode | `.opencode/commands/` | - | `.opencode/agents/` |
-
-One hook isn't per-tool: **`.githooks/pre-commit`** is a plain git hook, activated once per clone with `git config core.hooksPath .githooks` when `/init-project` initializes the shared workflow. It enforces the same "no code on a `feature/<spec-id>` branch without its spec" rule as `.claude/hooks/enforce-spec-pipeline.sh`, but at the git level - it holds regardless of which tool (or none) is committing, so it isn't mirrored per-tool and never goes in the table above.
-
-**When the user asks you to modify a command**, you MUST propagate the change to all tool directories in the same operation:
-
-- Edit the source in `.context/commands/` first
-- Mirror to `.claude/commands/` (add `allowed-tools` frontmatter if needed)
-- Mirror to `.opencode/commands/`
-
-**Specialized subagents have no shared `.context/` source** - each tool defines them natively (`.claude/agents/*.md` with `tools:` frontmatter, `.opencode/agents/*.md` with `mode: subagent` + `permission:` frontmatter). The delegation instructions that reference them (e.g. "launch a subagent specialized for implementation work, agent type: `implementer`") live in `.context/commands/` and stay tool-agnostic - they name the agent generically and fall back to a general subagent if the tool doesn't support named types.
-
-**When the user asks you to add or modify a specialized subagent**, propagate to every tool's native format in the same operation, keeping the persona, rules, and tool/permission restrictions equivalent across both formats:
-
-- Create/update `.claude/agents/<name>.md`
-- Create/update `.opencode/agents/<name>.md`
-- If new, add its name to the relevant delegation step(s) in `.context/commands/`
+Hooks are not generated: Claude Code hooks are `.claude/settings.json` + `.claude/hooks/`. **`.githooks/pre-commit`** is a plain git hook, activated once per clone with `git config core.hooksPath .githooks` when `/init-project` initializes the shared workflow. It refuses a commit whose staged wrappers do not match their staged sources (it runs `sync-wrappers.sh --check` on an export of the index), and enforces the same "no code on a `feature/<spec-id>` branch without its spec" rule as `.claude/hooks/enforce-spec-pipeline.sh` at the git level, whichever tool (or none) is committing.
 
 **When the user asks you to modify a hook**, update `.claude/hooks/<hook>.sh` (Claude Code). If the hook is new, create the file.
 
@@ -165,7 +149,7 @@ One hook isn't per-tool: **`.githooks/pre-commit`** is a plain git hook, activat
 
 - **Edit the workflow directly.** A change to the workflow files themselves needs no spec, worktree, or feature branch unless the user asks for that process. The commit and push gate still applies.
 - **Number steps plainly.** A step added to a numbered command takes the next integer, and every later step and every reference to it ("continue to Step 9") is renumbered - never "Step 0" or "Step N.5".
-- **Keep commands stack-agnostic.** No hardcoded engine or language in a command's description, wording, or steps. Embedded code is labelled as an example, next to the contract another stack must reproduce. When removing a hardcoded name, grep every mirror and doc for it.
+- **Keep commands stack-agnostic.** No hardcoded engine or language in a command's description, wording, or steps. Embedded code is labelled as an example, next to the contract another stack must reproduce. When removing a hardcoded name, grep every source and doc for it.
 - **Put guarantees where every stack sees them.** A rule that holds for any stack (authentication, background jobs, migrations, ports) goes in the shared command or convention as expected behaviour; a recipe in `.context/stacks/` only says how its tools meet it.
 - **`AGENTS.md` and `CLAUDE.md` hold only the mandatory-read pointer** to this file. Rules live in `.context/`.
 - **Close known gaps in the same session.** When a workflow change leaves a gap (a recipe step that would not work, a security point left open), fix it before calling the work ready: the starter is rarely touched, so a deferred gap reaches the next project. Never remove a working safety step (such as the explicit migration in deploy scripts) on the assumption that a file the starter does not ship covers it.

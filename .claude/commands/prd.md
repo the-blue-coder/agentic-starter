@@ -1,14 +1,14 @@
 ---
-description: "Frame a product once before the first feature spec"
+description: "Frame the product once, before the first spec - problem, perimeter, out-of-scope, success criteria, constraints, written into project-overview.md"
 argument-hint: "<optional context>"
 allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+    - Read
+    - Write
+    - Edit
+    - Glob
+    - Grep
 ---
 
-Context, if any: `$ARGUMENTS`
+Argument: `$ARGUMENTS`
 
-Read `.context/commands/prd.md` and follow its instructions exactly, using the context above as `$ARGS`.
+Read `.context/commands/prd.md` and follow its instructions exactly, using the above as the `$ARGS` value.

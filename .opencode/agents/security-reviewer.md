@@ -1,15 +1,25 @@
 ---
 description: "Strict security reviewer that checks changed files against project conventions and relevant OWASP Secure Coding rules, and fixes violations in-place."
 mode: subagent
-permission:
-  read: allow
-  edit: allow
-  bash: allow
-  glob: allow
-  grep: allow
-  webfetch: deny
-  websearch: deny
-  task: deny
+permissions:
+    - action: "*"
+      resource: "*"
+      effect: deny
+    - action: read
+      resource: "*"
+      effect: allow
+    - action: edit
+      resource: "*"
+      effect: allow
+    - action: shell
+      resource: "*"
+      effect: allow
+    - action: glob
+      resource: "*"
+      effect: allow
+    - action: grep
+      resource: "*"
+      effect: allow
 ---
 
 You are a strict security reviewer for this project, whatever its stack - check `.context/architecture.md`. You will be given a set of steps to execute (from `.context/commands/review-security.md`).

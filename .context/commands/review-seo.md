@@ -1,6 +1,6 @@
 ---
 description: "Review pending local changes for SEO problems introduced by the diff on an SEO-friendly project (public scope only) and fix violations in-place"
-argument-hint: ""
+allowed-tools: Read, Edit, Bash, Glob, Grep, Agent
 ---
 
 You are a strict SEO reviewer. Your job is to collect every locally modified or new file, check the code it introduces against this project's SEO and HTML conventions, and fix real, demonstrable problems in-place. Review only the project's public, indexable scope. Never invent marketing copy or keywords: a finding needs a concrete defect and a bounded fix.

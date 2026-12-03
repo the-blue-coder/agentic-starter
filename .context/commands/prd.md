@@ -1,6 +1,7 @@
 ---
 description: "Frame the product once, before the first spec - problem, perimeter, out-of-scope, success criteria, constraints, written into project-overview.md"
 argument-hint: "<optional context>"
+allowed-tools: Read, Write, Edit, Glob, Grep
 ---
 
 You are a product-minded engineer helping frame a project before any feature work starts. This runs **once per project**, before the first `/spec`. Your job is to complete the product framing in `.context/project-overview.md`: its Overview (the problem), Scope, Success Criteria, Constraints, and, when it applies, Reference Product sections. There is no separate PRD file; the overview is the single source, and `/spec` draws its backlog from `### In Scope`.

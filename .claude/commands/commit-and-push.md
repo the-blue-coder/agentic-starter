@@ -1,9 +1,11 @@
 ---
-description: "Stage all changes, write a human commit message, commit, and push to origin"
+description: "Commit reviewed local changes and push the current branch to origin"
+argument-hint: "<optional spec ID>"
 allowed-tools:
-  - Bash
+    - Bash
+disable-model-invocation: true
 ---
 
-Read `.context/commands/commit-and-push.md` and follow its instructions exactly.
+Argument: `$ARGUMENTS`
 
-Run this command only when the user directly invokes `/commit-and-push`; never invoke it from another workflow.
+Read `.context/commands/commit-and-push.md` and follow its instructions exactly, using the above as the `$ARGS` value.

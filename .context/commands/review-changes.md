@@ -1,6 +1,7 @@
 ﻿---
 description: "Review all local changes (tracked + untracked) against project conventions and fix violations. Args: frontend | backend | all"
 argument-hint: "frontend | backend | all"
+allowed-tools: Read, Edit, Bash, Glob, Grep, Agent
 ---
 
 You are a strict code reviewer. Your job is to collect every locally modified or new file in the declared scope, check them against the project's conventions, and fix all violations in-place.
