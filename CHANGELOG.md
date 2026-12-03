@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Target the e2e re-run when the spec is re-verified after reviewer edits (`/implement` step 4g, and the `/implement-swarm` and `/implement-queue` recheck): the re-verifier still re-runs every criterion, neutralization, unit test, typecheck and lint check, but re-runs an e2e journey only when a reviewer-changed file is part of it (re-running it when in doubt), and states its choice for each journey in its report.
 - `/update-projects`, run from the starter only: finds the local projects, plans each one, asks once with the projects sorted by case (up to date, clean update, needs review, skipped), then updates them one at a time - clean updates are committed and pushed and the run waits for each deploy before the next project, since Contabo cannot take parallel deploys; projects with conflicts or questions stay uncommitted for review.
 - Behaviour checks for any stack that authentication, background jobs, migrations, email and ports really work (`/setup-stack`), with how to run them in the Symfony + Next.js + Contabo recipe.
 - `/setup-stack` records the corrections it made to the recipe or starter files and ends by recommending `/update-starter` to carry them back.

@@ -94,6 +94,8 @@ Launch a subagent (foreground - agent type: `security-reviewer`) with this promp
 
 Recompute the fingerprint recorded in 4c. If it changed, the reviewers edited code after the spec verification, so relaunch the `spec-verifier` subagent exactly as in 4b; its report replaces the 4b report. If the fingerprint is unchanged, skip this step. Do not re-run the other reviewers here: the next iteration does that when this verification fails.
 
+**Targeted e2e on re-verification.** Give the re-verifier the list of files the reviewers changed (the diff between the two fingerprints). It always re-runs every criterion check, the neutralization check, the full unit test suite, the typecheck, and the lint. It re-runs an e2e journey only when one of those changed files is part of that journey: imported, directly or through other modules, by a page, layout, component, hook, route handler, or API code the journey exercises, or a test, fixture, config, or env file the journey uses. When it cannot rule that out, it re-runs the journey. Its report states the outcome for each journey: `e2e re-run` with the result, or `e2e not re-run: no changed file in this journey` followed by the changed files it checked. The first verification in 4b always runs every e2e journey the spec requires.
+
 ### 4h - Evaluate the reports
 
 - **If overall verdict is ✅ COMPLETE and no convention, performance, SEO, or security violations remain:** go to Step 5.
