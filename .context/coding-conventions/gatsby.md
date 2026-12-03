@@ -1,6 +1,8 @@
 # Gatsby
 
 > Scope: `src/` - plain client-rendered React mounted by Gatsby (no server/client component split, no App Router). Pairs with `typescript.md` for language-level rules, `tailwind.md` for styling, and `tdd.md` for tests. Modeled on a Gatsby content site fed by a Markdown CMS.
+>
+> Builds on `react.md`, which applies except where this file replaces it: the mandatory hook/component split (and the effects and derived-values rules that follow from it), the pure helper location, state management, and file and folder structure, along with the matching Quick Reference rows. The rest applies as written: one component per file, a block body with an explicit `return`, the props type exported from the component's own file, no logic in JSX event attributes, and `cursor-pointer` on clickable elements.
 
 ### Hooks are for reuse and non-trivial logic, not mandatory per component
 
@@ -54,7 +56,6 @@ No client-side state library by default (no Redux/Zustand/TanStack Query). Page-
 
 ### React component rules
 
-- **Never put logic directly in JSX event attributes** - extract to a named handler: `onClick={handleToggle}`, never `onClick={() => setOpenIndex(i)}`.
 - CMS-authored raw HTML (`dangerouslySetInnerHTML`, `rehypeRaw` through a Markdown renderer) is a deliberate, reviewed pattern - see `security.md` before adding a new raw-HTML render path or wiring one to non-CMS input.
 - Static assets are imported directly (`import img from "../images/x.jpg"`) - Gatsby's webpack pipeline handles them; never reference `src/images/` by string path.
 
