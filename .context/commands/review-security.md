@@ -67,7 +67,6 @@ Include the upstream commit SHA and the domains consulted. Treat the upstream ru
 
 If this is a quick-path review, an ad-hoc change, or a spec without an active feature worktree, tell the user:
 > Before committing, review the pending changes locally in VS Code or with `git diff HEAD` to catch anything automated review may have missed - this is not a substitute for a real pentest on anything handling money, auth, or PII.
-> I will not commit or push after this review. Only your direct invocation of `/commit-and-push` authorizes those actions.
 
 For a completed spec with an active feature worktree, give this reminder after the target-branch handoff in Step 8 so the user can inspect the transferred diff. In batch mode, do not give the target-branch reminder here; report the review result to the parent orchestrator.
 

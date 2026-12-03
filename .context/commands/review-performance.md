@@ -76,6 +76,5 @@ If this review was spawned with a valid batch context, return the summary table 
 
 Otherwise tell the user:
 > Automated review cannot measure real load. For anything on a hot path, profile or load-test before relying on this result.
-> I will not commit or push after this review. Only your direct invocation of `/commit-and-push` authorizes those actions.
 
 This command never performs the target-branch handoff; `/review-security` runs last and owns it.

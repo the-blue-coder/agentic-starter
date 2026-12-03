@@ -13,7 +13,7 @@ Set up the complete backup feature on a project that does not have it yet. The f
 - An email alert on dump or upload failure that can never mask the original error.
 - A functional test of `POST /api/webhook/backup`, following `.context/coding-conventions/tdd.md`: 401 without the header and with a wrong secret, 200 with the right secret when the service is replaced by a test double so no dump or S3 call happens.
 
-Never commit or push: only a direct `/commit-and-push` does that. Ask the user before any outward-facing action (server writes, secrets in dashboards).
+Ask the user before any outward-facing action (server writes, secrets in dashboards).
 
 ---
 

@@ -4,7 +4,7 @@ argument-hint: "<spec ID, name fragment, or dropped spec file>"
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, Agent
 ---
 
-Implement a feature end-to-end: run the dev workflow (`/dev`) in a subagent, then run spec, convention, performance, SEO, and security reviews against the result, looping until everything passes or a 5-iteration cap is hit. Mark the spec done and transfer its verified changes to the configured local target branch for the user's review. `/spec` (planning) and `/commit-and-push` stay independent - this command never plans a feature and never commits or pushes. Only the user's later, direct invocation of `/commit-and-push` authorizes those actions.
+Implement a feature end-to-end: run the dev workflow (`/dev`) in a subagent, then run spec, convention, performance, SEO, and security reviews against the result, looping until everything passes or a 5-iteration cap is hit. Mark the spec done and transfer its verified changes to the configured local target branch for the user's review. `/spec` (planning) and `/commit-and-push` stay independent - this command never plans a feature.
 
 Spec to work on (optional - skip to show the menu): `$ARGS`
 
@@ -117,7 +117,7 @@ Stop.
 
 ## Step 6 - Cap reached (failure path)
 
-Do NOT mark the spec as done. Do NOT commit or push anything.
+Do NOT mark the spec as done.
 
 Show the user the latest verification, convention-review, performance-review, SEO-review, and security-review reports in full, then ask, per remaining gap: **Do you want me to fix this now, or log it as an open question in the spec?**
 - Fix now → implement inline, then re-run only the relevant subagent to confirm (the convention-reviewer for a convention violation, the performance-reviewer for a performance violation, the seo-reviewer for an SEO violation, the security-reviewer for a security violation, the spec-verifier for a specific criterion).

@@ -10,8 +10,6 @@ When this workflow runs inside `/implement-swarm` or `/implement-queue`, the par
 
 Before a normal `/dev` run, inspect `.worktrees/.parallel-batches/`. If an incomplete manifest exists, stop and require `resume <batch-id>` on the command that started it (`/implement-swarm` or `/implement-queue`). Only a worker with a valid matching batch context may continue while that batch is active.
 
-Do not commit or push the implementation. Only a later, direct user invocation of `/commit-and-push` authorizes those actions; this command must not invoke it automatically.
-
 Spec to work on (optional - skip to show the menu): `$ARGS`
 
 ---

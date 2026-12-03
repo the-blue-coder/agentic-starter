@@ -89,4 +89,3 @@ If this review was spawned with a valid batch context, return the summary table 
 
 Tell the user:
 > Before committing, do a quick manual scan of the diff (`git diff HEAD`) to catch anything automated review may have missed - dead code, stray debug logs, TODO comments, or anything that looks off.
-> I will not commit or push after this review. Only your direct invocation of `/commit-and-push` authorizes those actions.

@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `disable-model-invocation: true` in a command's frontmatter keeps Claude from starting it on its own; `/commit-and-push` uses it.
 
 ### Changed
+- Ten commands no longer repeat "never commit or push": the commit and push gate at the top of the entrypoint, read by every agent, is its only home. The mentions that change what a command does stay (handoff messages, `/setup-stack` ignoring a recipe's commit steps, `/status` read-only, autonomous runs, batch transfers).
 - Large workflow files slimmed by keeping each rule in one place and pointing to it elsewhere, with every nuance moved into the copy that stays: `nextjs.md` builds on `react.md` instead of repeating its rules (`/architecture` and `/update-workflow` keep `react.md` whenever `nextjs.md` is kept); repeated passages removed from `symfony.md`, `typescript.md`, `dev.md`, `spec.md`, `implement*.md`, the review commands and `setup-backup.md`; `implement-queue.md` points to `implement-swarm.md` for the phases they share.
 - The Symfony + Next.js + Contabo recipe no longer carries its own copy of the rolling deploy setup (§3.3b): a project that wants it sets up a single instance, records the choice in its tracker, and runs `/scale-deploy 2` after the first deploy.
 - `/update-starter` updates `README.md` whenever a change makes its Summary or Documentation table wrong or incomplete.

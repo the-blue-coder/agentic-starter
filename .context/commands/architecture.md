@@ -97,4 +97,4 @@ If the user later changes the stack, the next `/update-all-projects` run restore
 
 ## Completion report
 
-Summarize what was documented, what was pruned (and that `.context/stacks/` stays until the setup's cleanup step), what could not be inferred, and the next useful command. For a newly approved architecture, mention that `/setup-stack` applies its stack-specific bootstrap as a separate, explicit step. Never commit or push.
+Summarize what was documented, what was pruned (and that `.context/stacks/` stays until the setup's cleanup step), what could not be inferred, and the next useful command. For a newly approved architecture, mention that `/setup-stack` applies its stack-specific bootstrap as a separate, explicit step.
