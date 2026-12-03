@@ -47,7 +47,7 @@ A complete overview of the starter for readers who want everything in one place.
 
 - **A tooling layer, not an application.** No app code: persistent project context (`.context/`), slash commands, specialized subagents, hooks, and conventions that make a coding agent work spec first.
 - **Spec-Driven Development.** Nothing consequent is built without a written spec, and every spec is verified against its acceptance criteria.
-- **Tool-agnostic.** The canonical logic lives once in `.context/commands/`; `.context/scripts/sync-wrappers.sh` generates the thin wrappers for Claude Code (`.claude/`) and OpenCode (`.opencode/`).
+- **Tool-agnostic.** The canonical logic lives once in `.context/commands/` and `.context/agents/`; `.context/scripts/sync-wrappers.sh` generates the thin wrappers for Claude Code (`.claude/`) and OpenCode (`.opencode/`).
 - **Local and user-controlled Git.** No pull requests. Verified work lands uncommitted on your local target branch; only your direct `/commit-and-push` commits and pushes.
 - **Guided by two layers of rules.** An Absolute Directive (think before coding, simplicity first, surgical changes, goal-directed execution) and stack conventions, enforced by automatic reviews.
 

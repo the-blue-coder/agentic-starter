@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `disable-model-invocation: true` in a command's frontmatter keeps Claude from starting it on its own; `/commit-and-push` uses it.
 
 ### Changed
+- `/update-starter` updates `README.md` whenever a change makes its Summary or Documentation table wrong or incomplete.
 - `docs/` goes from eleven pages to four, one topic each: the review pipeline, TDD, specs and isolation and design references move into `workflow.md`; the `.context/` table, guardrails and security rules move into `whats-included.md`. Commands are described only in `commands.md`, so `workflow.md` and `whats-included.md` no longer repeat their own command lists.
 - Command metadata (`description`, `argument-hint`, `allowed-tools`) lives only in `.context/commands/<name>.md`. `argument-hint` is written only to Claude Code wrappers, since OpenCode documents no such field. Regenerating the wrappers fixed six that had drifted (descriptions, argument handling, a missing argument hint), and `/just-respond` gained a proper wrapper.
 - Each workflow rule now has one home: the commit and push gate lives only at the top of the entrypoint, the framing checks only in `/spec`, the TDD rules only in `tdd.md`, and the ADR and memory protocols only in their own READMEs. The other files point to them instead of restating them.

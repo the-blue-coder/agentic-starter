@@ -18,7 +18,7 @@ Take the change from `$ARGUMENTS`. When it is empty or refers to the conversatio
 
 - `git -C D:/Me/Projects/.agentic-starter status --short`: if the working tree holds uncommitted changes that are not yours, stop and report them instead of mixing them into this commit.
 - Note the current branch (`git branch --show-current`) and confirm `origin` exists.
-- Read the starter files the change belongs in (conventions in `.context/coding-conventions/`, commands in `.context/commands/` with their wrappers, stack recipes in `.context/stacks/`, templates, `docs/`), and find every place that already states the rule so it is changed everywhere at once and never contradicts itself.
+- Read the starter files the change belongs in (conventions in `.context/coding-conventions/`, commands in `.context/commands/` with their wrappers, stack recipes in `.context/stacks/`, templates, `docs/`, `README.md`), and find every place that already states the rule so it is changed everywhere at once and never contradicts itself.
 
 ## Step 3 - Apply the change
 
@@ -30,6 +30,7 @@ Take the change from `$ARGUMENTS`. When it is empty or refers to the conversatio
 - **Write it explicitly.** A rule says what to do, what never to do, and why in one line, with a ❌/✅ example when it is a code rule and a Quick Reference row when the file has one.
 - Follow the starter's own conventions for the files you touch (headings, tables, wording, line endings).
 - A **new command** gets its body and frontmatter in `.context/commands/<name>.md`, plus its row in `docs/commands.md`, the only page that describes commands. A new or changed subagent lives in `.context/agents/<name>.md`. After either, run `bash .context/scripts/sync-wrappers.sh` to regenerate the `.claude/` and `.opencode/` wrappers, and stage them with the change.
+- Update `README.md` whenever the change makes it wrong or incomplete: its Summary (what the starter is, the lifecycle table, the commands and paths it cites) and its Documentation table (a page added, removed or renamed in `docs/`).
 - Add one line to `CHANGELOG.md` under `## [Unreleased]` (in the matching `### Added`, `### Changed`, `### Removed` or `### Fixed` section) saying what changed and where.
 
 ## Step 4 - Commit and push the starter directly
