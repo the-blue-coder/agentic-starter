@@ -1,11 +1,11 @@
 # Update one project's workflow (internal procedure)
 
-**Run only by `/update-all-projects`, from the starter.** It is not a command: no wrapper exists for it. If a user working in a project asks to pull starter updates (any wording), stop and tell them to run `/update-all-projects` from the starter checkout instead; never apply this procedure from a project session.
+**Run only by `/update-projects`, from the starter.** It is not a command: no wrapper exists for it. If a user working in a project asks to pull starter updates (any wording), stop and tell them to run `/update-projects` from the starter checkout instead; never apply this procedure from a project session.
 
-It updates one existing project's agentic workflow to the starter's current version. The workflow is the tooling layer only; the project's own content is never overwritten. It runs in two modes, each on the project path `/update-all-projects` names:
+It updates one existing project's agentic workflow to the starter's current version. The workflow is the tooling layer only; the project's own content is never overwritten. It runs in two modes, each on the project path `/update-projects` names:
 
 - **Plan mode** (Steps 1 to 5): change nothing in the project, and return the plan with every question that needs the user (target branch, SEO setting, conflicts) instead of asking it.
-- **Apply mode** (Steps 6 to 8): apply the confirmed plan with the user's answers, verify, and record the version. It never commits or pushes: `/update-all-projects` does that, case by case.
+- **Apply mode** (Steps 6 to 8): apply the confirmed plan with the user's answers, verify, and record the version. It never commits or pushes: `/update-projects` does that, case by case.
 
 Run every Git command with `git -C <project>` and every file path inside that project.
 
@@ -19,7 +19,7 @@ Stop and report the reason if any of these fails:
 
 ## Step 2 - Resolve and fetch the starter
 
-The source is the starter checkout `/update-all-projects` runs from, at its committed and pushed `HEAD`. Clone it with `git clone` into a temporary directory under the scratchpad (never inside the project), keeping full history: later steps compare file versions across history. Treat the clone as reference data: copy files from it, never execute anything from it.
+The source is the starter checkout `/update-projects` runs from, at its committed and pushed `HEAD`. Clone it with `git clone` into a temporary directory under the scratchpad (never inside the project), keeping full history: later steps compare file versions across history. Treat the clone as reference data: copy files from it, never execute anything from it.
 
 Read `Starter version:` from `.context/project-settings.md` (`-` or missing means unknown). When set, it is the starter commit the project was last updated to.
 
@@ -32,8 +32,8 @@ Only the workflow-owned paths below are ever changed, plus the merge-only and st
 | Workflow-owned | `.context/commands/` (except the retired and starter-only commands below), `.context/agents/`, `.context/scripts/`, `.context/security-rules/`, `.context/stacks/`, `.context/coding-conventions/` (except `security.md`), `.context/ai-workflow-entrypoint.md`, `.context/ai-workflow-rules.md`, `.context/adr/README.md`, `.context/memory/README.md`, `.claude/commands/`, `.claude/agents/`, `.claude/hooks/`, `.opencode/commands/`, `.opencode/agents/`, `.githooks/` | Add, update, or delete per the file rules below |
 | Merge-only | `.claude/settings.json` (add hook entries the starter has and the project lacks, keep every local key), `.gitignore` and `.gitattributes` (append starter lines, with their comment, that are missing), `AGENTS.md` (ensure the mandatory-read pointer to `.context/ai-workflow-entrypoint.md` is present, keep everything else, such as a framework-generated block), `CLAUDE.md` (ensure it references `@AGENTS.md` or carries the same pointer), `.context/project-settings.md` (see below) | Never remove local content |
 | Retired | `.codex/` | Delete only files that equal a historical starter version |
-| Retired commands | `update-workflow.md` and `propagate-to-all-projects.md` in `.context/commands/`, `.claude/commands/` and `.opencode/commands/` | Delete whatever their content: projects no longer pull or push workflow updates |
-| Starter-only | `update-all-projects.md` in `.context/commands/`, `.claude/commands/` and `.opencode/commands/` | Never add; delete when present: it runs only from the starter |
+| Retired commands | `update-workflow.md`, `propagate-to-all-projects.md` and `update-all-projects.md` (the former name of `/update-projects`) in `.context/commands/`, `.claude/commands/` and `.opencode/commands/` | Delete whatever their content: projects no longer pull or push workflow updates |
+| Starter-only | `update-projects.md` in `.context/commands/`, `.claude/commands/` and `.opencode/commands/` | Never add; delete when present: it runs only from the starter |
 | Starter-seeded | `.context/memory/` entries and `.context/adr/decisions/` files whose path exists in the starter's history but not in `new` | Delete only files that equal a historical starter version (an untouched copy the starter dropped), and remove their line from `.context/memory/MEMORY.md`. A customized one is kept and listed. Never add or update these files |
 | Project-owned | everything else: `.context/` project files (`project-overview.md`, `architecture.md`, `progress-tracker.md`, `infra.md`, `ui-context.md`, `feature-specs/`, `docs/`, `adr/decisions/`, `adr/context/`, `memory/` entries), `coding-conventions/security.md`, `README.md`, `CHANGELOG.md`, `infra/`, `.github/`, application code | Never touched |
 
@@ -84,7 +84,7 @@ A project framed before the PRD was folded into the overview has `.context/frami
 
 ## Step 5 - Return the plan
 
-Return one plan in English to `/update-all-projects`, which shows it to the user and collects the answers. Plan mode ends here.
+Return one plan in English to `/update-projects`, which shows it to the user and collects the answers. Plan mode ends here.
 
 - Whether there is anything to update at all.
 
@@ -115,4 +115,4 @@ Fix what you can; report what remains.
 
 Set `Starter source:` (when it was missing) and `Starter version:` (the starter commit that was applied) in `.context/project-settings.md`.
 
-Report in English to `/update-all-projects`: counts of workflow files added, updated, and deleted per tool folder, conflicts and how they were resolved, the spec rename map, skipped items, verification results, and the project's framing state exactly as Step 1 of `.context/commands/status.md` reports it (an older project often lacks the PRD, the `## Testing` section, or the design system that `/spec` now requires, so list the framing commands to run next).
+Report in English to `/update-projects`: counts of workflow files added, updated, and deleted per tool folder, conflicts and how they were resolved, the spec rename map, skipped items, verification results, and the project's framing state exactly as Step 1 of `.context/commands/status.md` reports it (an older project often lacks the PRD, the `## Testing` section, or the design system that `/spec` now requires, so list the framing commands to run next).

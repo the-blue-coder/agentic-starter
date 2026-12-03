@@ -44,7 +44,7 @@ Activate the shared git hook only when `.githooks/pre-commit` exists and the rep
 Retire the starter's own documentation and changelog, which describe the starter and not this project. It applies only when `README.md` still contains the line `This agentic starter helps you build` (a project's own README never does, and is left untouched). Ask once: **Replace the starter README, delete its `docs/` pages and starter-only command, and reset `CHANGELOG.md`? (yes / no)**. On yes:
 - Rewrite `README.md` as the project's own: `# <project display name>` followed by the objective from Phase 2, nothing else, so no link can point to a deleted page.
 - Delete only the starter pages in `docs/` (`commands.md`, `getting-started.md`, `whats-included.md`, `workflow.md`), then `docs/` itself only if it is now empty. Any other file there is the project's and stays.
-- Delete the starter-only command `/update-all-projects`: `.context/commands/update-all-projects.md` and its wrappers `.claude/commands/update-all-projects.md` and `.opencode/commands/update-all-projects.md`. It runs only from the starter.
+- Delete the starter-only command `/update-projects`: `.context/commands/update-projects.md` and its wrappers `.claude/commands/update-projects.md` and `.opencode/commands/update-projects.md`. It runs only from the starter.
 - Reset `CHANGELOG.md`, which holds the starter's own history, so the project's changelog starts clean: keep its header (the title, the Keep a Changelog and Semantic Versioning lines), then an empty `## [Unreleased]` section. Never carry a starter entry into the project's changelog. From then on, any change to `README.md` is recorded in `CHANGELOG.md` (`.context/ai-workflow-rules.md`).
 
 Everything stays recoverable from Git. Do not stage anything.

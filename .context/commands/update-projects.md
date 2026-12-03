@@ -13,7 +13,7 @@ You bring the agentic workflow of the local projects up to date with this starte
 
 Stop and report the reason if any of these fails:
 
-- The current checkout is the starter: its `README.md` contains `This agentic starter helps you build`. From a project, stop and tell the user to run `/update-all-projects` from the starter checkout.
+- The current checkout is the starter: its `README.md` contains `This agentic starter helps you build`. From a project, stop and tell the user to run `/update-projects` from the starter checkout.
 - The starter has no uncommitted changes, and its `HEAD` is pushed to `origin` (`git log HEAD --not --remotes=origin` is empty): every project is stamped with a starter commit that exists remotely.
 - `gh auth status` succeeds, so deploy runs can be watched.
 
