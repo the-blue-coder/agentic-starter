@@ -1,6 +1,6 @@
 # React
 
-> Scope: plain client-rendered React, such as a single-page app or isolated "islands" mounted into server-rendered pages (for example Twig pages through a `react--island` Stimulus controller; see `.context/architecture.md`). Where a framework file (`nextjs.md`, `gatsby.md`) says otherwise for its code, it wins. Paths below are relative to the React source root (for example `assets/react-islands/src/`). Pairs with `typescript.md` for language-level rules.
+> Scope: plain client-rendered React, such as a single-page app or isolated "islands" mounted into server-rendered pages (for example Twig pages through a `react--island` Stimulus controller; see `.context/architecture.md`). It is also the base of `nextjs.md`, which builds on it; where a framework file (`nextjs.md`, `gatsby.md`) says otherwise for its code, it wins. Paths below are relative to the React source root (for example `assets/react-islands/src/`). Pairs with `typescript.md` for language-level rules.
 
 ### ⚠️ Hook/Component Split - THE MOST CRITICAL RULE
 

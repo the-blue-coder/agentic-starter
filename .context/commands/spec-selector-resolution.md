@@ -5,7 +5,7 @@ Use these shared argument rules in `/dev`, `/implement`, `/implement-queue`, and
 ## Accepted selectors
 
 - `/dev` and `/implement` accept an exact spec ID, a full filename stem, an unambiguous name fragment (case-insensitive), a local absolute spec path, or a local `file:` URI for a spec file.
-- `/implement-queue` and `/implement-swarm` accept at least two distinct exact spec IDs, local absolute spec paths, or local `file:` URIs. Do not use fuzzy name fragments in a batch.
+- `/implement-queue` and `/implement-swarm` accept at least two distinct exact spec IDs, local absolute spec paths, or local `file:` URIs, so every selected spec is explicit. Do not use fuzzy name fragments in a batch.
 - A file selector must resolve to an existing Markdown file directly inside `.context/feature-specs/` in this project's primary checkout: `.context/feature-specs/<spec-id>.md`. A file in another checkout, a nested design directory, or any other location is invalid.
 - Standard dropped Windows URIs such as `file:///D:/Projects/my-app/.context/feature-specs/006-dashboard-stats.md` and POSIX `file:///workspace/my-app/.context/feature-specs/006-dashboard-stats.md` are supported. Local absolute filesystem paths are supported as well.
 
@@ -17,4 +17,4 @@ Use these shared argument rules in `/dev`, `/implement`, `/implement-queue`, and
 4. Derive the ID from the filename stem and validate it as one safe component matching `^[A-Za-z0-9][A-Za-z0-9._-]*$`; reject `.` and `..`. Confirm the exact `.context/feature-specs/<spec-id>.md` file exists.
 5. Resolve all inputs before workflow preflight, deduplicate by resulting spec ID, and reject duplicate selections. Apply the caller's normal status, framing, design-reference, and scope gates to the resolved spec IDs.
 
-For `/dev` and `/implement`, keep the existing exact-ID/full-stem/name-fragment lookup for text selectors. For `/implement-queue` and `/implement-swarm`, require exact IDs or validated file selectors so every selected spec is explicit. `resume <batch-id>` is a separate mode and must not be mixed with spec selectors.
+`resume <batch-id>` is a separate mode and must not be mixed with spec selectors.

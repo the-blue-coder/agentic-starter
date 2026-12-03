@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `disable-model-invocation: true` in a command's frontmatter keeps Claude from starting it on its own; `/commit-and-push` uses it.
 
 ### Changed
+- Large workflow files slimmed by keeping each rule in one place and pointing to it elsewhere, with every nuance moved into the copy that stays: `nextjs.md` builds on `react.md` instead of repeating its rules (`/architecture` and `/update-workflow` keep `react.md` whenever `nextjs.md` is kept); repeated passages removed from `symfony.md`, `typescript.md`, `dev.md`, `spec.md`, `implement*.md`, the review commands and `setup-backup.md`; `implement-queue.md` points to `implement-swarm.md` for the phases they share.
+- The Symfony + Next.js + Contabo recipe no longer carries its own copy of the rolling deploy setup (§3.3b): a project that wants it sets up a single instance, records the choice in its tracker, and runs `/scale-deploy 2` after the first deploy.
 - `/update-starter` updates `README.md` whenever a change makes its Summary or Documentation table wrong or incomplete.
 - `docs/` goes from eleven pages to four, one topic each: the review pipeline, TDD, specs and isolation and design references move into `workflow.md`; the `.context/` table, guardrails and security rules move into `whats-included.md`. Commands are described only in `commands.md`, so `workflow.md` and `whats-included.md` no longer repeat their own command lists.
 - Command metadata (`description`, `argument-hint`, `allowed-tools`) lives only in `.context/commands/<name>.md`. `argument-hint` is written only to Claude Code wrappers, since OpenCode documents no such field. Regenerating the wrappers fixed six that had drifted (descriptions, argument handling, a missing argument hint), and `/just-respond` gained a proper wrapper.
@@ -45,6 +47,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Check published ports with `docker port`, which works without root, instead of `ss` process names (recipe, `/setup-rolling-deploy`, `/teardown-rolling-deploy`, `/setup-stack`).
 
 ### Fixed
+- Four contradictions between conventions settled: the theme script is a blocking inline `<script>` with `suppressHydrationWarning` on `<html>` (the recipe no longer says `next/script`); a generated multi-part shadcn/ui file keeps its named exports while single components use `export default`; Symfony properties are camelCase, entities included (snake_case columns in the database, existing snake_case projects keep theirs); backend unit tests mirror `src/` under `tests/Unit/`, functional tests go in `tests/Functional/`.
+- `/implement-swarm` no longer stops at transfer because a worker added the `## Test map` section to its spec.
+- `/implement-queue` reruns spec verification when its final integration review edits code, as `/implement-swarm` does.
 - Start or update the Messenger worker only after the migrations, so new code never runs against an old schema (`infra/deploy.sh`, `infra/first-deploy.sh`, recipe, `/setup-rolling-deploy`, `/teardown-rolling-deploy`).
 - Describe the API Platform health resource in `/setup-rolling-deploy`, not only the controller.
 - Define the Messenger `worker` service in the recipe's compose files, deploy scripts and rolling deploy commands: without it no account email was sent.

@@ -1,5 +1,7 @@
 # Next.js
 
+> Builds on `react.md`, which applies in full: the hook/component split, one-liner effects, derived values in the hook, pure helpers, one component per file, and the component rules. This file adds the Next.js specifics, and replaces its State management, configuration-value, and File and folder structure rules (islands, feature folders), along with the matching Quick Reference rows.
+
 ### Server vs Client components - default to server
 
 RSC flips the React model: **the server does the heavy work, the client handles interactivity only.**
@@ -23,7 +25,7 @@ Never add `"use client"` preemptively. Start server-side; only opt into client w
 
 ### Authentication
 
-- **The backend owns authentication** (Symfony with LexikJWTAuthenticationBundle; a project whose `.context/architecture.md` records another provider keeps it). The JWT lives only in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie the backend sets: never read, decode, or store it in JavaScript (no `localStorage`, no cookie written by the client, no `Authorization` header built in the browser).
+- **The backend owns authentication and sets the JWT cookie** (see `security.md` → *Authentication*). The frontend never reads, decodes, or stores the token in JavaScript: no `localStorage`, no cookie written by the client, no `Authorization` header built in the browser.
 - Auth guard lives in one place, Next.js's request interception file (`src/proxy.ts`, or the name the installed version expects). It only checks that the session cookie is present and redirects; the API verifies the token on every request.
 - Browser calls send the cookie (`credentials: "include"`, set once in `api.ts`); Server Components forward it in `server.ts`. A `401` sends the user to the login page (except from the login call itself, which is a form error).
 - The signed-in user comes from the API (`GET /api/me`) through one `useSession` query, never from the token.
@@ -93,7 +95,6 @@ if (isLoading) return <LoadingSpinner />;
 return <ActualContent />;
 ```
 
-- Never render a page or card with empty/default data while real data is in flight.
 - A single top-level `if (isLoading)` guard is enough - no need for skeleton states in each sub-component.
 
 ### Cache invalidation - cross-domain query keys
@@ -103,8 +104,6 @@ return <ActualContent />;
 > ## ⛔ A QUERY THAT EMBEDS DATA FROM ANOTHER DOMAIN GOES STALE WHEN THAT DOMAIN MUTATES - INVALIDATE BOTH
 >
 > TanStack Query caches each `queryKey` independently with a non-zero `staleTime` (see `useQueryProvider`). If endpoint A's response embeds a value that actually lives in domain B (a name, a preference, a derived total, a setting...), then mutating B through B's hook does **not** refresh A's cache - the user sees stale data until the TTL lapses or they hard-reload (F5).
->
-> Typical shape this bug takes: a settings/profile mutation only invalidates its own `queryKey`, while some other aggregate/detail endpoint embeds one of the fields it just changed (a display preference, a denormalized name, a snapshot rate...). The user changes the setting, navigates back to the screen that embeds it, and sees the old value until F5.
 >
 > ```ts
 > // ❌ WRONG - only invalidates this hook's own domain
@@ -131,7 +130,7 @@ return <ActualContent />;
 ---
 
 - Export a **prefix** alongside every parametrized `queryKey` factory (e.g. `AGGREGATE_QUERY_KEY_PREFIX = ["aggregate"]` next to `aggregateQueryKey = (id) => [...AGGREGATE_QUERY_KEY_PREFIX, id]`) so cross-domain invalidation can target *all* instances with `invalidateQueries({ queryKey: PREFIX })` (TanStack Query prefix-matches by default) without knowing every concrete id.
-- This is **not** limited to settings/profile screens - it applies to renames of denormalized entity names embedded elsewhere, rate/price changes embedded in computed totals, and parent-record edits embedded in derived/aggregate views. Whenever you add a new field to a serialized response by reaching into another entity, you are creating a new cross-domain dependency - update the owning mutation's invalidation list in the same change.
+- The typical shape: a settings/profile mutation only invalidates its own `queryKey`, while some other aggregate/detail endpoint embeds one of the fields it just changed (a display preference, a denormalized name, a snapshot rate...); the user changes the setting, navigates back to the screen that embeds it, and sees the old value until F5. It is **not** limited to settings/profile screens - it applies equally to renames of denormalized entity names embedded elsewhere, rate/price changes embedded in computed totals, and parent-record edits embedded in derived/aggregate views. Whenever you add a new field to a serialized response by reaching into another entity, you are creating a new cross-domain dependency - update the owning mutation's invalidation list in the same change.
 
 ### i18n - file locations
 
@@ -145,55 +144,17 @@ return <ActualContent />;
 - Never put message files in `public/` or outside `src/i18n/`.
 - Always import `Link`, `usePathname`, `useRouter`, `redirect` from `@/lib/i18n` - never from `next/link` or `next/navigation` in components that need locale awareness.
 
-### ⚠️ Hook/Component Split - THE MOST CRITICAL RULE
+### ⚠️ Hook/Component Split - Next.js additions
 
-**Every component with logic/state MUST call `use[ComponentName]`.** No exceptions for complex components.
+The split of `react.md` is THE MOST CRITICAL RULE here too. In Next.js:
 
-- **Hook** (`use[ComponentName]`) contains **ALL** of:
-	- `useState`, `useRef`, `useRouter`, `usePathname`, `useCallback`, `useMemo`
-	- All handlers (`handleX`, `onX`)
-	- All derived `const` values (e.g. `const isActive = item.status === "active"`)
-	- All local constants and computed values
-- **Component** contains **ONLY**:
-	- The `use[ComponentName]` call
-	- `useEffect` calls (stay in the component, NOT the hook) - each one a **one-liner** that calls a hook handler (see "Effects" below)
-	- Early returns (`if (!isOpen) { return null; }`)
-	- The JSX `return`
-- **Every `useEffect` MUST have a `//` comment on the line above** explaining its intent. A bare `useEffect` with no comment is a convention violation.
-- **Derived values include class names**: a class-name lookup or ternary driven by a prop or state (`statusClassNames[status]`, `isActive ? "a" : "b"`), a `positionClassName`, an `isEmpty` check - all computed in the hook and returned as a named value, never written in the JSX. When a tiny presentational component has such a value it still calls its `use[ComponentName]`; that hook may contain no React hook at all (plain derivation), so it stays callable from a component with no `"use client"`.
+- The hook also holds `useRouter` and `usePathname`.
 - **The props type lives in the component file; the hook aliases it.** The component declares and exports its props type (`export type TMyComponentProps = {...}`, at the bottom of `MyComponent.tsx`). The hook file imports it with `import type { TMyComponentProps } from "@/components/.../MyComponent"` and declares `type TUseMyComponentProps = TMyComponentProps;`, used as its argument type. The hook never redefines the props shape: no duplicated `{ ... }` literal, and no inversion where the component imports the props type from the hook file. When the hook needs only a subset of the props, alias that subset (`type TUseMyComponentProps = Pick<TMyComponentProps, "id">`). The component-to-hook and hook-to-component links are one runtime import and one type-only import, so there is no runtime cycle.
-- **No inline arrow functions in JSX event attributes** (`onClick={() => doX()}`, `onLoad={() => setLoading(false)}`): use a named handler from the hook. Inside a `.map`, put the item's identity in a `data-*` attribute and read it from `event.currentTarget.dataset` in one handler (or render a small sub-component).
-- **Module-level constants and maps only used to derive values** (`statusClassNames`, `REFRESH_INTERVAL_MS`, cookie names, ids) live in the hook file, below the hook, not in the component file.
-- **Exception**: simple wrapper components (no state, no handlers, no derived values) can return JSX directly.
-
-**Checklist - before writing/reviewing any component:**
-
-- [ ] Component has state, handlers, or derived values? → Must call `use[ComponentName]`.
-- [ ] Component just wraps JSX with props? → OK to skip hook.
-- [ ] If hook exists: ZERO `const`, `let`, handler definitions in the component body.
-- [ ] Only `useEffect` calls between the hook call and `return` - each a one-liner calling a hook handler (no `{ ... }` block with logic).
-- [ ] No inline arrow function in a JSX event attribute, no class-name ternary or lookup in the JSX.
-- [ ] Every `useEffect` has a `//` comment above it.
-- [ ] The hook file is in a `hooks/` folder next to the component (see "Hook file placement"), never beside it.
-
-```tsx
-// ❌ WRONG - consts and logic in the component body
-const MyComponent: React.FC<TMyComponentProps> = ({ item }) => {
-	const isActive = item.status === "active";
-	const handleClick = () => doSomething();
-	return <div onClick={handleClick}>{isActive ? "yes" : "no"}</div>;
-};
-
-// ✅ CORRECT - everything in the hook
-const MyComponent: React.FC<TMyComponentProps> = ({ item }) => {
-	const { isActive, handleClick } = useMyComponent({ item });
-	return <div onClick={handleClick}>{isActive ? "yes" : "no"}</div>;
-};
-```
+- The checklist of `react.md` gains one item: the hook file is in a `hooks/` folder next to the component (see "Hook file placement"), never beside it.
 
 ### Hook file placement - every `use[ComponentName]` lives in a `hooks/` folder
 
-**A component's hook is never a sibling of the component.** It goes in a `hooks/` folder next to the component, one hook per file, named after the component (`MyComponent.tsx` -> `hooks/useMyComponent.ts`). This applies to every component folder (`src/components/[domain]/`, `src/app/.../components/`) and to page and layout hooks (`src/app/.../hooks/use[PageName].ts`). Its test is not in that folder: it goes in the separate `tests/` folder (see "Test file placement").
+**A component's hook is never a sibling of the component.** It goes in a `hooks/` folder next to the component, one hook per file, named after the component (`MyComponent.tsx` -> `hooks/useMyComponent.ts`). This applies to every component folder (`src/components/[domain]/`, `src/app/.../components/`) and to page and layout hooks (`src/app/.../hooks/use[PageName].ts`).
 
 | The hook is for... | It lives in |
 | --- | --- |
@@ -214,38 +175,8 @@ src/components/lists/
 ```
 
 - ❌ `src/components/lists/useListDetail.ts` - a hook next to its component.
-- ❌ A `*.test.tsx` inside `src/` (including in `hooks/`): tests go in `tests/`.
+- ❌ A `*.test.tsx` inside `src/` (including in `hooks/`): see "Test file placement".
 - ✅ `src/components/lists/hooks/useListDetail.ts`.
-
-### Effects - one-liner in the component, logic in the hook
-
-A `useEffect` stays in the component, but it holds **no logic**. The listener, timer, subscription, condition, or fetch it runs is a `useCallback` handler in the hook (`handleStartX`, `handleCheckX`, `handleLoadX`), with stable dependencies, that returns the cleanup (or nothing). The effect only wires it to the lifecycle:
-
-```tsx
-// ❌ WRONG - the effect's logic lives in the component
-useEffect(() => {
-	const intervalId = setInterval(handleTick, REFRESH_INTERVAL_MS);
-
-	return () => clearInterval(intervalId);
-}, [handleTick]);
-
-// ✅ CORRECT - one-liner; the interval and its cleanup live in the hook's handleStartTicking
-// Periodically refresh the countdown while this component stays mounted
-useEffect(() => handleStartTicking(), [handleStartTicking]);
-```
-
-```ts
-// in the hook
-const handleStartTicking = useCallback(() => {
-	const intervalId = setInterval(() => setNow(new Date()), REFRESH_INTERVAL_MS);
-
-	return () => clearInterval(intervalId);
-}, []);
-```
-
-- A handler that must not return a Promise to the effect (an `async` fetch) is wrapped: `const handleLoad = useCallback(() => { handleFetch(); }, [handleFetch]);`.
-- An effect that reacts to a prop or state (`if (!mercureData) { return; }`) gets that guard inside the hook handler, with the value in its dependency array.
-- The hook's constants (intervals, thresholds, cookie names) stay private to the hook file unless another file needs them.
 
 ### Page-header-title hook call order
 
@@ -264,41 +195,11 @@ usePageHeaderTitle(t("title"), isPageLoading);
 
 This keeps the title-setting call visually anchored to the `t`/`isPageLoading` values it depends on, regardless of how many `useEffect`s or early returns follow.
 
-### Derived values belong in the hook, not the component
+### Pure helper functions - `src/lib/utils.ts`, dates excepted
 
-Any value derived from hook state (filtered lists, counts, booleans, formatted strings) must be computed inside the hook and returned - never derived inline in JSX or repeated across the component.
-
-```ts
-// ❌ wrong - derived inline in JSX, computed twice
-{sidebarPeriods.filter(p => p.status === "sent").length > 0 && (
-	<span>{sidebarPeriods.filter(p => p.status === "sent").length}</span>
-)}
-
-// ✅ correct - computed once in the hook, returned as a named value
-const sentPeriodsCount = sidebarPeriods.filter(p => p.status === "sent").length;
-return { ..., sentPeriodsCount };
-
-// component just reads it
-{sentPeriodsCount > 0 && <span>{sentPeriodsCount}</span>}
-```
-
-### Pure helper functions
-
-Pure functions with no state or hook dependencies do NOT belong in a hook or a component file. Put them in `src/lib/utils.ts`.
-
-- **Reusable across the app** → `src/lib/utils.ts` (exported).
-- **Used only in one file** → still `src/lib/utils.ts` if it has no dependencies; moving it inline adds noise.
-- **Never** define a stateless pure helper inside a hook body or at the bottom of a component file.
-- **Date helpers are the exception: every helper that imports Moment.js lives in `src/lib/shared/dates.ts`, never in `src/lib/utils.ts`.** Nearly every file imports `utils.ts` (for `cn` alone), so a library imported there loads into every client bundle; `dates.ts` loads it only where a date is shown.
+The pure helpers of `react.md` go in `src/lib/utils.ts`. **Date helpers are the exception: every helper that imports Moment.js lives in `src/lib/shared/dates.ts`, never in `src/lib/utils.ts`.** Dates are displayed and computed through Moment.js, never raw `Date` methods (for display or arithmetic). Nearly every file imports `utils.ts` (for `cn` alone), so a library imported there loads into every client bundle; `dates.ts` loads it only where a date is shown.
 
 ```ts
-// ❌ wrong - pure helper inside a hook file
-const useMyHook = () => { ... };
-const initialOf = (name: string) => name.trim().charAt(0).toUpperCase(); // no state, no deps
-
-// ✅ correct - in src/lib/utils.ts
-export const initialOf = (name: string) => name.trim().charAt(0).toUpperCase();
-
 // ❌ wrong - moment in src/lib/utils.ts loads it into every file that imports cn
 import moment from "moment";
 export const formatDate = (d: string) => moment(d).format("MMM D");
@@ -318,7 +219,6 @@ export const formatDate = (d: string) => moment(d).format("MMM D");
 | Form state | React Hook Form + Zod (`src/schemas/`) | See Forms below |
 | Local UI state | `useState` | Toggles/modals only - never for API data |
 
-- **Never** use `useState` for data that comes from the API.
 - **Never** use `useContext` for state that belongs in Zustand.
 
 ## Forms (React Hook Form + Zod)
@@ -341,7 +241,7 @@ export const formatDate = (d: string) => moment(d).format("MMM D");
 
 ### Every component is `const X: React.FC` - pages, layouts and special files included
 
-**No exception.** `page.tsx`, `layout.tsx` (root layout too), `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, `template.tsx`, providers and every shadcn/ui component are written as a typed arrow-function constant and exported with `export default` on the last line. Without props it is `React.FC` all the same. Pages and layouts take the route props types Next.js generates when it offers them (such as `PageProps<"/route">` and `LayoutProps<"/route">` from `pnpm exec next typegen`), and a declared props type otherwise. An async Server Component is `const Page: React.FC<...> = async (...) => { ...; return ...; }` (React's types allow the Promise). Every component, async or not, has a block body with an explicit `return`, never an expression body (`=> (...)` or `=> <X />`), so every component reads the same way.
+**No exception.** `page.tsx`, `layout.tsx` (root layout too), `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, `template.tsx`, providers and every shadcn/ui component are written as a typed arrow-function constant and exported with `export default` on the last line, except a generated multi-part shadcn/ui file, which keeps its named `export { ... }` (see `react.md` → *One component per file*). Without props it is `React.FC` all the same. Pages and layouts take the route props types Next.js generates when it offers them (such as `PageProps<"/route">` and `LayoutProps<"/route">` from `pnpm exec next typegen`), and a declared props type otherwise. An async Server Component is `const Page: React.FC<...> = async (...) => { ...; return ...; }` (React's types allow the Promise). Every component, async or not, has a block body with an explicit `return`, never an expression body (`=> (...)` or `=> <X />`), so every component reads the same way.
 
 ```tsx
 // ❌ WRONG
@@ -373,54 +273,13 @@ export default RootLayout;
 
 Not components, so they stay plain functions: route handlers (`route.ts`: `export async function GET`), `generateMetadata`, `generateStaticParams`, `metadata`, the middleware/proxy, and the `icon`, `opengraph-image`, `sitemap`, `robots` and `manifest` file conventions. A reviewer treats any `function Component` declaration, any `export default function` page/layout and any untyped component constant as a violation and fixes it.
 
-### One component per file - a sub-component gets its own file
+### Environment variables
 
-**Every file declares exactly one component.** A component used only by a parent (`FeatureCard` in `Features.tsx`, `IllustrationNode` in `HeroIllustration.tsx`, a list row, a card, a menu item) is still a component: it lives in its own `PascalCase.tsx` file next to its parent, imported by the parent, with its own hook in `hooks/` when it needs one. Never define it below the parent in the same file, however small or single-use it is.
-
-- The component's props type is defined and exported from its own file (`export type TFeatureCardProps = ...`), never kept private in the parent.
-- Module-level constants, maps and pure helpers that feed a component follow the existing hook and `lib/` placement rules, not a sibling component declaration.
-- **Only exception:** a file in `components/ui/` that was generated by `pnpm dlx shadcn@latest add <component>` and is intentionally multi-part (for example `card.tsx`, `dialog.tsx`, `dropdown-menu.tsx`) keeps its related parts together with a named `export { ... }`: shadcn bundles them on purpose, so never split such a file or force a single `export default`. The exception belongs to the generated file, not to the folder: a component written by hand follows the one-component-per-file rule even when it lives in `components/ui/`, and so does every application component.
-- A reviewer treats a second component declaration (`const Foo: React.FC`, `function Foo`) in an application component file as a violation and moves it to its own file, updating imports.
-
-```tsx
-// ❌ WRONG - FeatureCard declared in Features.tsx
-const Features: React.FC = () => {
-	return <FeatureCard title="..." />;
-};
-const FeatureCard: React.FC<TFeatureCardProps> = ({ title }) => {
-	return <h3>{title}</h3>;
-};
-type TFeatureCardProps = { title: string };
-export default Features;
-
-// ✅ CORRECT - components/landing/FeatureCard.tsx
-const FeatureCard: React.FC<TFeatureCardProps> = ({ title }) => {
-	return <h3>{title}</h3>;
-};
-
-export type TFeatureCardProps = { title: string };
-
-export default FeatureCard;
-
-// ✅ CORRECT - components/landing/Features.tsx
-import FeatureCard from "@/components/landing/FeatureCard";
-
-const Features: React.FC = () => {
-	return <FeatureCard title="..." />;
-};
-
-export default Features;
-```
-
-### React component rules
-
-- All clickable elements must have `cursor-pointer`.
-- **Never put logic directly in JSX event attributes** - extract to a named handler: `onClick={handleClick}`, never `onClick={() => doX()}`.
 - **Environment variables**: never read `process.env.NEXT_PUBLIC_*` directly in components. Extract to `src/lib/shared/constants.ts`.
 
 ### Domain modules - `src/lib/<domain>/` (no `services/` folder)
 
-All data access and domain code for one backend domain lives in a single module, `src/lib/<domain>/` (kebab-case, one folder per business domain, named after its owning backend route/resource where it has one: `clients`, `reservations`, `therapeutes`…). Never one flat `lib/api.ts`/`lib/types.ts`/`lib/utils.ts` once there is more than a handful of domains: those grow unbounded and stop being navigable. Apply the split even to a small domain - consistency of shape beats saving a file for something small today. There is no `services/` layer: Server Components fetch through the domain's `server.ts`, Client Components through its `api.ts` via hooks.
+All data access and domain code for one backend domain lives in a single module, `src/lib/<domain>/` (kebab-case, one folder per business domain, named after its owning backend route/resource where it has one: `clients`, `reservations`, `therapeutes`…). Never one flat `lib/api.ts`/`lib/types.ts`/`lib/utils.ts` once there is more than a handful of domains: those grow unbounded and stop being navigable. Apply the split even to a small domain - consistency of shape beats saving a file for something small today. There is no `services/` layer: Server Components fetch and shape data through the domain's `server.ts`, Client Components go through its `api.ts` via hooks (their logic stays in hooks, see the Hook/Component split in `react.md`), and pure transformations live in `parsers.ts` or `src/lib/utils.ts`.
 
 Pick only the files the domain has content for (never an empty file to "complete the set"):
 
@@ -438,16 +297,15 @@ src/lib/<domain>/
 - **`server.ts` is server-only and deliberately not re-exported by the barrel**, because Client Components import the barrel. Server Components import it explicitly (`@/lib/<domain>/server`). It calls the backend directly (`process.env.API_URL`, forwarding the session cookie when the endpoint is authenticated), never imports from a `"use client"` module, and returns the typed value or `null` on any failure so the page decides (`notFound()`, empty state).
 - **`api.ts` never throws.** It returns the typed result or an error kind (`"network"`, mapped HTTP status) from the shared helpers in `src/lib/shared/`, so hooks surface it through `error` state.
 - **`parsers.ts` is the trust boundary for API data.** Never cast a response body to a type; parse it field by field and return `null` when it does not match. Pure functions only, so they are the first thing unit-tested under TDD.
-- **`src/lib/shared/` is the one exception to "one domain per folder"**: cross-cutting helpers, types, and constants with no single owning domain (HTTP wrapper, error-kind mapping, date/format helpers), with the same file layout. Date formatting (anything that imports Moment.js) goes in `src/lib/shared/dates.ts`, never in `src/lib/utils.ts` (see "Pure helper functions"). Server-only infrastructure shared by Route Handlers (a backend-forwarding helper) stays a single flat file such as `src/lib/server-api.ts`.
+- **`src/lib/shared/` is the one exception to "one domain per folder"**: cross-cutting helpers, types, and constants with no single owning domain (HTTP wrapper, error-kind mapping, date/format helpers - dates in `dates.ts`, see "Pure helper functions"), with the same file layout. Server-only infrastructure shared by Route Handlers (a backend-forwarding helper) stays a single flat file such as `src/lib/server-api.ts`.
 - **Import direction** (keeps the graph acyclic): a domain may freely import `lib/shared`, and may import another domain's `types.ts`/`parsers.ts` content when it needs that data shape, through that domain's barrel - but never another domain's `api.ts` functions. Each domain only calls its own backend route(s); a component that needs two domains' API calls imports each domain directly and never goes through one domain to reach another.
-- **Where logic lives**: Client Component logic stays in hooks (see the Hook/Component split below); server-side data fetching and shaping live in `server.ts`; pure transformations live in `parsers.ts` or `src/lib/utils.ts`.
 
 ### File and folder structure
 
-- Pure helpers: `src/lib/utils.ts` - no `utils/` subfolder; date helpers in `src/lib/shared/dates.ts`.
+- Components: a reusable one (several pages) in `src/components/[domain]/[Component].tsx`, one specific to a single page in `src/app/.../components/[Component].tsx`; their hooks per "Hook file placement".
+- Pure helpers: `src/lib/utils.ts` - no `utils/` subfolder (dates excepted, see "Pure helper functions").
 - Domain types: in the domain's `types.ts` (`src/lib/<domain>/types.ts`, see "Domain modules" above) - never a catch-all `src/types/index.ts`. Domain types are for the data model only - a component's own props type (`TMyComponentProps`) and a hook's own return type stay in that component's/hook's own file, exported from there. Never derive a hook's return type in a separate shared file by importing the hook (`ReturnType<typeof useFoo>` written outside `useFoo.ts`) - that inverts the dependency, making the "types" file depend on the hook instead of the other way round.
 - Constants have two homes and there is no `src/constants/` folder: one domain's constants in `src/lib/<domain>/constants.ts`; everything shared (app identity and environment-derived values such as `APP_NAME` and `NEXT_PUBLIC_*`, and wording or limits used by several domains) in `src/lib/shared/constants.ts`. Never duplicate a constant across domains - move it to `lib/shared`. Server-only secrets (`API_URL`, keys) never go in a constants file: read them in a `server.ts` or Route Handler.
-- Config values (locales, etc.): `src/lib/i18n.ts` - translation files live in `src/i18n/`.
 
 ### Testing
 
@@ -471,10 +329,10 @@ src/lib/<domain>/
 - ❌ `src/lib/shared/http.test.ts`, `src/components/lists/hooks/useListDetail.test.tsx` - a test inside `src/`.
 - ✅ `tests/lib/shared/http.test.ts`.
 
-- **Jest + React Testing Library** (or the tool recorded in `## Testing` of `.context/architecture.md`). Tests live in a separate top-level `tests/` folder that mirrors `src/` (see "Test file placement"), never next to the code. Playwright for end-to-end user journeys, in `tests/e2e/`.
+- **Jest + React Testing Library** (or the tool recorded in `## Testing` of `.context/architecture.md`), and Playwright for end-to-end user journeys; where each lives: "Test file placement".
 - Unit tests for **hooks**, schemas, and state logic that carry business rules, and for components with behavior (conditions, interaction), through their public interface.
 - ✅ Test (TDD for business-logic hooks/schemas/state; component tests after the logic they use): everything above. ❌ Skip: trivial utilities and glue code, simple CRUD, pure markup/styling components, config files.
-- **The TDD loop is MANDATORY** for business logic and bug fixes (`.context/coding-conventions/tdd.md`): the tests of one acceptance criterion, minimum code, refactor, next criterion. E2E tests cover only the journeys the spec marks as critical.
+- **The TDD loop is MANDATORY** for business logic and bug fixes (`.context/coding-conventions/tdd.md`): the tests of one acceptance criterion, minimum code, refactor, next criterion. Which journeys get E2E tests: `tdd.md`.
 
 ### Third-party libraries
 
@@ -483,13 +341,14 @@ src/lib/<domain>/
 | **BProgress** | Progress bar on route transitions; wrap in a client component, mount in root layout. |
 | **next-intl** | i18n - all user-facing strings must go through it, never hardcode. |
 | **react-cookie-consent** | Cookie consent - `CookieConsentBanner` in `src/components/layout/`; mount once in root layout. |
-| **Moment.js** | Date/time formatting - never use raw `Date` methods for display or arithmetic. Date helpers live in `src/lib/shared/dates.ts`, never in `src/lib/utils.ts`. |
+| **Moment.js** | Date/time display and arithmetic - see "Pure helper functions" (helpers in `src/lib/shared/dates.ts`). |
 
 ### Theme flash prevention (dark/light mode)
 
-Inject a **blocking inline** `<script>` in `src/app/layout.tsx` inside `<head>`, **before any stylesheet**:
+Inject a **blocking inline** `<script>` in `src/app/layout.tsx` inside `<head>`, **before any stylesheet**, never `next/script`:
 
 ```tsx
+<html lang="en" suppressHydrationWarning>
 <head>
 	<script
 		dangerouslySetInnerHTML={{
@@ -508,6 +367,8 @@ Inject a **blocking inline** `<script>` in `src/app/layout.tsx` inside `<head>`,
 </head>
 ```
 
+- `suppressHydrationWarning` on `<html>`: the script changes its `class` before React hydrates, which would otherwise log a hydration mismatch.
+
 - Script must be **inline and blocking** - never `async` or `defer`.
 - First child of `<head>`, before any `<link>` or `<style>`.
 - Wrap in `try/catch` - `localStorage` can throw in private browsing.
@@ -524,7 +385,7 @@ Inject a **blocking inline** `<script>` in `src/app/layout.tsx` inside `<head>`,
 | Add a date helper (Moment.js) to `src/lib/utils.ts` | Put it in `src/lib/shared/dates.ts`: `utils.ts` is in every bundle |
 | TanStack Query in a Server Component | Native `fetch` |
 | Hardcode a user-facing string | Route through `next-intl` |
-| Config values (locales…) in `lib/` | `src/i18n/routing.ts` |
+| Config values (locales…) in `lib/` | `src/lib/i18n.ts` |
 | Put `const`/handler in component body | Move to `use[ComponentName]` |
 | Create `use[ComponentName].ts` beside the component | Put it in a `hooks/` folder next to the component: `hooks/use[ComponentName].ts` |
 | Create `*.test.ts(x)` inside `src/` | Put it in `tests/`, mirroring the source path: `tests/<path>/<Name>.test.ts(x)` |

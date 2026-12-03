@@ -310,12 +310,12 @@ It only runs when the server is rebuilt from scratch, and never rolls: nothing i
 
 Rolling deploy needs `GET /api/health` on both services. On **Enable**, add whichever is missing. On **Revert**, the endpoints stay as a general liveness check unless the user asks to delete them. **Add** and **Remove** change nothing.
 
-**Backend with API Platform** (no classic controllers) - skip the controller version below. `GET /api/health` is a non-entity resource, public (`PUBLIC_ACCESS` in `access_control`, no `security:` attribute):
+**Backend with API Platform** (no classic controllers) - skip the controller version below. `GET /api/health` is a non-entity resource, public (`PUBLIC_ACCESS` in `access_control`, no `security:` attribute, which would require `symfony/expression-language`):
 
 - `src/ApiResource/Health.php`: `#[ApiResource(uriTemplate: '/health', operations: [new Get(formats: ['json'], provider: HealthProvider::class)])]`, with an identifier property `id = 'health'` and `status = 'ok'`; add `json: ['application/json']` to `formats` in `config/packages/api_platform.yaml`.
 - `src/State/HealthProvider.php`: implements `ProviderInterface`, calls the repository below and throws `ServiceUnavailableHttpException` (503) when the ping fails.
 - `src/Repository/HealthRepository.php`: as below.
-- The backend image's compose healthcheck calls `http://localhost/api/health`.
+- The backend image's compose healthcheck calls `http://localhost/api/health`: FrankenPHP's default healthcheck targets the Caddy admin API, not the app.
 
 **Backend without API Platform** - `GET /api/health`, no auth, `200 {"status":"ok"}` after a DB ping, `503 {"status":"error","message":...}` otherwise. Follow the project's "raw SQL never in services" convention (`.context/coding-conventions/symfony.md`): the DB ping lives in a repository, not the service.
 
@@ -452,10 +452,10 @@ ssh contabo "cat /home/www/app.ports.txt"
 
 ## Step 12 - Update `.context/infra.md` and the other mentions
 
-Update every mention of the instance count, names or ports found in Step 1 that the steps above did not touch, following the wording rule at the top: comments and echo messages in the compose files and `deploy.sh`, `infra/nginx/setup.sh`, `.context/architecture.md`, and every command in `.context/infra.md` that names an instance (`exec backend_a ...` becomes `exec backend ...` on **Revert**, and back on **Enable**). Then make `.context/infra.md` describe the topology the files now implement, in the project's own words and values:
+Update every mention of the instance count, names or ports found in Step 1 that the steps above did not touch, following the wording rule at the top: comments and echo messages in the compose files and `deploy.sh`, `infra/nginx/setup.sh`, `.context/architecture.md`, and every command in `.context/infra.md` that names an instance (`exec backend_a ...` becomes `exec backend ...` on **Revert**, and back on **Enable**). Remove a pending `Rolling deploy:` line from `.context/progress-tracker.md` once it is done. Then make `.context/infra.md` describe the topology the files now implement, in the project's own words and values:
 
 - **One instance**: one `backend` and one `frontend` with their ports, nginx proxying directly to them, and the build-before-swap deploy (build while the old containers serve, recreate the changed services, migrate, then update the worker).
-- **Two or more instances**: the gotchas first - never add `build:` to an instance other than `_a` (two services building the same tag race), and the second instance of a domain is suffixed `(2nd)` in the server port registry; then the instance letters and ports per service, the `upstream` blocks with passive health checks (`max_fails=1 fail_timeout=5s`, `proxy_next_upstream error timeout`), and the rolling deploy (one instance at a time behind `/api/health`, migrations right after `backend_a` is healthy unless the entrypoint runs them, the workers recreated once after the backends). Note that local development runs only `_a`.
+- **Two or more instances**: the gotchas first - never add `build:` to an instance other than `_a` (two services building the same tag race), and the second instance of a domain is suffixed `(2nd)` in the server port registry; then the instance letters and ports per service, the `upstream` blocks with passive health checks (`max_fails=1 fail_timeout=5s`, `proxy_next_upstream error timeout`), and the rolling deploy (one instance at a time behind `/api/health`, migrations right after `backend_a` is healthy unless the entrypoint runs them, the workers recreated once after the backends). Note that local development runs only `_a`: `docker compose up postgres redis backend_a worker frontend_a`.
 
 ---
 

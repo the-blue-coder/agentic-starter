@@ -28,7 +28,7 @@ Workers and reviewers report each non-trivial decision to the orchestrator as: s
 
 ## Failed specs are set aside
 
-A spec whose worker fails, or that still has findings after five review rounds, is marked `excluded` in the manifest and set aside; the run continues with the remaining specs. An excluded spec keeps its worktree, its `feature/<spec-id>` branch, and `status: in-progress`, so a later `/dev <spec-id>` can resume it. Only passed specs are integrated and transferred. If no spec passes, nothing is transferred and the report says so.
+A spec whose worker fails twice (a failed worker is retried once), or that still has findings after five review rounds, is marked `excluded` in the manifest and set aside; the run continues with the remaining specs. An excluded spec keeps its worktree, its `feature/<spec-id>` branch, and `status: in-progress`, so a later `/dev <spec-id>` can resume it. Only passed specs are integrated and transferred. If no spec passes, nothing is transferred and the report says so.
 
 ## Final report
 

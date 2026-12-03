@@ -5,15 +5,15 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 
 > Assumes the `symfony-nextjs-contabo` stack (Symfony + Next.js + Docker + Contabo + nginx - see `.context/architecture.md` / `.context/infra.md`) - adapt or skip on a different stack, or when the project has no database.
 
-Set up the complete backup feature on a project that does not have it yet. The feature adds a webhook-triggered database dump → S3 upload pipeline with email alert on failure. It is database-agnostic: only the dump command and its client tool depend on the engine (Step 1 detects it; Steps 3 and 8 use it).
+Set up the complete backup feature on a project that does not have it yet. The feature adds a webhook-triggered database dump → S3 upload pipeline with email alert on failure. It is database-agnostic: only the dump command and its client tool depend on the engine (Step 1 detects it; Steps 3 and 8 use it). Run it after `/setup-stack` and the first deploy.
 
 **The PHP/Symfony code in this command is an example, not the contract.** It is the reference implementation for the default stack's backend. On another backend (language, framework), reproduce the same contract with that stack's idioms, conventions and test tools, and treat Steps 2 to 8 as a checklist of what to cover (dependencies, files, config, env vars, test, image):
 - A `POST /api/webhook/backup` endpoint, authenticated only by an `X-Backup-Secret` header compared in constant time, fail-closed on an empty secret, and never returning internal error details.
 - A service that dumps the database with the engine's native tool (credentials from `DATABASE_URL`, never on the command line), uploads the file to S3 under the configured bucket and prefix, deletes the temporary file, and prunes to `AWS_S3_BACKUP_KEEP_LAST` files named `backup_<UTC date>_<time>.sql`.
 - An email alert on dump or upload failure that can never mask the original error.
-- A functional test: 401 without or with a wrong secret, 200 with the right one and the service replaced by a test double. It is a step of the setup sequence, run after `/setup-stack` and the first deploy: `/init-project` → `/prd` → `/architecture` → `/setup-stack` → `/setup-backup` → `/design-system`. It does not gate `/spec`, but it is strongly recommended for any project with a database: `/spec` and `/status` remind you until the Stack table in `.context/architecture.md` has a `Backup` row (written by Step 9).
+- A functional test of `POST /api/webhook/backup`, following `.context/coding-conventions/tdd.md`: 401 without the header and with a wrong secret, 200 with the right secret when the service is replaced by a test double so no dump or S3 call happens.
 
-Follow `.context/coding-conventions/tdd.md` for the test in Step 7, and never commit or push: only a direct `/commit-and-push` does that. Ask the user before any outward-facing action (server writes, secrets in dashboards).
+Never commit or push: only a direct `/commit-and-push` does that. Ask the user before any outward-facing action (server writes, secrets in dashboards).
 
 ---
 
@@ -45,35 +45,21 @@ Look for the webhook: `backend/src/ApiResource/BackupRun.php` (Mode A) or `backe
 
 Check each item below and build a list of what needs to be added (the items are the Symfony example; on another backend, list the equivalent dependencies, files and config):
 
-**Composer packages** - read `backend/composer.json`:
+**Composer packages** - read `backend/composer.json` (this list is the reference for Steps 5 and 7):
 - `aws/aws-sdk-php`
 - `symfony/amazon-mailer`
 - `symfony/process`
 - Mode A only: `symfony/security-bundle` (the webhook is authenticated by a Symfony security authenticator)
 
-**PHP files** - check if each exists (or its equivalent grouped by domain, such as `Service/Mail/` or `Service/Backup/`, following `symfony.md`):
-- `backend/src/Service/EmailService.php`
-- `backend/src/Service/BackupService.php`
-- Mode A: `backend/src/ApiResource/BackupRun.php`, `backend/src/State/BackupRunProcessor.php`, `backend/src/Security/BackupSecretAuthenticator.php`
-- Mode B: `backend/src/Controller/Webhook/BackupController.php`
+**PHP files** - check whether each PHP file of Step 3 for the detected mode exists (or its equivalent grouped by domain, such as `Service/Mail/` or `Service/Backup/`, following `symfony.md`).
 
 **Symfony config** - check if exists:
 - `backend/config/packages/mailer.yaml`
 - `backend/config/packages/security.yaml` (Mode A: needs the `webhook` firewall, see Step 4)
 
-**Env vars** - check `backend/.env` for each key:
-- `AWS_SES_ACCESS_KEY_ID`
-- `AWS_SES_SECRET_ACCESS_KEY`
-- `MAILER_DSN`
-- `MAILER_FROM`
-- `AWS_DEFAULT_REGION`
-- `AWS_S3_BACKUP_ACCESS_KEY_ID`
-- `AWS_S3_BACKUP_SECRET_ACCESS_KEY`
-- `AWS_S3_BACKUP_BUCKET`
-- `AWS_S3_BACKUP_KEEP_LAST`
-- `AWS_S3_BACKUP_WEBHOOK_SECRET`
+**Env vars** - check `backend/.env` and `backend/.env.example` for each key of the Step 6 block.
 
-Also check `backend/.env.example` for the same keys, and confirm the engine's dump tool is available in the backend image (Step 8).
+Also confirm the engine's dump tool is available in the backend image (Step 8).
 
 ---
 
@@ -511,7 +497,7 @@ framework:
 
 ## Step 4 - Update security.yaml
 
-**Mode A**: the `webhook` firewall authenticates the scheduler with the secret header. Create or extend `backend/config/packages/security.yaml`, placing the `webhook` firewall before any other `^/api` firewall and its access rule before `^/api`. Keep every existing firewall and rule. A minimal file when the project has none yet:
+**Mode A**: the `webhook` firewall authenticates the scheduler with the secret header. Create or extend `backend/config/packages/security.yaml`. A minimal file when the project has none yet:
 
 ```yaml
 security:
@@ -532,7 +518,7 @@ security:
         - { path: ^/api/webhook, roles: ROLE_BACKUP }
 ```
 
-When the project has other firewalls (for example one that verifies the user's JWT), the `webhook` firewall goes first. Routes outside the firewalls (such as `/api/health`) must stay public: keep their existing `PUBLIC_ACCESS` rule.
+Routes outside the firewalls (such as `/api/health`) must stay public: keep their existing `PUBLIC_ACCESS` rule.
 
 **Mode B**: the `^/api/webhook` pattern must be public (the controller checks the secret itself). If it is not already, add:
 
@@ -546,7 +532,7 @@ access_control:
     - { path: ^/api/webhook, roles: PUBLIC_ACCESS }
 ```
 
-Place the `webhook` firewall before the `api` firewall, and the `^/api/webhook` access rule before `^/api`.
+**Both modes**: place the `webhook` firewall before any other `^/api` firewall (for example one that verifies the user's JWT), and the `^/api/webhook` access rule before `^/api`. Keep every existing firewall and rule.
 
 **Both modes**: the scheduler sends no `Origin`. If the project has a CSRF listener checking it (`security.md`, *Authentication*), add the exact path `/api/webhook/backup` to its exemptions, and cover in the test of Step 7 that a call without `Origin` succeeds.
 
@@ -556,15 +542,7 @@ Place the `webhook` firewall before the `api` firewall, and the `^/api/webhook` 
 
 ## Step 5 - Update composer.json
 
-For each of these packages, check if it is already in `backend/composer.json`. Add any that are missing to the `require` section, using the Symfony version the project already runs (`8.1.*` below is an example, never downgrade):
-
-```json
-"aws/aws-sdk-php": "^3.0",
-"symfony/amazon-mailer": "8.1.*",
-"symfony/process": "8.1.*"
-```
-
-Mode A also needs `"symfony/security-bundle": "8.1.*"`. Keep `sort-packages: true` order.
+Add each Step 2 package missing from `backend/composer.json` to its `require` section: `aws/aws-sdk-php` as `^3.0`, and each Symfony package at the Symfony version the project already runs (for example `8.1.*`, never downgrade). Keep `sort-packages: true` order.
 
 ---
 
@@ -599,12 +577,12 @@ In the committed `backend/.env`, `MAILER_DSN` may be `null://null` (mails are di
 Install the missing packages. Run from `backend/` against the running stack, or with a one-off container if it is not running:
 
 ```bash
-docker compose run --no-deps --rm <backend-service> composer require aws/aws-sdk-php "symfony/amazon-mailer:8.1.*" "symfony/process:8.1.*" --no-interaction
+docker compose run --no-deps --rm <backend-service> composer require <each missing package with its Step 5 constraint> --no-interaction
 ```
 
-(add `"symfony/security-bundle:8.1.*"` in Mode A). This updates `composer.lock` via the volume mount. If Docker is not running, tell the user to run this command manually before pushing.
+This updates `composer.lock` via the volume mount. If Docker is not running, tell the user to run this command manually before pushing.
 
-Add a functional test of the webhook following `.context/coding-conventions/tdd.md` (location and command from the Testing table in `.context/architecture.md`): `POST /api/webhook/backup` returns 401 without the header and with a wrong secret, and 200 with the right secret when `BackupService` is replaced by a test double so no dump or S3 call happens. Pitfalls proven on a real project:
+Add the functional test of the contract above, with `BackupService` as the test double (location and command from the Testing table in `.context/architecture.md`). Pitfalls proven on a real project:
 - `BackupRun` must have **no** `#[ApiProperty(identifier: true)]`: the S3 key contains `/`, so the real 200 response would fail to build an IRI and return 400. The operation has `input: false` and no item operation, so no identifier is needed.
 - Force the test secret in `phpunit.dist.xml` (`<server name="AWS_S3_BACKUP_WEBHOOK_SECRET" value="..." force="true"/>`): the `.env` injected by Docker Compose (empty value) overrides `.env.test`, and the authenticator is fail-closed on an empty secret.
 - Cover the 200 case in the test, since only a real response exposes the identifier defect.

@@ -9,7 +9,7 @@ You are a strict performance reviewer. Your job is to collect every locally modi
 
 If you were spawned by another command to execute only a subset of these steps, skip this delegation and go straight to Step 2.
 
-Otherwise, launch a subagent specialized for performance review (agent type: `performance-reviewer`, if your tool supports named subagent types - otherwise a general coding subagent) to resolve the correct worktree and execute Steps 2 through 6 below. Wait for its summary table, then continue to Step 7.
+Otherwise, launch a subagent specialized for performance review (agent type: `performance-reviewer`) to resolve the correct worktree and execute Steps 2 through 6 below. Wait for its summary table, then continue to Step 7.
 
 ---
 

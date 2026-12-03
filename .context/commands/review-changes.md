@@ -21,7 +21,7 @@ Check `.context/architecture.md` for this project's actual layer folders (fronte
 
 If you were spawned by another command to execute only a subset of these steps, skip this delegation and go straight to Step 2.
 
-Otherwise, launch a subagent specialized for convention review (agent type: `convention-reviewer`, if your tool supports named subagent types - otherwise a general coding subagent) to resolve the correct worktree and execute Steps 2 through 7 below with the declared scope. Wait for its summary table, then continue to Step 8.
+Otherwise, launch a subagent specialized for convention review (agent type: `convention-reviewer`) to resolve the correct worktree and execute Steps 2 through 7 below with the declared scope. Wait for its summary table, then continue to Step 8.
 
 ---
 
@@ -60,7 +60,7 @@ Run the static analysis / lint command for each in-scope layer that has changed 
 
 For each changed file in scope, read the full file and check it against every rule in the convention files you loaded in Step 2 - read them in full, don't rely solely on their "Quick Reference" tables, which are abbreviated indexes, not complete rule sets. Do not maintain a separate checklist here that duplicates their content - if you need a reminder of what to check, re-open the relevant convention file rather than trusting a paraphrase that can silently drift out of sync with it.
 
-Placement rules (e.g. `nextjs.md`'s "pure helper functions belong in `src/lib/utils.ts`, even if only one file uses it today") need an active check, not a passive one: reading a file top to bottom for style issues will not surface "this function is in the wrong file" unless you specifically ask that question of every function definition you pass. Ask it.
+Placement rules (e.g. `react.md`'s "pure helper functions belong in `lib/utils.ts`, even if only one feature folder uses them", which is `src/lib/utils.ts` under Next.js) need an active check, not a passive one: reading a file top to bottom for style issues will not surface "this function is in the wrong file" unless you specifically ask that question of every function definition you pass. Ask it.
 
 Also check tests against `.context/coding-conventions/tdd.md`: every changed unit in the strict TDD scope (business logic) has a test, while simple CRUD, serialization groups, trivial utilities, and config need none; tests assert observable behavior rather than mirror the implementation or mock the code under test; no test was weakened to pass; no production code exists that no test or spec requirement justifies. Missing or behavior-less tests are violations to fix by adding or correcting the tests (one criterion at a time), not by skipping.
 

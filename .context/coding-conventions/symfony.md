@@ -5,7 +5,7 @@
 Keep each responsibility with the object that owns it:
 
 - **Repositories** own Doctrine reads and queries. They return entities or projections; they do not decide domain state transitions.
-- **Entities and value objects** enforce invariants over their own state. Give them intention-revealing methods such as `withdraw()` or `publish()` rather than making callers inspect values, branch on them, and update them through setters.
+- **Entities and value objects** enforce invariants over their own state. Give them intention-revealing methods such as `withdraw()` or `publish()` rather than making callers inspect values, branch on them, and update them through setters. Getters remain appropriate for reading; avoid caller-side getter/check/setter sequences that duplicate a rule outside its owner.
 - **Application services** coordinate a use case: load objects through repositories, invoke their domain methods, coordinate multiple objects or external systems, and manage transaction/persistence boundaries such as `persist()` and `flush()`. They are not a catch-all for rules an entity can enforce itself.
 - A **domain service** is appropriate for a domain rule that genuinely spans multiple objects and has no natural owner. Keep it focused; do not create one just to move a conditional out of a controller.
 - Never put `createQueryBuilder`, `findBy`, raw SQL, or `getRepository` inside a service. **Always inject repositories via the constructor** - never `$this->em->getRepository(Foo::class)`.
@@ -83,13 +83,13 @@ class OrderRepository extends ServiceEntityRepository
 
 ### `src/` layout - where each class lives
 
-One folder per kind of class, never a catch-all. Tests mirror `src/` under `tests/` (`tests/Service/FooServiceTest.php` for `src/Service/FooService.php`). Modeled on the reference Symfony projects: an API Platform JSON API and a server-rendered Twig app.
+One folder per kind of class, never a catch-all. Unit tests mirror `src/` under `tests/Unit/` (`tests/Unit/Service/FooServiceTest.php` for `src/Service/FooService.php`); functional and API tests go in `tests/Functional/`. Modeled on the reference Symfony projects: an API Platform JSON API and a server-rendered Twig app.
 
 | Folder | Holds | API (JSON) | Twig fullstack |
 | --- | --- | :-: | :-: |
 | `Entity/` (+ `Entity/Trait/`) | Doctrine entities; shared behavior in traits. In an API project they also carry `#[ApiResource]` | yes | yes |
 | `Repository/` (+ `Repository/Trait/`) | Every Doctrine query | yes | yes |
-| `Service/` | Use-case orchestration and cross-object domain services, every class named `*Service`, grouped in `Service/<Domain>/` subfolders by business domain once there is volume (see "Services - group them by domain"); an external system is a domain too (`Service/Algolia/`) | yes | yes |
+| `Service/` | Use-case orchestration and cross-object domain services, `*Service` classes only (see "Service naming" and "Services - group them by domain") | yes | yes |
 | `Controller/` | Thin controllers; `Controller/Admin/` for back-office CRUD, `Controller/Api/` for JSON endpoints | yes | yes |
 | `Dto/` | Shared input/output value types used by several unrelated classes | yes | yes |
 | `Enum/` | PHP backed enums | yes | yes |
@@ -113,7 +113,6 @@ Rules:
 
 - A class goes in the folder of what it **is**, not what it is used by. A processor is `State/`, a query extension is `Doctrine/`, a helper that only talks to the terminal stays in its `Command/`.
 - Create a folder only when its first class exists; never an empty folder or placeholder file to "complete the set".
-- `src/Service/` contains only `*Service` classes, grouped in domain subfolders once there is volume (see "Services - group them by domain"). Anything else belongs in its own kind-of-class folder above.
 - In an API project there is no Twig, no form layer, and no admin UI; if one is added later, extend the architecture document and add the matching convention files.
 
 ### Controllers - thin, no business logic
@@ -232,7 +231,7 @@ class ImportProductsCommand extends Command
 
 ### Service naming
 
-Use `src/Service/` for focused application services, domain services, and established integration services such as `EmailService`; name those classes and files `*Service`. Do not put an entity rule, query, parser, or external client there just to satisfy the suffix convention. Place other responsibilities in the appropriate location defined by `.context/architecture.md`. A family of business rules or strategies (an interface with its implementations, pure calculation rules) belongs in its own domain folder of `src/` (for example `src/Access/`), declared in `.context/architecture.md`, not in `Service/` with a forced suffix and not in a catch-all folder.
+Use `src/Service/` for focused application services, domain services, and established integration services such as `EmailService`; name those classes and files `*Service`. Do not put an entity rule, query, parser, or external client there just to satisfy the suffix convention. Place other responsibilities in their own kind-of-class folder of the `src/` layout table, or the location defined by `.context/architecture.md`. A family of business rules or strategies (an interface with its implementations, pure calculation rules) belongs in its own domain folder of `src/` (for example `src/Access/`), declared in `.context/architecture.md`, not in `Service/` with a forced suffix and not in a catch-all folder.
 
 ### Services - group them by domain once there is volume
 
@@ -242,7 +241,7 @@ A flat `src/Service/` stops being navigable fast: past about 15 services, or as 
 - **One level only**: `Service/<Domain>/FooService.php`, namespace `App\Service\<Domain>`. No `Service/Campaign/Delivery/`; if a domain is too big for one folder, split it into two domains.
 - **A service lives in the domain of the use case it serves**, not where its first caller happens to be. Services that serve no single domain (secret encryption, entity validation, the current user) go in `Service/Shared/`, never in a domain by default.
 - **Keep the class names and the `*Service` suffix** (`CampaignService` stays `CampaignService` in `Service/Campaign/`): grouping moves classes, it never renames them.
-- **Tests mirror**: `tests/Service/Campaign/CampaignServiceTest.php` for `src/Service/Campaign/CampaignService.php`.
+- **Tests mirror**: `tests/Unit/Service/Campaign/CampaignServiceTest.php` for `src/Service/Campaign/CampaignService.php`.
 - **Regrouping existing services is a pure refactor, in its own change** (never mixed with a feature): `git mv`, update the namespaces, the `use` statements and any explicit service id in `config/services.yaml`, change no behavior, and prove it with `lint:container`, the static analysis and the whole test suite.
 
 ### Email sending - always via EmailService
@@ -274,9 +273,10 @@ private function sender(string $address): Address
 
 ### Entity conventions
 
-- **Money**: all money values stored as **integers (cents)**.
+- **Money**: all money values stored as **integers (cents)** - never floats.
 - **Timestamps**: `createdAt` / `updatedAt` on all entities - set via `#[ORM\PrePersist]` and `#[ORM\PreUpdate]`; the entity class **must** carry `#[ORM\HasLifecycleCallbacks]`.
-- Entities expose intention-revealing methods for state transitions and enforce invariants over their own state. Getters remain appropriate for reading; avoid caller-side getter/check/setter sequences that duplicate a rule outside its owner.
+- **Property names**: camelCase, as Symfony's own conventions require, entity properties included; Doctrine's naming strategy maps them to snake_case columns in the database. An existing project that already uses snake_case properties keeps them, consistently.
+- Invariants and state transitions: see "Repositories, domain objects, and services".
 
 ### Migrations
 
@@ -291,25 +291,7 @@ After generating a migration with `doctrine:migrations:diff`, always remove the 
 - ✅ `/order-items`, `/payment-methods`, `/api/webhook-backup`
 - ❌ `/order_items`, `/payment_methods`, `/api/webhook_backup`
 
-This is independent from PHP/property naming (`snake_case` properties are fine per the Entity conventions above) - only the **URI itself** is affected. Property/field names in the request or response body follow the project's serialization convention, not this rule.
-
-```php
-// ❌ wrong - underscore in the URI
-#[ApiResource(
-    operations: [
-        new GetCollection(uriTemplate: '/order_items'),
-    ],
-)]
-class OrderItem {}
-
-// ✅ correct - kebab-case URI
-#[ApiResource(
-    operations: [
-        new GetCollection(uriTemplate: '/order-items'),
-    ],
-)]
-class OrderItem {}
-```
+This is independent from PHP property naming (see the Entity conventions above) - only the **URI itself** is affected. Property/field names in the request or response body follow the project's serialization convention, not this rule.
 
 **Before adding or editing any `#[ApiResource]` operation or `#[Route]` on an API controller, check the URI for underscores.** A reviewer must reject the route on sight if one is found - this is not a style nitpick, it's a project-wide contract with the frontend and any external consumer of the API.
 
@@ -344,10 +326,6 @@ public function pay(Request $request, PaymentService $paymentService): Response
     return $this->json($result);
 }
 ```
-
-### Twig Templates
-
-- **Indentation**: use tabs, not spaces.
 
 ---
 
