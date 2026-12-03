@@ -30,7 +30,7 @@ A dirty tree, another checked-out branch, an incomplete batch or a missing `orig
 
 ## Step 3 - Plan every project
 
-Plans change nothing, so run them in parallel: one subagent per remaining project (agent type: `general-purpose`), each told to read `.context/commands/update-project-workflow.md` from this starter checkout and run it in **plan mode** on its project path, with this starter checkout as the source, and to return the plan and its questions verbatim.
+Plans change nothing, so run them in parallel: one subagent per remaining project (agent type: `general-purpose`), each with its own clone directory named after the project (for example `<scratchpad>/starter-<project>`), kept for apply mode, each told to read `.context/commands/update-project-workflow.md` from this starter checkout and run it in **plan mode** on its project path, with this starter checkout as the source, and to return the plan and its questions verbatim.
 
 ## Step 4 - Confirm, case by case
 
@@ -50,8 +50,8 @@ For each project in **Clean update** and **Needs review**, show its plan summary
 Contabo cannot take two deploys at once, so the projects run strictly in sequence, in the order of the plan. Before each one, check again that its tree is clean and that the starter's `HEAD` is still the planned commit; otherwise skip it and say why.
 
 1. **Apply.** A subagent (agent type: `general-purpose`) reads `.context/commands/update-project-workflow.md` from this starter checkout and runs it in **apply mode** on the project path, with the confirmed plan and the user's answers. If its verification (Step 7 of the procedure) leaves anything failing, treat the project as **Needs review**: leave its changes uncommitted and go on.
-2. **Needs review:** stop here for this project; its changes stay uncommitted on its target branch.
-3. **Clean update:** commit every change with `git -C <project> add -A` (the tree was clean before the update) and `git -C <project> commit -m "update workflow to starter <short sha>"`, with no trailer or AI attribution. The project's own `pre-commit` hook runs; if it refuses, leave the changes uncommitted, report the hook's message, and go on.
+2. **Needs review:** stop here for this project; its changes stay uncommitted on its target branch, and the report tells the user to run `git update-index --chmod=+x .githooks/pre-commit` after staging them.
+3. **Clean update:** stage every change with `git -C <project> add -A` (the tree was clean before the update), restore the hook's executable bit that Windows checkouts (`core.filemode=false`) drop with `git -C <project> update-index --chmod=+x .githooks/pre-commit`, then commit with `git -C <project> commit -m "update workflow to starter <short sha>"`, with no trailer or AI attribution. The project's own `pre-commit` hook runs; if it refuses, leave the changes uncommitted, report the hook's message, and go on.
 4. **Push and wait for the deploy**, never `--force`:
 	- **main**: `git -C <project> push origin HEAD`, then wait for its deploy.
 	- **preprod**: push `preprod` and wait for its deploy; then run the project's `promote-preprod-to-main` sequence (check out `main`, merge `preprod`, push `main`, check `preprod` back out), and wait for the `main` deploy.

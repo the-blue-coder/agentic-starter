@@ -187,7 +187,7 @@ Use the frontend test tools recorded in `## Testing` of `.context/architecture.m
 
 #### Test file placement - a separate `tests/` folder that mirrors `src/`
 
-**Tests never live inside `src/`.** They sit in a top-level `tests/` folder next to `src/`, and its tree mirrors `src/` exactly: the test of `src/<path>/<Name>.ts(x)` is `tests/<path>/<Name>.test.ts(x)`. Hook tests mirror the `hooks/` folder too. The only exception is `tests/e2e/` (Playwright journeys, see below). When the React code lives under `assets/` (islands in a server-rendered app, whose `tests/` belongs to the backend), its tests mirror `assets/` under `tests/assets/` instead.
+**Tests never live inside `src/`.** They sit in a top-level `tests/` folder next to `src/`, and its tree mirrors `src/` exactly: the test of `src/<path>/<Name>.ts(x)` is `tests/<path>/<Name>.test.ts(x)`. Hook tests mirror the `hooks/` folder too. The only exception is `tests/e2e/` (Playwright journeys, see below). When the React code lives under `assets/` (islands in a server-rendered app, whose `tests/` belongs to the backend), its tests mirror `assets/` under `tests/assets/` instead. An existing project with another layout (for example tests next to their file) keeps it and records it in the `## Testing` section of `.context/architecture.md`, until a refactor of its own moves them.
 
 | File under test | Its test |
 | --- | --- |

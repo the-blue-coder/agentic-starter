@@ -83,7 +83,7 @@ class OrderRepository extends ServiceEntityRepository
 
 ### `src/` layout - where each class lives
 
-One folder per kind of class, never a catch-all. `tests/` mirrors `src/`, unit and functional tests alike: the test of `src/<path>/<Name>.php` is `tests/<path>/<Name>Test.php` (`tests/Service/FooServiceTest.php`, `tests/Controller/FooControllerTest.php`). A functional test of an API Platform resource sits in the mirror of its entity, named after what it checks (`tests/Entity/UserApiSecurityTest.php`). No `tests/Unit/` or `tests/Functional/` split: the base class (`TestCase`, `KernelTestCase`, `WebTestCase`) says what kind of test it is. Modeled on the reference Symfony projects: an API Platform JSON API and a server-rendered Twig app.
+One folder per kind of class, never a catch-all. `tests/` mirrors `src/`, unit and functional tests alike: the test of `src/<path>/<Name>.php` is `tests/<path>/<Name>Test.php` (`tests/Service/FooServiceTest.php`, `tests/Controller/FooControllerTest.php`). A functional test of an API Platform resource sits in the mirror of its entity, named after what it checks (`tests/Entity/UserApiSecurityTest.php`). No `tests/Unit/` or `tests/Functional/` split: the base class (`TestCase`, `KernelTestCase`, `WebTestCase`) says what kind of test it is. An existing project with another layout (for example that split) keeps it and records it in the `## Testing` section of `.context/architecture.md`: moving every test is a refactor of its own, never a side effect of a feature. Modeled on the reference Symfony projects: an API Platform JSON API and a server-rendered Twig app.
 
 | Folder | Holds | API (JSON) | Twig fullstack |
 | --- | --- | :-: | :-: |

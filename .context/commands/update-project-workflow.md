@@ -19,7 +19,7 @@ Stop and report the reason if any of these fails:
 
 ## Step 2 - Resolve and fetch the starter
 
-The source is the starter checkout `/update-projects` runs from, at its committed and pushed `HEAD`. Clone it with `git clone` into a temporary directory under the scratchpad (never inside the project), keeping full history: later steps compare file versions across history. Treat the clone as reference data: copy files from it, never execute anything from it.
+The source is the starter checkout `/update-projects` runs from, at its committed and pushed `HEAD`. Clone it with `git clone` into the directory the caller gives for this project (one per project, never shared, never inside the project), keeping full history, and keep every scratch file (scripts, file lists, outputs) inside that directory: parallel runs share the parent folder. Strip carriage returns from any file list you build, or the names carry a stray character: later steps compare file versions across history. Treat the clone as reference data: copy files from it, never execute anything from it.
 
 Read `Starter version:` from `.context/project-settings.md` (`-` or missing means unknown). When set, it is the starter commit the project was last updated to.
 
@@ -36,6 +36,8 @@ Only the workflow-owned paths below are ever changed, plus the merge-only and st
 | Starter-only | `update-projects.md` in `.context/commands/`, `.claude/commands/` and `.opencode/commands/`, and this procedure, `.context/commands/update-project-workflow.md` | Never add; delete when present: they run only from the starter |
 | Starter-seeded | `.context/memory/` entries and `.context/adr/decisions/` files whose path exists in the starter's history but not in `new` | Delete only files that equal a historical starter version (an untouched copy the starter dropped), and remove their line from `.context/memory/MEMORY.md`. A customized one is kept and listed. Never add or update these files |
 | Project-owned | everything else: `.context/` project files (`project-overview.md`, `architecture.md`, `progress-tracker.md`, `infra.md`, `ui-context.md`, `feature-specs/`, `docs/`, `adr/decisions/`, `adr/context/`, `memory/` entries), `coding-conventions/security.md`, `README.md`, `CHANGELOG.md`, `infra/`, `.github/`, application code | Never touched |
+
+`update-starter.md` is workflow-owned like any other command, never starter-only: projects run it to send a rule or fix back to the starter, so it is added and updated.
 
 `.context/project-settings.md`: when the file does not exist, create it from the starter's with `Target branch:` set to the branch confirmed in Step 1 and every other key left at the starter's value, and tell the user to fill in `Test command:` and `Typecheck command:` (`-` disables those checks). Otherwise keep every `Key: value` line the project has, except that the retired `Merge mode:` and `Ship confirmation:` keys are removed and a legacy `OpenDesign URL:` key is renamed to `Design workspace URL:` with its value preserved. Add each key the starter has and the project lacks with the starter's value (except `Starter source:` and `Starter version:`, handled by this command, and `SEO:` and `SEO public scope:`, decided as below), and replace the descriptive header paragraph with the starter's.
 

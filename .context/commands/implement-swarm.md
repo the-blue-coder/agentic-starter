@@ -31,29 +31,29 @@ For a new batch:
 
    ```json
    {
-   	"batch_id": "batch-yyyy_mm_dd_hh_ii_ss",
-   	"phase": "preparing",
-   	"target_branch": "main",
-   	"base_sha": "<full commit SHA>",
-   	"specs": [
-   		{
-   			"id": "<spec-id>",
-   			"worktree": ".worktrees/<spec-id>",
-   			"branch": "feature/<spec-id>",
-   			"worker": "pending",
-   			"worker_attempt": 0,
-   			"review": "pending",
-   			"review_round": 0,
-   			"worktree_cleanup": "pending",
-   			"branch_cleanup": "pending"
-   		}
-   	],
-   	"integration_worktree": ".worktrees/.parallel-batches/<batch-id>/integration",
-   	"integration_cleanup": "pending",
-   	"transfer_verified": false,
-   	"preflight_paths": [],
-   	"paths": [],
-   	"artifacts": []
+     "batch_id": "batch-yyyy_mm_dd_hh_ii_ss",
+     "phase": "preparing",
+     "target_branch": "main",
+     "base_sha": "<full commit SHA>",
+     "specs": [
+       {
+         "id": "<spec-id>",
+         "worktree": ".worktrees/<spec-id>",
+         "branch": "feature/<spec-id>",
+         "worker": "pending",
+         "worker_attempt": 0,
+         "review": "pending",
+         "review_round": 0,
+         "worktree_cleanup": "pending",
+         "branch_cleanup": "pending"
+       }
+     ],
+     "integration_worktree": ".worktrees/.parallel-batches/<batch-id>/integration",
+     "integration_cleanup": "pending",
+     "transfer_verified": false,
+     "preflight_paths": [],
+     "paths": [],
+     "artifacts": []
    }
    ```
 
