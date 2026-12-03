@@ -1,5 +1,5 @@
 ---
-description: "Apply a change to the agentic starter only (D:/Me/Projects/.agentic-starter), then commit and push the starter directly - never propagated to other projects"
+description: "Apply a change to the agentic starter only (D:/Me/Projects/.agentic-starter), then commit and push the starter directly; projects receive it through `/update-all-projects`"
 argument-hint: "<what to change in the starter, or empty to use the current request>"
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
@@ -26,7 +26,7 @@ Take the change from `$ARGUMENTS`. When it is empty or refers to the conversatio
 - **Write preferences, not versions.** A convention states what we prefer whatever the release; file names, APIs and snippets are examples (see "Preferences, not versions" in `global.md`). Never tie a rule or a command to one version: name a version only for a gotcha that exists in it alone. ❌ "Use the v4 shorthand" ✅ "Use the shortest syntax the installed version offers".
 - **Stack recipes** write no version number to install: they take the current stable (or LTS) release and say to check snippets against its documentation. The generated project still gets lockfiles and explicit image tags, never `latest` or `lts`.
 - **Leave no project behind in the text:** no class, route, spec number, brand or "currently not done in this project" from the project that taught the rule, and no reference to a file or command the starter does not ship. A rule tied to one tool says it applies when the project uses that tool.
-- **`security.md` reaches new projects only** (`/update-workflow` never changes a project's copy): a security rule existing projects need goes in a workflow-owned convention (the stack file or `global.md`), and the report says which projects get it.
+- **`security.md` reaches new projects only** (a workflow update never changes a project's copy): a security rule existing projects need goes in a workflow-owned convention (the stack file or `global.md`), and the report says which projects get it.
 - **Write it explicitly.** A rule says what to do, what never to do, and why in one line, with a ❌/✅ example when it is a code rule and a Quick Reference row when the file has one.
 - Follow the starter's own conventions for the files you touch (headings, tables, wording, line endings).
 - A **new command** gets its body and frontmatter in `.context/commands/<name>.md`, plus its row in `docs/commands.md`, the only page that describes commands. A new or changed subagent lives in `.context/agents/<name>.md`. After either, run `bash .context/scripts/sync-wrappers.sh` to regenerate the `.claude/` and `.opencode/` wrappers, and stage them with the change.
@@ -44,4 +44,4 @@ Invoking `/update-starter` authorizes this commit and push; do not ask again.
 
 ## Step 5 - Report
 
-One short summary: what changed, the files touched, and `pushed <hash> - <message>` (or the push error, or what blocked the commit). Say nothing was propagated to other projects.
+One short summary: what changed, the files touched, and `pushed <hash> - <message>` (or the push error, or what blocked the commit). Say nothing was propagated to other projects yet: `/update-all-projects`, run from the starter, does that.

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `/update-all-projects`, run from the starter only: finds the local projects, plans each one, asks once with the projects sorted by case (up to date, clean update, needs review, skipped), then updates them one at a time - clean updates are committed and pushed and the run waits for each deploy before the next project, since Contabo cannot take parallel deploys; projects with conflicts or questions stay uncommitted for review.
 - Behaviour checks for any stack that authentication, background jobs, migrations, email and ports really work (`/setup-stack`), with how to run them in the Symfony + Next.js + Contabo recipe.
 - `/setup-stack` records the corrections it made to the recipe or starter files and ends by recommending `/update-starter` to carry them back.
 - `/update-starter` checks the staged diff, the commit message and any unpushed commit for secrets and project or personal details before committing, and stops if they add any beyond placeholders and what the starter already ships.
@@ -30,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/update-workflow` deletes the memory entries and ADRs a project still has as untouched copies of files the starter no longer ships, and removes their lines from `MEMORY.md`. Customized copies are kept and listed.
 
 ### Removed
+- `/update-workflow`: a project no longer pulls starter updates, and refuses when asked to. `/update-all-projects` deletes it from each project along with any `/propagate-to-all-projects` copy, never ships itself to a project, and `/init-project` deletes it from a new project like the starter docs. Its logic is the internal procedure `.context/commands/update-project-workflow.md`, run by `/update-all-projects`. The user-level `/propagate-to-all-projects` is retired too: a change goes into the starter with `/update-starter`, then reaches the projects with `/update-all-projects`.
 - `/setup-rolling-deploy` and `/teardown-rolling-deploy`, merged into `/scale-deploy <count>`: one runbook that detects the current instance count and enables, adds, removes, or reverts rolling deploy. It closes two gaps of the old teardown: removed instances' containers are now deleted (the rolling sequence never removed them), and reverting to one instance frees the `_a` ports before the plain services reuse them. It also no longer points to a "Topology B" template that projects do not have once the recipe is deleted.
 - `/add-new-color` and `/rebuild-tailwind`: how to add a design token and how to rebuild the CSS are now two short sections of `tailwind.md`, so a plain request does the same without a command, and projects without Tailwind no longer receive them.
 - Fifteen memory entries: nine repeated a rule already written in the conventions, the entrypoint, or an ADR, and six became workflow rules in the entrypoint.

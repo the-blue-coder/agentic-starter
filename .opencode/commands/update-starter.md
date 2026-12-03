@@ -1,5 +1,5 @@
 ---
-description: "Apply a change to the agentic starter only (D:/Me/Projects/.agentic-starter), then commit and push the starter directly - never propagated to other projects"
+description: "Apply a change to the agentic starter only (D:/Me/Projects/.agentic-starter), then commit and push the starter directly; projects receive it through `/update-all-projects`"
 ---
 
 Argument: `$ARGUMENTS`

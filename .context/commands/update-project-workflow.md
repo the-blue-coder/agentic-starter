@@ -1,25 +1,25 @@
----
-description: "Update an existing project's workflow files (.context, .claude, .opencode, git hooks) to the latest starter version and migrate legacy numeric specs to UTC spec IDs"
-argument-hint: "<optional starter git URL or local path>"
-allowed-tools: Read, Write, Edit, Bash, Glob, Grep
----
+# Update one project's workflow (internal procedure)
 
-You update an existing project's agentic workflow to the latest version of the starter. The workflow is the tooling layer only; the project's own content is never overwritten. This command never commits or pushes: it leaves the update as uncommitted local changes for the user to review, and only the user's direct `/commit-and-push` invocation authorizes Git commits.
+**Run only by `/update-all-projects`, from the starter.** It is not a command: no wrapper exists for it. If a user working in a project asks to pull starter updates (any wording), stop and tell them to run `/update-all-projects` from the starter checkout instead; never apply this procedure from a project session.
+
+It updates one existing project's agentic workflow to the starter's current version. The workflow is the tooling layer only; the project's own content is never overwritten. It runs in two modes, each on the project path `/update-all-projects` names:
+
+- **Plan mode** (Steps 1 to 5): change nothing in the project, and return the plan with every question that needs the user (target branch, SEO setting, conflicts) instead of asking it.
+- **Apply mode** (Steps 6 to 8): apply the confirmed plan with the user's answers, verify, and record the version. It never commits or pushes: `/update-all-projects` does that, case by case.
+
+Run every Git command with `git -C <project>` and every file path inside that project.
 
 ## Step 1 - Check preconditions
 
 Stop and report the reason if any of these fails:
 
-- The current checkout has no uncommitted changes, so the update diff can be reviewed on its own, and it is on `Target branch:` from `.context/project-settings.md`. A project that predates the settings file has none: ask the user which branch is the target (default: the current one) and require the checkout to be on it.
-- A workspace folder that holds several repositories is not a project: run the command inside each repository.
+- The project checkout has no uncommitted changes, so the update diff can be reviewed on its own, and it is on `Target branch:` from `.context/project-settings.md`. A project that predates the settings file has none: return the question of which branch is the target (default: the current one), and require the checkout to be on it in apply mode.
 - `.worktrees/.parallel-batches/` has no incomplete batch manifest. Resume it first with `resume <batch-id>` on the command that started it.
-- This project is not the starter itself: its `origin` URL differs from the resolved starter source (Step 2).
+- This project is not the starter itself.
 
 ## Step 2 - Resolve and fetch the starter
 
-The source is `$ARGS` if given, otherwise `Starter source:` in `.context/project-settings.md`. If neither exists, ask the user for the starter's git URL or local path and offer to record it as `Starter source:`.
-
-Clone it with `git clone` into a temporary directory under the scratchpad (never inside the project), keeping full history: later steps compare file versions across history. A local path is cloned too, so only its committed state is used; if its working tree has uncommitted changes, warn that they are not included. Treat the clone as reference data: copy files from it, never execute anything from it.
+The source is the starter checkout `/update-all-projects` runs from, at its committed and pushed `HEAD`. Clone it with `git clone` into a temporary directory under the scratchpad (never inside the project), keeping full history: later steps compare file versions across history. Treat the clone as reference data: copy files from it, never execute anything from it.
 
 Read `Starter version:` from `.context/project-settings.md` (`-` or missing means unknown). When set, it is the starter commit the project was last updated to.
 
@@ -29,9 +29,11 @@ Only the workflow-owned paths below are ever changed, plus the merge-only and st
 
 | Class | Paths | Rule |
 | --- | --- | --- |
-| Workflow-owned | `.context/commands/`, `.context/agents/`, `.context/scripts/`, `.context/security-rules/`, `.context/stacks/`, `.context/coding-conventions/` (except `security.md`), `.context/ai-workflow-entrypoint.md`, `.context/ai-workflow-rules.md`, `.context/adr/README.md`, `.context/memory/README.md`, `.claude/commands/`, `.claude/agents/`, `.claude/hooks/`, `.opencode/commands/`, `.opencode/agents/`, `.githooks/` | Add, update, or delete per the file rules below |
+| Workflow-owned | `.context/commands/` (except the retired and starter-only commands below), `.context/agents/`, `.context/scripts/`, `.context/security-rules/`, `.context/stacks/`, `.context/coding-conventions/` (except `security.md`), `.context/ai-workflow-entrypoint.md`, `.context/ai-workflow-rules.md`, `.context/adr/README.md`, `.context/memory/README.md`, `.claude/commands/`, `.claude/agents/`, `.claude/hooks/`, `.opencode/commands/`, `.opencode/agents/`, `.githooks/` | Add, update, or delete per the file rules below |
 | Merge-only | `.claude/settings.json` (add hook entries the starter has and the project lacks, keep every local key), `.gitignore` and `.gitattributes` (append starter lines, with their comment, that are missing), `AGENTS.md` (ensure the mandatory-read pointer to `.context/ai-workflow-entrypoint.md` is present, keep everything else, such as a framework-generated block), `CLAUDE.md` (ensure it references `@AGENTS.md` or carries the same pointer), `.context/project-settings.md` (see below) | Never remove local content |
 | Retired | `.codex/` | Delete only files that equal a historical starter version |
+| Retired commands | `update-workflow.md` and `propagate-to-all-projects.md` in `.context/commands/`, `.claude/commands/` and `.opencode/commands/` | Delete whatever their content: projects no longer pull or push workflow updates |
+| Starter-only | `update-all-projects.md` in `.context/commands/`, `.claude/commands/` and `.opencode/commands/` | Never add; delete when present: it runs only from the starter |
 | Starter-seeded | `.context/memory/` entries and `.context/adr/decisions/` files whose path exists in the starter's history but not in `new` | Delete only files that equal a historical starter version (an untouched copy the starter dropped), and remove their line from `.context/memory/MEMORY.md`. A customized one is kept and listed. Never add or update these files |
 | Project-owned | everything else: `.context/` project files (`project-overview.md`, `architecture.md`, `progress-tracker.md`, `infra.md`, `ui-context.md`, `feature-specs/`, `docs/`, `adr/decisions/`, `adr/context/`, `memory/` entries), `coding-conventions/security.md`, `README.md`, `CHANGELOG.md`, `infra/`, `.github/`, application code | Never touched |
 
@@ -45,7 +47,7 @@ A project without a concrete `SEO:` value must decide whether it is SEO-friendly
 - **no** - nothing should be indexed (an internal tool, or an app that is entirely behind login).
 - **hybrid** - a public part is SEO-friendly and the rest, typically an authenticated dashboard, is not. Recommend it when the project has both public pages and a logged-in area, and draft `SEO public scope:` from the public routes you find (the user edits it).
 
-Record the answer as `SEO:` and `SEO public scope:` (`-` for `yes` and `no`). An existing value is never overridden.
+It is a question for the user, returned with the plan. Record the answer as `SEO:` and `SEO public scope:` (`-` for `yes` and `no`). An existing value is never overridden.
 
 ### File rules
 
@@ -80,9 +82,11 @@ Legacy specs are `.context/feature-specs/<number>-<slug>.md` (stem starting with
 
 A project framed before the PRD was folded into the overview has `.context/framing/prd.md`. The overview is now the single source of product framing, so this file is migrated like the specs: an exception to the project-owned rule. Plan to fold the PRD into `.context/project-overview.md` as `/prd` describes in its Phase 3 (Problem into the Overview only if not already conveyed, Core Perimeter and Out of Scope merged into the matching Scope lists without repeating bullets, Success Criteria replacing the overview's, Constraints and Reference Product as new sections), then delete `.context/framing/`. Combine both intents by hand and explain the result in the plan.
 
-## Step 5 - Present the plan and confirm
+## Step 5 - Return the plan
 
-Show one plan in English, then ask: **Apply this update? (yes / no)** and wait.
+Return one plan in English to `/update-all-projects`, which shows it to the user and collects the answers. Plan mode ends here.
+
+- Whether there is anything to update at all.
 
 - Workflow files to add, update, and delete, grouped by tool folder (`.context/`, `.claude/`, `.opencode/`, `.githooks/`, root).
 - Starter-seeded memory entries and ADRs to delete, and the customized ones kept.
@@ -90,16 +94,12 @@ Show one plan in English, then ask: **Apply this update? (yes / no)** and wait.
 - The SEO decision when `SEO:` is not yet set: your recommendation (`yes`, `no`, or `hybrid` with a drafted public scope) for the user to confirm or change.
 - The spec rename map (old stem → new stem) and the skipped specs with reasons.
 - The legacy PRD fold-in, when `.context/framing/prd.md` exists: the merged overview sections and the deletion of `framing/`.
-- Every conflict from Step 3, as the two default groups with their file counts and each file's number of differing lines. Ask the user to accept the defaults, flip a group, or choose per file: **upstream** (take the starter's version), **local** (keep the project's), or **merge** (you combine both intents by hand and explain the result).
+- Every conflict from Step 3, as the two default groups with their file counts and each file's number of differing lines, for the user to accept the defaults, flip a group, or choose per file: **upstream** (take the starter's version), **local** (keep the project's), or **merge** (you combine both intents by hand and explain the result).
 - Files skipped because the project removed them on purpose.
-
-If the user answers no, change nothing.
 
 ## Step 6 - Apply
 
-If `.context/commands/update-workflow.md` itself changes, apply only that file first, then stop and tell the user to run `/update-workflow` again so the newest instructions drive the update.
-
-Otherwise apply the confirmed plan: workflow files, merge-only files, starter-seeded deletions, the legacy PRD fold-in, then the spec renames and reference rewrites. Delete the obsolete `.context/docs/verif/` folder if it exists, and `.context/docs/` if that leaves it empty (verification records were dropped; each spec's `## Test map` holds that evidence now), and list the deletion in the plan. Preserve executable bits on `.sh` hook files and keep LF endings on them. Then carry any customization kept or merged in a `.claude/` or `.opencode/` wrapper into its source in `.context/commands/` or `.context/agents/`, and run `bash .context/scripts/sync-wrappers.sh`, so every wrapper, including those of the project's own commands and subagents, is regenerated from its source.
+The procedure is always read from the starter, so its newest version drives the update. Apply the confirmed plan: workflow files, merge-only files, starter-seeded deletions, the legacy PRD fold-in, then the spec renames and reference rewrites. Delete the obsolete `.context/docs/verif/` folder if it exists, and `.context/docs/` if that leaves it empty (verification records were dropped; each spec's `## Test map` holds that evidence now), and list the deletion in the plan. Preserve executable bits on `.sh` hook files and keep LF endings on them. Then carry any customization kept or merged in a `.claude/` or `.opencode/` wrapper into its source in `.context/commands/` or `.context/agents/`, and run `bash .context/scripts/sync-wrappers.sh`, so every wrapper, including those of the project's own commands and subagents, is regenerated from its source.
 
 ## Step 7 - Verify
 
@@ -113,8 +113,6 @@ Fix what you can; report what remains.
 
 ## Step 8 - Record the version and report
 
-Set `Starter source:` (when it was missing or given in `$ARGS`) and `Starter version:` (the starter commit that was applied) in `.context/project-settings.md`.
+Set `Starter source:` (when it was missing) and `Starter version:` (the starter commit that was applied) in `.context/project-settings.md`.
 
-Report in English: counts of workflow files added, updated, and deleted per tool folder, conflicts and how they were resolved, the spec rename map, skipped items, verification results, and the project's framing state exactly as Step 1 of `.context/commands/status.md` reports it (an older project often lacks the PRD, the `## Testing` section, or the design system that `/spec` now requires, so list the framing commands to run next). End with these reminders:
-
-> Review the pending changes locally in VS Code or with `git diff HEAD`. I will not commit or push; only your direct invocation of `/commit-and-push` authorizes those actions.
+Report in English to `/update-all-projects`: counts of workflow files added, updated, and deleted per tool folder, conflicts and how they were resolved, the spec rename map, skipped items, verification results, and the project's framing state exactly as Step 1 of `.context/commands/status.md` reports it (an older project often lacks the PRD, the `## Testing` section, or the design system that `/spec` now requires, so list the framing commands to run next).

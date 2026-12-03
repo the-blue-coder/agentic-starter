@@ -12,7 +12,7 @@ In more technical terms, it is a harness-agnostic, stack-agnostic Spec-Driven De
 > /init-project
 > ```
 >
-> To bring a project that already uses the starter up to date later, run `/update-workflow`.
+> To bring the projects that already use the starter up to date later, run `/update-all-projects` from the starter.
 
 # agentic-starter
 
@@ -61,13 +61,13 @@ A complete overview of the starter for readers who want everything in one place.
 | 4. Quick fixes | Small changes (≤ 3 files, no new feature) | Write the code directly; the agent then runs `/review-changes`, `/review-performance`, `/review-seo` (only on SEO-flagged work), and `/review-security` |
 | 5. Handoff | After every verified change | The changes sit uncommitted on the target branch; you review with VS Code or `git diff HEAD`, then invoke `/commit-and-push` |
 | 6. Inspect | Any time | `/status` shows the framing state and every spec's pipeline stage, read-only |
-| 7. Keep current | When the starter evolves | `/update-workflow` brings the project's workflow files up to date and migrates legacy numeric specs |
+| 7. Keep current | When the starter evolves | `/update-all-projects`, run from the starter, updates every project's workflow files one project at a time, pushing clean updates and waiting for each deploy |
 
 ## Documentation
 
 | Page | What it covers |
 | --- | --- |
-| [Getting started](docs/getting-started.md) | Starting a project, and updating an initialized one with `/update-workflow` |
+| [Getting started](docs/getting-started.md) | Starting a project, and updating projects from the starter with `/update-all-projects` |
 | [Every command](docs/commands.md) | All slash commands, grouped by purpose |
 | [AI development workflow](docs/workflow.md) | Framing, features and quick fixes, the per-spec cycle and its isolation, design references, the review pipeline, TDD, autonomous batches |
 | [What's included](docs/whats-included.md) | Every folder the starter ships, what lives in `.context/`, the guardrails, the committed OWASP rules |
