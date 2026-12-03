@@ -74,7 +74,7 @@ These conventions state **preferences** that outlive any release. File names, AP
 - **SOLID** - single responsibility, open/closed, Liskov substitution, interface segregation, dependency inversion. Apply them by default.
 - **YAGNI**
 - **English only** - all code, comments, variable names, strings, and file contents must be in English. No exceptions.
-- **Commit and push only through the user's direct command invocation** - the user owns Git. Run `git commit` or `git push` only when the user directly invokes `/commit-and-push`. That invocation authorizes the canonical command's commit and push steps. `/spec`, `/dev`, `/implement`, quick path, reviews, and all other workflows must stop before commit and push; never invoke the command on the user's behalf.
+- **The user owns Git** - commit and push only under the gate at the top of `.context/ai-workflow-entrypoint.md`.
 
 ---
 

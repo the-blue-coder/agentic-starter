@@ -10,4 +10,4 @@ Reference projects under `D:\Me\Projects\` for the starter's coding conventions:
 
 **Why:** The user wants conventions grounded in real code. Next.js has no `services/` or `src/constants/`: server data access lives in `lib/<domain>/server.ts`, constants in `lib/<domain>/constants.ts` or `lib/shared/constants.ts`. User scoping uses `UserScopedInterface` + `CurrentUserScopeExtension` (sogoodsante), not a class-string list.
 
-**How to apply:** When changing a stack's conventions or recipe tree, check the matching reference project first. Gatsby keeps its own `src/constants/`. See [[feedback_batch_autonomy_and_tdd]].
+**How to apply:** When changing a stack's conventions or recipe tree, check the matching reference project first. Gatsby keeps its own `src/constants/`.

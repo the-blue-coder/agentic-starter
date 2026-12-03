@@ -1,6 +1,6 @@
 ---
 type: decision
-status: proposed
+status: accepted
 date: 2026-10-09
 tags: [testing, agent-workflows]
 affects: [[Implementation workflows]]

@@ -35,6 +35,5 @@ Read `.context/commands/autonomous-mode.md`, `.context/commands/implement-swarm.
 
 ## Rules
 
-- Never commit, push, create a remote branch, or invoke `/commit-and-push`. Only the user's later direct invocation of `/commit-and-push` authorizes those actions.
 - Never run a spec before every earlier spec in the queue is `passed` or `excluded`.
 - Never edit the primary target checkout before the final transfer.

@@ -37,12 +37,7 @@ Update this file after every meaningful implementation change.
 
 ## Architecture Decisions
 
-- Structural decisions (architecture, process, tooling, convention) are recorded automatically in `.context/adr/decisions/` - see `.context/adr/README.md`. This section only needs a one-line pointer to the relevant decision file, not the full rationale.
-- [Parallel implementation batches and resumable handoff](.context/adr/decisions/2026-09-27%20-%20Parallel%20implementation%20batches%20and%20resumable%20handoff.md) (accepted; supersedes the single-spec integration decision).
-- [Conditional reference-product framing](.context/adr/decisions/2026-09-27%20-%20Make%20reference%20product%20framing%20conditional.md) (proposed).
-- [Keep domain behavior with its owning objects](.context/adr/decisions/2026-09-27%20-%20Keep%20domain%20behavior%20with%20its%20owning%20objects.md).
-- [Separate generic project initialization from architecture decisions](.context/adr/decisions/2026-09-27%20-%20Separate%20generic%20project%20initialization%20from%20architecture%20decisions.md).
-- [Require complete framing before feature specs](.context/adr/decisions/2026-09-27%20-%20Require%20complete%20framing%20before%20feature%20specs.md) (proposed).
+- Structural decisions (architecture, process, tooling, convention) are recorded automatically in `.context/adr/decisions/` - see `.context/adr/README.md`. Do not list them here: that folder is the index.
 
 ## Session Notes
 

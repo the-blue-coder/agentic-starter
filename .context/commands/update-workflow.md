@@ -24,13 +24,14 @@ Read `Starter version:` from `.context/project-settings.md` (`-` or missing mean
 
 ## Step 3 - Classify files
 
-Only the workflow-owned paths below are ever changed, plus the three merge-only files. Everything else belongs to the project and is never touched, except the spec renames in Step 4.
+Only the workflow-owned paths below are ever changed, plus the merge-only and starter-seeded files. Everything else belongs to the project and is never touched, except the spec renames in Step 4.
 
 | Class | Paths | Rule |
 | --- | --- | --- |
 | Workflow-owned | `.context/commands/`, `.context/security-rules/`, `.context/stacks/`, `.context/coding-conventions/` (except `security.md`), `.context/ai-workflow-entrypoint.md`, `.context/ai-workflow-rules.md`, `.context/adr/README.md`, `.context/memory/README.md`, `.claude/commands/`, `.claude/agents/`, `.claude/hooks/`, `.opencode/commands/`, `.opencode/agents/`, `.githooks/` | Add, update, or delete per the file rules below |
 | Merge-only | `.claude/settings.json` (add hook entries the starter has and the project lacks, keep every local key), `.gitignore` and `.gitattributes` (append starter lines, with their comment, that are missing), `AGENTS.md` (ensure the mandatory-read pointer to `.context/ai-workflow-entrypoint.md` is present, keep everything else, such as a framework-generated block), `CLAUDE.md` (ensure it references `@AGENTS.md` or carries the same pointer), `.context/project-settings.md` (see below) | Never remove local content |
 | Retired | `.codex/`, `.context/scripts/` | Delete only files that equal a historical starter version |
+| Starter-seeded | `.context/memory/` entries and `.context/adr/decisions/` files whose path exists in the starter's history but not in `new` | Delete only files that equal a historical starter version (an untouched copy the starter dropped), and remove their line from `.context/memory/MEMORY.md`. A customized one is kept and listed. Never add or update these files |
 | Project-owned | everything else: `.context/` project files (`project-overview.md`, `architecture.md`, `progress-tracker.md`, `infra.md`, `ui-context.md`, `feature-specs/`, `docs/`, `adr/decisions/`, `adr/context/`, `memory/` entries), `coding-conventions/security.md`, `README.md`, `CHANGELOG.md`, `infra/`, `.github/`, application code | Never touched |
 
 `.context/project-settings.md`: when the file does not exist, create it from the starter's with `Target branch:` set to the branch confirmed in Step 1 and every other key left at the starter's value, and tell the user to fill in `Test command:` and `Typecheck command:` (`-` disables those checks). Otherwise keep every `Key: value` line the project has, except that the retired `Merge mode:` and `Ship confirmation:` keys are removed and a legacy `OpenDesign URL:` key is renamed to `Design workspace URL:` with its value preserved. Add each key the starter has and the project lacks with the starter's value (except `Starter source:` and `Starter version:`, handled by this command, and `SEO:` and `SEO public scope:`, decided as below), and replace the descriptive header paragraph with the starter's.
@@ -83,6 +84,7 @@ A project framed before the PRD was folded into the overview has `.context/frami
 Show one plan in English, then ask: **Apply this update? (yes / no)** and wait.
 
 - Workflow files to add, update, and delete, grouped by tool folder (`.context/`, `.claude/`, `.opencode/`, `.githooks/`, root).
+- Starter-seeded memory entries and ADRs to delete, and the customized ones kept.
 - Merge-only changes: settings keys added, hook entries added, `.gitignore` lines added.
 - The SEO decision when `SEO:` is not yet set: your recommendation (`yes`, `no`, or `hybrid` with a drafted public scope) for the user to confirm or change.
 - The spec rename map (old stem → new stem) and the skipped specs with reasons.
@@ -96,7 +98,7 @@ If the user answers no, change nothing.
 
 If `.context/commands/update-workflow.md` itself changes, apply only that file first, then stop and tell the user to run `/update-workflow` again so the newest instructions drive the update.
 
-Otherwise apply the confirmed plan: workflow files, merge-only files, the legacy PRD fold-in, then the spec renames and reference rewrites. Delete the obsolete `.context/docs/verif/` folder if it exists, and `.context/docs/` if that leaves it empty (verification records were dropped; each spec's `## Test map` holds that evidence now), and list the deletion in the plan. Preserve executable bits on `.sh` hook files and keep LF endings on them.
+Otherwise apply the confirmed plan: workflow files, merge-only files, starter-seeded deletions, the legacy PRD fold-in, then the spec renames and reference rewrites. Delete the obsolete `.context/docs/verif/` folder if it exists, and `.context/docs/` if that leaves it empty (verification records were dropped; each spec's `## Test map` holds that evidence now), and list the deletion in the plan. Preserve executable bits on `.sh` hook files and keep LF endings on them.
 
 ## Step 7 - Verify
 

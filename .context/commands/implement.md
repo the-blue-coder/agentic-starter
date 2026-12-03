@@ -134,6 +134,5 @@ Once resolved, update `status` in the spec (`done` only if every criterion ended
 
 - Never mark a spec done before all acceptance criteria are checked off and conventions are clean.
 - Never invent behavior not described in the spec - add open questions instead.
-- The user manages Git. Never run `/commit-and-push`/`/commit-and-push` or any git commit/push command yourself, even after a successful loop. The user must invoke the commit-and-push command directly before an agent may perform those actions.
 - `/spec` is out of scope for this command - if there are no specs ready to implement, tell the user to run `/spec` and stop.
 - Cap dev/review iterations at 5. If the cap is hit, stop and defer to the user instead of looping further.

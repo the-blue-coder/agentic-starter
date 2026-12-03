@@ -6,7 +6,7 @@
 
 Build incrementally against the specs defined in `.context/`. Never infer or invent behavior not described there. When in doubt, resolve ambiguity in the relevant context file before writing code.
 
-**Commit and push gate:** Agents run `git commit` and `git push` only when the user directly invokes `/commit-and-push`. This direct invocation authorizes that command's Git actions. No other workflow may call it automatically or commit/push as a follow-up.
+**Commit and push gate:** defined once at the top of `.context/ai-workflow-entrypoint.md`.
 
 ## Response Language
 
@@ -36,11 +36,7 @@ If a change cannot be verified end-to-end quickly, the scope is too broad - spli
 
 > ## ⛔ TDD IS MANDATORY FOR BUSINESS LOGIC AND BUG FIXES - NO EXCEPTIONS
 >
-> Work in the loop defined in `.context/coding-conventions/tdd.md`, one acceptance criterion at a time: the tests that pin the criterion, confirmed red, the minimum code to pass them, refactor, next criterion. Never write tests for a later criterion or any production code ahead of the current red run. Skipping the loop for business logic is a process violation, not a shortcut.
-
-- UI components and pages get component tests only when they carry behavior, and Playwright e2e tests only for the journeys the spec marks as critical. Simple CRUD, getters/setters, serialization groups, trivial utilities, config, generated files, pure markup/styling, and migrations are verified by running them.
-- The test technologies for this project are in the `## Testing` section of `.context/architecture.md`; stack patterns are in the `coding-conventions/*.md` files matching that stack.
-- Each acceptance criterion is mapped to at least one test, or marked "verified manually" (pure UI, markup, styling, copy, configuration), in the `## Test map` section at the end of the spec.
+> Follow `.context/coding-conventions/tdd.md`: its scope, the red-green-refactor loop one acceptance criterion at a time, the test levels, and the spec's test map all live there. Skipping the loop for business logic is a process violation, not a shortcut.
 
 ---
 
@@ -70,33 +66,15 @@ Update the relevant `.context/` file whenever implementation changes:
 - Infrastructure, env vars, deploy config → `infra.md`
 - Feature scope or status → `progress-tracker.md`
 - Design tokens, layout, UI decisions → `ui-context.md`
-- A structural decision with rejected alternatives (architecture, process, tooling, convention) → `.context/adr/decisions/`, not inline prose in another file
-- A behavioral correction/confirmation from the user, or a non-obvious project fact/reference → `.context/memory/` (see below) - not inline prose, and not the same thing as an ADR (that's structural, this is behavioral/factual)
 
 ---
 
-## Recording Decisions (ADR)
+## Recording Decisions and Feedback
 
-This is automatic, not a command - see `.context/adr/README.md` for the full read/write protocol.
+Both are automatic, never a command, and written in the moment, not "later" - a correction not written down within the same unit of work is one you'll fail to apply next session. Never write either as inline prose in another file.
 
-- As soon as a structural choice is settled - and especially when alternatives were considered and rejected - write it down yourself in `.context/adr/decisions/` as `proposed`. Only the user can move it to `accepted`.
-- Before proposing an approach in a domain, check `.context/adr/decisions/` and `.context/adr/context/` first - do not re-propose something already rejected in an `accepted` decision.
-- Never edit an `accepted` decision file. If it changes, supersede it - see the write protocol.
-
----
-
-## Recording Feedback (Memory)
-
-This is automatic, not a command - see `.context/memory/README.md` for the full read/write protocol. Do it in the moment, not "later" - a correction not written down within the same unit of work is one you'll fail to apply next session.
-
-Write an entry the instant one of these happens, even if the user didn't ask you to remember it:
-
-- **The user corrects how you're working** ("no, don't do X", "stop doing Y") → `.context/memory/feedback_<slug>.md`.
-- **The user confirms a non-obvious approach worked** (accepts an unusual choice without pushback, "yes exactly, keep doing that") → same file, type `feedback`. This is the half people forget - don't only record failures, or the memory drifts toward excess caution over time.
-- **You learn an ongoing project fact not derivable from code/git** (a deadline, a stakeholder ask, why something is scoped a certain way) → `.context/memory/project_<slug>.md`.
-- **You learn where something lives externally** (tracker, dashboard, vault) → `.context/memory/reference_<slug>.md`.
-
-Before starting a unit of work, `.context/memory/MEMORY.md` is already covered by the mandatory read order in `ai-workflow-entrypoint.md` - open an individual entry when its one-line hook looks relevant to what you're about to do, same as you would an ADR.
+- **A structural decision** (architecture, process, tooling, convention), especially one with rejected alternatives → an ADR in `.context/adr/decisions/`, following `.context/adr/README.md`.
+- **A user correction, a confirmed non-obvious approach, an ongoing project fact, or an external reference** → a memory entry in `.context/memory/`, following `.context/memory/README.md`.
 
 ---
 

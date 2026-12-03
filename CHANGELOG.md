@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/update-starter` checks the staged diff, the commit message and any unpushed commit for secrets and project or personal details before committing, and stops if they add any beyond placeholders and what the starter already ships.
 - `/commit-and-push` runs that same check when `origin` is the starter.
 
+### Changed
+- Each workflow rule now has one home: the commit and push gate lives only at the top of the entrypoint, the framing checks only in `/spec`, the TDD rules only in `tdd.md`, and the ADR and memory protocols only in their own READMEs. The other files point to them instead of restating them.
+- The implementer and convention-reviewer agents point to the most-violated rules in the conventions instead of copying them.
+- A replaced ADR is now deleted instead of kept with `status: superseded`, so `decisions/` only lists active decisions; git history keeps the old ones. The progress tracker no longer keeps its own copy of the ADR list.
+- The rules for changing the workflow (plain step numbering, stack-agnostic commands, guarantees shared by every stack, minimal `AGENTS.md`, direct workflow edits, closing gaps in the same session) moved from memory entries to section 7 of the entrypoint.
+- `/update-workflow` deletes the memory entries and ADRs a project still has as untouched copies of files the starter no longer ships, and removes their lines from `MEMORY.md`. Customized copies are kept and listed.
+
+### Removed
+- Fifteen memory entries: nine repeated a rule already written in the conventions, the entrypoint, or an ADR, and six became workflow rules in the entrypoint.
+- The sixteen superseded ADRs.
+
 ### Security
 - Make tokens revocable: logout blocklists the token and a password reset or change invalidates all of the user's tokens (`security.md`, Symfony + Next.js + Contabo recipe).
 - Use a dedicated deploy key for `CONTABO_SSH_PRIVATE_KEY` instead of printing the server's private SSH key (recipe).

@@ -6,7 +6,7 @@ This directory gives the project two layers of memory, both plain Markdown, both
 
 | Folder | Role | Nature |
 | --- | --- | --- |
-| `decisions/` | 1 file = 1 settled decision (ADR format) | **Immutable** - replaced, never edited |
+| `decisions/` | 1 file = 1 active decision (ADR format) | **Immutable** - replaced, never edited |
 | `context/` | 1 file = 1 subject/area (the living "why") | **Living** - edited freely |
 
 - **Decision (ADR)** = how something was settled, and above all what was **rejected** and why.
@@ -36,8 +36,8 @@ As soon as a structural choice is settled during a session - architecture, proce
 To supersede an existing decision instead of writing a fresh one:
 
 1. Create the new file the same way as above, but set `supersedes: [[<old filename without extension>]]` in its frontmatter.
-2. Flip the old file's `status:` to `superseded`. Never edit any other section of the old file.
-3. If the old file had an `affects:` list, tell the user those linked specs/subjects should be reviewed against the new decision.
+2. If the old file had an `affects:` list, tell the user those linked specs/subjects should be reviewed against the new decision.
+3. Delete the old file. Git history keeps it, and `decisions/` only lists active decisions.
 
 To create or update a living context note for a subject:
 
@@ -53,7 +53,7 @@ Every decision follows the same structure. Frontmatter:
 ```yaml
 ---
 type: decision
-status: proposed        # proposed | accepted | superseded
+status: proposed        # proposed | accepted
 date: YYYY-MM-DD
 tags: [domain]
 supersedes:             # [[superseded decision]] (optional)
@@ -72,13 +72,12 @@ Sections, in order:
 
 - `proposed` - the agent drafted the decision, waiting for human validation.
 - `accepted` - validated by the user.
-- `superseded` - replaced by a more recent decision.
 
 The agent **proposes**, the user **accepts**. An `accepted` decision is never edited or silently contradicted.
 
 ### The `affects:` link
 
-A structural decision often changes downstream specs or user stories, rarely the product overview. The `affects:` frontmatter field lists what the decision impacts. When a decision moves to `superseded`, those linked items need to be revisited - that link is exactly what an agent loses without a written trace.
+A structural decision often changes downstream specs or user stories, rarely the product overview. The `affects:` frontmatter field lists what the decision impacts. When a decision is superseded, those linked items need to be revisited - that link is exactly what an agent loses without a written trace.
 
 ### The context format
 
@@ -100,7 +99,7 @@ Sections, in order:
 
 ## Ground rules
 
-- An `accepted` decision is **never** edited. It changes? -> new file with `supersedes:`, the old one moves to `superseded`.
+- An `accepted` decision is **never** edited. It changes? -> new file with `supersedes:`, the old one is deleted (git history keeps it).
 - One decision per file, short and telling title.
 - Context is living: edit it freely and bump `updated:` on every change.
 - Short, factual, versioned (`git`). **No secrets** in these files.

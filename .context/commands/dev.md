@@ -175,7 +175,6 @@ In batch-worker mode, report the same implementation details to the parent orche
 
 - Never mark a spec done before all acceptance criteria are checked off.
 - Never invent behavior not described in the spec - add open questions instead.
-- The user manages Git. Never commit or push here, even after successful implementation. Only the user's direct invocation of `/commit-and-push` authorizes those actions.
 - Follow all conventions from `.context/coding-conventions/`. When in doubt, re-read them.
 
 ## Verified feature handoff to the local target branch

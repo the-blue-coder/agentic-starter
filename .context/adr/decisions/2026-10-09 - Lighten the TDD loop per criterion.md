@@ -1,6 +1,6 @@
 ---
 type: decision
-status: proposed
+status: accepted
 date: 2026-10-09
 tags: [testing, tdd, agent-workflows]
 supersedes: [[2026-10-04 - Apply the TDD loop across the workflow]]

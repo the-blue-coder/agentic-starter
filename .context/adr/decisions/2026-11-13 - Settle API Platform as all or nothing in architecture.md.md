@@ -1,6 +1,6 @@
 ---
 type: decision
-status: proposed
+status: accepted
 date: 2026-11-13
 tags: [architecture, symfony, api-platform, workflow]
 affects: [[Stack recipes]]

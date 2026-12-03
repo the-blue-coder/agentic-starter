@@ -1,6 +1,6 @@
 ---
 type: decision
-status: proposed
+status: accepted
 date: 2026-11-13
 tags: [architecture, stacks, workflow, infra]
 affects: [[Stack recipes]]

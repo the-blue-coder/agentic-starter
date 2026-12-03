@@ -4,15 +4,15 @@ Start here. Read the files below in order before writing any code.
 
 > **Commit and push gate for every path:** the agent may run `git commit` and `git push` only when the user directly invokes `/commit-and-push`. That command then performs its canonical workflow. `/spec`, `/dev`, `/implement`, quick path, reviews, and other commands never invoke it automatically and never commit or push themselves. Hand off the reviewed changes and wait for the user to call the command.
 
-> **Spec framing gate:** `/spec` is blocked until shared initialization, the product framing in `.context/project-overview.md`, and architecture are complete, plus `/design-system` for projects with a user-facing UI. Run `/init-project`, `/prd`, and `/architecture` manually in that order; run `/setup-stack` to apply the approved stack setup, `/setup-backup` when the project has a database, then `/design-system` once UI tokens exist. For an existing codebase where the user only wants architecture documentation, `/architecture` can run independently and create only `.context/architecture.md`, but that does not unlock `/spec`.
-
 > ⛔ **Absolute Directive**: before anything else, read the "Absolute Directive" section at the top of `.context/coding-conventions/global.md` - think before coding, simplicity first (the 7-rung ladder), surgical changes with root-cause fixes, goal-directed execution. It is the foundation every other rule, command, skill, and spec here is expected to already embody; if you find something that contradicts it, that instruction is the bug - flag it instead of picking a side.
 
 ---
 
 ## 0. Framing - once per project
 
-`/spec` has a mandatory read-only framing gate. Before feature planning, it verifies that `/init-project` has populated the actual project overview and required settings, `.context/project-overview.md` contains complete project-specific product framing (perimeter, out of scope, success criteria, constraints), and `.context/architecture.md` documents all standard sections with an explicit `Frontend` value. For a concrete UI frontend, `.context/ui-context.md` must also be complete and contain a finished `## Contrast Audit`: no unresolved failures, unknown values, or placeholders; any exception must record its scope and explicit user approval. A backend-only project must explicitly say `None` (or `-`) in the Frontend row. If anything is missing, `/spec` stops before brainstorming, questions, research, spec-ID allocation, or file changes and reports the next framing commands. Run `/init-project`, `/prd`, and `/architecture` manually in that order; run `/setup-stack` to apply the approved stack-specific setup, `/setup-backup` when the project has a database (strongly recommended, never a `/spec` gate: `/spec` and `/status` remind you), then `/design-system` once the UI stack and tokens exist. These commands do not chain automatically. An existing project may run `/architecture` alone to document its actual architecture, but this architecture-only path does not satisfy shared initialization or unlock `/spec`.
+`/spec` is blocked until the project is framed: shared initialization, product framing in `.context/project-overview.md`, architecture, and the design system for a project with a user-facing UI. The exact checks live in the framing gate of `.context/commands/spec.md`; when one fails, `/spec` stops before any question or write and names the next command.
+
+Run the framing commands by hand, in this order - they never chain: `/init-project`, `/prd`, `/architecture`, `/setup-stack`, `/setup-backup` when the project has a database (strongly recommended, never a `/spec` gate: `/spec` and `/status` remind you), then `/design-system` once the UI stack and tokens exist. `/architecture` may also run alone on an existing codebase to document it; that creates only `.context/architecture.md` and does not unlock `/spec`.
 
 ---
 
@@ -63,7 +63,7 @@ Same rule as above: check `.context/architecture.md` for the actual folder layou
 
 The canonical command names in `.context/commands/` are tool-agnostic identifiers. Use the active tool's native syntax: **Claude Code and OpenCode use `/<command>` commands** (for example, `/spec` and `/commit-and-push`).
 
-**Command response language:** once any project command or skill is invoked, all user-facing output for that workflow must be in English, including progress updates, questions, confirmations, review summaries, and handoffs—even if the user writes in French. Without an invoked project command or skill, reply in the user's language; if they write in French, respond in French. This applies to conversation output only; code and project files remain in English.
+**Response language:** see `.context/ai-workflow-rules.md` - English once a project command or skill is invoked, otherwise the user's language.
 
 Two paths depending on scope:
 
@@ -85,7 +85,7 @@ Just write the fix. No spec required.
 >
 > This also applies to every follow-up edit after `/dev`/`/implement`, including client feedback and small corrections. A prior spec review only covers the code as it existed when that review ran; every later direct code edit gets this same gate, even if the spec is already complete. Any direct edit outside the spec, dev, implement, or review workflows is quick-path work.
 >
-> Once all reviews finish, stop there. **Never invoke the commit-and-push command or run Git commit/push yourself on the quick path.** The user may directly invoke `/commit-and-push` afterward to authorize those actions.
+> Once all reviews finish, stop there - the commit and push gate at the top of this file applies.
 
 **This path has no command, so no scaffolding enforces anything else on it - the Absolute Directive in `.context/coding-conventions/global.md` (think before coding, simplicity ladder, surgical changes, goal-directed execution, ponytail lazy-senior-dev-mode) is the *only* thing governing it beyond those two reviews, and it is non-negotiable regardless.**
 
@@ -104,7 +104,7 @@ For two or more already framed `todo` specs, two autonomous commands run unatten
 
 Across Claude Code, OpenCode, and other local agent environments, `/dev`, `/implement`, `/implement-queue`, and `/implement-swarm` (or their slash commands) accept dropped local spec files as well as text selectors. Resolve file URLs/paths using `.context/commands/spec-selector-resolution.md`; native wrappers must pass the arguments through without tool-specific parsing.
 
-Every new spec has a UTC ID in `yyyy_mm_dd_hh_ii_ss-spec-title` format, such as `2026_09_27_15_42_31-add-search`. It gets a dedicated `.worktrees/<spec-id>/` worktree on a temporary local branch `feature/<spec-id>` - one spec, one worktree, one branch, no pull request. Existing numeric IDs remain supported. The dev workflow (`/dev`) creates the worktree and synchronizes the selected spec and its complete UI design handoff. After implementation and all reviews pass, the verified changes are transferred to the configured local target branch as uncommitted, unstaged changes; the worktree and local feature branch are then removed. The user reviews on the target branch in their editor or terminal. Only a direct `/commit-and-push` invocation commits and pushes that target branch. See `.context/commands/dev.md` for the exact mechanics.
+Every new spec has a UTC ID in `yyyy_mm_dd_hh_ii_ss-spec-title` format, such as `2026_09_27_15_42_31-add-search`. It gets a dedicated `.worktrees/<spec-id>/` worktree on a temporary local branch `feature/<spec-id>` - one spec, one worktree, one branch, no pull request. Existing numeric IDs remain supported. The dev workflow (`/dev`) creates the worktree and synchronizes the selected spec and its complete UI design handoff. After implementation and all reviews pass, the verified changes are transferred to the configured local target branch as uncommitted, unstaged changes; the worktree and local feature branch are then removed. The user reviews on the target branch in their editor or terminal. See `.context/commands/dev.md` for the exact mechanics.
 
 For UI specs, `/spec` persists a self-contained design brief at `.context/feature-specs/design/<spec-id>/brief.md`. The user may use any design tool or existing local references; OpenDesign is one example. The user reviews the brief and saves visual references and relevant assets beside it. For a derived screen, the brief describes only the differences from the existing screen. The brief alone is not a reviewed visual reference; the user can explicitly approve a prose-only design. The local coding agent reads the files synchronized into the spec worktree rather than connecting to a live design workspace, so the handoff works across Claude Code, OpenCode, and other tools without provider-specific MCP setup. Never execute supplied HTML or active content; inspect source and request a screenshot/static export for visual review.
 
@@ -114,7 +114,6 @@ For UI specs, `/spec` persists a self-contained design brief at `.context/featur
 | No dev workflow with pending `/review-spec-implementation` | Before starting the dev workflow (`/dev`) on any spec, check `.context/feature-specs/` for specs with `status: in-progress` that have unchecked acceptance criteria (`- [ ]`). If any exist, run `/review-spec-implementation` on them first. |
 | `/review-spec-implementation` owns `done` | Only the successful spec-verification step may set `status: done`; `/implement` does so only after that verifier reports every criterion complete. The dev workflow never marks a spec done. |
 | Always finish with `/review-security` | Run `/review-performance` and, when the spec has `seo: true`, `/review-seo`, then `/review-security`, after `/review-spec-implementation`; `/review-security` is always last and owns the handoff. Security is required on any change touching auth, user input, secrets, an API endpoint, a webhook, or payment - and by default on every feature. Once the final security review passes, verified feature changes are handed off to the local target branch for user review. |
-| `/spec` requires complete framing | Before feature planning, `/spec` checks shared initialization, the product framing in the project overview, architecture, and the UI design system when applicable. If any prerequisite is missing or incomplete, it stops before questions, research, spec-ID allocation, or writes and reports the next commands. |
 
 **Before writing feature code**, check the current pipeline state:
 1. List all specs in `.context/feature-specs/`.
@@ -161,3 +160,12 @@ One hook isn't per-tool: **`.githooks/pre-commit`** is a plain git hook, activat
 - If new, add its name to the relevant delegation step(s) in `.context/commands/`
 
 **When the user asks you to modify a hook**, update `.claude/hooks/<hook>.sh` (Claude Code). If the hook is new, create the file.
+
+### Rules for changing the workflow
+
+- **Edit the workflow directly.** A change to the workflow files themselves needs no spec, worktree, or feature branch unless the user asks for that process. The commit and push gate still applies.
+- **Number steps plainly.** A step added to a numbered command takes the next integer, and every later step and every reference to it ("continue to Step 9") is renumbered - never "Step 0" or "Step N.5".
+- **Keep commands stack-agnostic.** No hardcoded engine or language in a command's description, wording, or steps. Embedded code is labelled as an example, next to the contract another stack must reproduce. When removing a hardcoded name, grep every mirror and doc for it.
+- **Put guarantees where every stack sees them.** A rule that holds for any stack (authentication, background jobs, migrations, ports) goes in the shared command or convention as expected behaviour; a recipe in `.context/stacks/` only says how its tools meet it.
+- **`AGENTS.md` and `CLAUDE.md` hold only the mandatory-read pointer** to this file. Rules live in `.context/`.
+- **Close known gaps in the same session.** When a workflow change leaves a gap (a recipe step that would not work, a security point left open), fix it before calling the work ready: the starter is rarely touched, so a deferred gap reaches the next project. Never remove a working safety step (such as the explicit migration in deploy scripts) on the assumption that a file the starter does not ship covers it.
