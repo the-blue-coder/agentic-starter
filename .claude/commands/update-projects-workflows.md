@@ -1,5 +1,5 @@
 ---
-description: "From the starter only: update every local project's workflow to the starter's current version, case by case, pushing and waiting for each deploy before the next project"
+description: "From the starter only: update every local project's workflow to the starter's current version, case by case, one subagent per project in parallel, pushing clean updates with [skip ci]"
 argument-hint: "<optional project folder names to limit the run>"
 allowed-tools:
     - Read

@@ -61,7 +61,7 @@ A complete overview of the starter for readers who want everything in one place.
 | 4. Quick fixes | Small changes (≤ 3 files, no new feature) | Write the code directly; the agent then runs `/review-changes`, `/review-performance`, `/review-seo` (only on SEO-flagged work), and `/review-security` |
 | 5. Handoff | After every verified change | The changes sit uncommitted on the target branch; you review with VS Code or `git diff HEAD`, then invoke `/commit-and-push` |
 | 6. Inspect | Any time | `/status` shows the framing state and every spec's pipeline stage, read-only |
-| 7. Keep current | When the starter evolves | `/update-projects-workflows`, run from the starter, updates every project's workflow files one project at a time, pushing clean updates and waiting for any deploy they start |
+| 7. Keep current | When the starter evolves | `/update-projects-workflows`, run from the starter, updates every project's workflow files in parallel, one subagent per project, pushing clean updates with `[skip ci]` |
 
 ## Documentation
 

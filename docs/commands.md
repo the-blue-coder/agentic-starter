@@ -19,7 +19,7 @@
 | | `/review-seo` | Flagged work only (`SEO:` `yes` or `hybrid`, and `seo: true` on the spec; public scope only), otherwise neither launched nor mentioned: checks metadata, canonical and robots, crawlable markup and links, status codes, structured data; fixes real defects |
 | | `/review-security` | Checks the diff against `security.md` and relevant OWASP rules; always last, and owns the final handoff |
 | Project | `/status` | Read-only framing state and per-spec pipeline stage, with next-command suggestions |
-| | `/update-projects-workflows` | From the starter only: updates every local project's workflow, settles the SEO setting and migrates legacy specs; one confirmation, then project by project, pushing clean updates and waiting for any deploy they start |
+| | `/update-projects-workflows` | From the starter only: updates every local project's workflow, settles the SEO setting and migrates legacy specs; one confirmation, then all projects in parallel, one subagent each, pushing clean updates with `[skip ci]` |
 | Ship | `/commit-and-push` | Commits and pushes the reviewed changes of the current branch; only runs when you invoke it |
 | Utilities | `/just-respond` | Answers in text only: no edits, no commands |
 | | `/update-starter` | Applies a rule or fix to the starter itself (`D:\Me\Projects\.agentic-starter`), written generically, then commits and pushes the starter directly; never touches or propagates to other projects |

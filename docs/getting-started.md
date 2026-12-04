@@ -8,7 +8,7 @@ The workflow does not require the GitHub CLI. Configure the project's `origin` r
 
 Do not rerun `/init-project` when the shared project settings are already populated. Projects never pull starter updates themselves: run `/update-projects-workflows` **from the starter checkout**, committed and pushed. A project session asked to update its workflow refuses and points here.
 
-The command finds every local project next to the starter that has `.context/` (or only the folders you name), plans each one in parallel without changing anything, and shows one plan sorted by case: **up to date**, **clean update** (no conflict, no question), **needs review** (conflicts, or a question such as the SEO setting), and **skipped** (dirty tree, other branch checked out, incomplete batch). You answer the questions and confirm once. Then it updates the projects **one at a time**: a clean update is committed and pushed, and the command waits for its deploy to finish before the next project, since Contabo cannot take two deploys at once (a `preprod` project is pushed to `preprod`, deployed, then promoted to `main` and deployed again). A deploy workflow that ignores workflow-only pushes (`global.md`, "Deploy trigger") starts no run, and the command moves on once none appears. A project that needs review keeps its changes uncommitted for you to review there and ship with `/commit-and-push`. A failed push or deploy stops the run.
+The command finds every local project next to the starter that has `.context/` (or only the folders you name), plans each one in parallel without changing anything, and shows one plan sorted by case: **up to date**, **clean update** (no conflict, no question), **needs review** (conflicts, or a question such as the SEO setting), and **skipped** (dirty tree, other branch checked out, incomplete batch). You answer the questions and confirm once. Then it updates the projects **in parallel**, each by the subagent that planned it: a clean update is committed with `[skip ci]` and pushed (a `preprod` project is pushed to `preprod`, then promoted to `main`), so it never deploys. A project that needs review keeps its changes uncommitted for you to review there and ship with `/commit-and-push`. A failed push is reported and the other projects go on.
 
 For each project, only what the starter owns changes (the procedure is `.context/commands/pull-starter-updates.md`):
 
@@ -48,7 +48,7 @@ flowchart TD
   seoq --> plan
   plan --> apply["Apply, regenerate the .claude and .opencode wrappers<br/>stamp Starter version:"]
   apply --> case{"Clean update?"}
-  case -- "yes" --> push["Commit, push, wait for the deploy<br/>then the next project"]
+  case -- "yes" --> push["Commit with [skip ci], push<br/>no deploy"]
   case -- "no: needs review" --> review["Uncommitted changes<br/>you review, then /commit-and-push"]
   push --> framing["Report the framing state<br/>Product framing, Testing section, design system still missing for /spec"]
   review --> framing
