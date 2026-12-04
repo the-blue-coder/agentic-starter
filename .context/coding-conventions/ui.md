@@ -88,12 +88,13 @@ Any non-`<button>` clickable (span, div, anchor) triggering an async action need
 
 Use `isNavActive(href)` from `useDashboardLayout` - highlights on exact match AND any sub-path. Exception: `/dashboard` uses exact match only.
 
-### Account navigation - account menu in the app, session-aware public header
+### Account navigation - account menu in the app, session-aware public pages
 
-Any project with accounts treats the session the same way in both headers:
+Any project with accounts treats the session the same way in both headers and on the entry pages:
 
 - **App header (signed in):** the user's account is one round avatar button at the top right showing the initial of their email (or name), like GitHub. It opens a dropdown menu (shadcn `DropdownMenu`) with the email as a non-interactive first line, then Settings, then Sign out. Never lay the email, a Settings link and a Sign out button side by side in the bar. The avatar button carries an `aria-label` (for example "Account"), and sign-out is a menu item calling the sign-out action.
-- **Public header (marketing pages, homepage):** read the session in the public layout (server side) and pass `isSignedIn` down. Signed out shows "Sign in" and the waitlist or sign-up call to action; signed in replaces both with a single "Dashboard" link to the app home. A visitor who is already connected is never offered to sign in or join again.
+- **Entry pages (signed in):** a signed-in visitor who opens the home page, the login page or the registration page is redirected to the app home by the stack's auth guard, before the page renders.
+- **Public header (other marketing pages):** read the session in the public layout (server side) and pass `isSignedIn` down. Signed out shows "Sign in" and the waitlist or sign-up call to action; signed in replaces both with a single "Dashboard" link to the app home. A visitor who is already connected is never offered to sign in or join again.
 
 ### Links - never inert after a click
 
@@ -220,6 +221,7 @@ A field for a write-only secret the server keeps (API key, access token, webhook
 | SelectContent dropdown width ≠ trigger | Add `position="popper"` to `<SelectContent>` |
 | Raw native `<select>` (project that chose native selects) | Shared `Select` primitive: chevron drawn at a fixed distance from the right border |
 | Email + Settings + Sign out laid out in the app header | One avatar button (initial) opening a dropdown: email, Settings, Sign out |
+| Home, login or registration page rendered for a signed-in visitor | Redirect to the app home before the page renders |
 | "Sign in" / "Join the waitlist" shown to a signed-in visitor on a public page | Read the session in the public layout and show a single "Dashboard" link |
 | `<Link>` from `next/link` for an internal navigation | `Link` from `components/ui/link.tsx` (dims and disables itself while the page opens) |
 | Link opening a new tab | `target="_blank"` + `rel="noopener noreferrer"` + `ExternalLink` icon after the label |

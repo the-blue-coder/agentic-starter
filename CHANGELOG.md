@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Signed-in visitors skip the home, login and registration pages: `ui.md` → *Account navigation*, applied in `nextjs.md` → *Authentication* (with a `401` marker against a stale-cookie loop) and the `symfony-twig-stimulus` recipe.
 - A push that changes only agent workflow files (`.context/`, `.claude/`, `.opencode/`, `.githooks/`, `AGENTS.md`, `CLAUDE.md`) no longer deploys: rule "Deploy trigger" in `global.md`, and `paths-ignore` in the example `.github/workflows/deploy.yml`.
 - `/update-projects`, run from the starter only: finds the local projects, plans each one, asks once with the projects sorted by case (up to date, clean update, needs review, skipped), then updates them one at a time - clean updates are committed and pushed and the run waits for each deploy before the next project, since Contabo cannot take parallel deploys; projects with conflicts or questions stay uncommitted for review.
 - Behaviour checks for any stack that authentication, background jobs, migrations, email and ports really work (`/setup-stack`), with how to run them in the Symfony + Next.js + Contabo recipe.

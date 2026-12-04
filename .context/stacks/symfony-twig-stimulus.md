@@ -146,6 +146,7 @@ Default for the `## Testing` section of `.context/architecture.md` (TDD loop: `.
 ### Auth and Access Model
 
 - Form login at `/login`.
+- The controllers of the entry pages (`.context/coding-conventions/ui.md` → *Account navigation*) start with `if ($this->getUser()) { return $this->redirectToRoute(...); }`, to `/admin`.
 - Roles: `ROLE_ADMIN`, `ROLE_SUPERADMIN` (adjust per project).
 - All `/admin` routes require at least `ROLE_ADMIN`.
 

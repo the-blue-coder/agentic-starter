@@ -194,7 +194,7 @@ Default for the `## Testing` section of `.context/architecture.md` (TDD loop: `.
 - **The JWT is set as an `HttpOnly`, `Secure`, `SameSite=Lax` cookie** (`set_cookies`; enable the cookie token extractor and disable the `authorization_header` one, which is on by default), removed from the response body, with a short `token_ttl`. The frontend and API are on subdomains of one domain, so the cookie's `Domain` comes from `AUTH_COOKIE_DOMAIN`: the narrowest domain covering both (the frontend domain itself when the API is `b.<frontend-domain>`), never one shared with other applications; empty locally. CORS allows credentials for the frontend origin only, and cookie-authenticated or login state-changing requests are rejected when their `Origin` is not allowed (secret or signed webhooks are exempt).
 - **Tokens are revocable**: logout blocklists the token, and a password reset or change invalidates every token of the user (§3.2).
 - Endpoints: `POST /api/login`, `POST /api/logout` (revokes the token and expires the cookie), `GET /api/me`, and with registration `POST /api/register`; password reset by emailed single-use link.
-- Auth guard in `src/proxy.ts` redirects visitors without the session cookie away from the `(dashboard)` route group.
+- Auth guard in `src/proxy.ts`, around the `(dashboard)` route group: `.context/coding-conventions/nextjs.md` → *Authentication*.
 - **Every user-scoped API resource MUST implement `UserScopedInterface`**, so `CurrentUserScopeExtension` scopes its queries to the authenticated user and yields an empty result (never an unfiltered query) when nobody is authenticated. See `.context/coding-conventions/symfony.md` → _Data isolation - user scoping_.
 
 ---
@@ -696,7 +696,7 @@ In `backend/.env.local` and `backend/.env.local.example`, the local origins only
 - **No** → `backend/composer.json` remove `api-platform/core` + `composer update`; delete `backend/config/packages/api_platform.yaml` and `backend/config/routes/api_platform.yaml` if present; remove `#[ApiResource]` + its `use` from all entities.
 
 **i18n / next-intl**:
-- **No** → remove `next-intl` from `frontend/package.json` + `pnpm install`; remove the `withNextIntl` wrapper from `next.config.ts`; remove i18n routing from `frontend/src/proxy.ts` (keep its auth guard, update the guarded paths to the unprefixed routes, and check that a signed-out visit to a dashboard page still redirects); delete `frontend/src/i18n/`, `frontend/messages/`, `frontend/src/app/[locale]/(dashboard)/settings/`; remove the Settings nav entry from `DashboardLayoutClient.tsx`; remove `locale` params/`useTranslations`/`getTranslations`/`[locale]/` segments everywhere under `frontend/src/app/`.
+- **No** → remove `next-intl` from `frontend/package.json` + `pnpm install`; remove the `withNextIntl` wrapper from `next.config.ts`; remove i18n routing from `frontend/src/proxy.ts` (keep its auth guard, update the guarded paths to the unprefixed routes, and check that both of its redirects still work); delete `frontend/src/i18n/`, `frontend/messages/`, `frontend/src/app/[locale]/(dashboard)/settings/`; remove the Settings nav entry from `DashboardLayoutClient.tsx`; remove `locale` params/`useTranslations`/`getTranslations`/`[locale]/` segments everywhere under `frontend/src/app/`.
 
 **Google Analytics**:
 - **No** → delete `frontend/src/components/tracking/GoogleAnalytics.tsx`, its import/usage in `layout.tsx`, `GA_MEASUREMENT_ID` from `lib/shared/constants.ts`, and `NEXT_PUBLIC_GA_MEASUREMENT_ID` from env files.

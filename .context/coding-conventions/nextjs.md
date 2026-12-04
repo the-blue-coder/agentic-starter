@@ -26,8 +26,8 @@ Never add `"use client"` preemptively. Start server-side; only opt into client w
 ### Authentication
 
 - **The backend owns authentication and sets the JWT cookie** (see `security.md` → *Authentication*). The frontend never reads, decodes, or stores the token in JavaScript: no `localStorage`, no cookie written by the client, no `Authorization` header built in the browser.
-- Auth guard lives in one place, Next.js's request interception file (`src/proxy.ts`, or the name the installed version expects). It only checks that the session cookie is present and redirects; the API verifies the token on every request.
-- Browser calls send the cookie (`credentials: "include"`, set once in `api.ts`); Server Components forward it in `server.ts`. A `401` sends the user to the login page (except from the login call itself, which is a form error).
+- Auth guard lives in one place, Next.js's request interception file (`src/proxy.ts`, or the name the installed version expects). It only checks whether the session cookie is present and redirects: a visitor without it away from the signed-in pages, a visitor with it away from the entry pages of `ui.md` → *Account navigation*. The API verifies the token on every request.
+- Browser calls send the cookie (`credentials: "include"`, set once in `api.ts`); Server Components forward it in `server.ts`. A `401` sends the user to the login page (except from the login call itself, which is a form error) with a marker the guard lets through (for example `/login?expired=1`): the stale cookie is still there, so without it the guard would send the user back to the app home in a loop.
 - The signed-in user comes from the API (`GET /api/me`) through one `useSession` query, never from the token.
 
 ### Page titles - section-level metadata
