@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Every dialog animates its opening and its closing on every close path, its behaviour written once in the shared dialog primitive (shadcn `data-state` classes, or a native base dialog with framer-motion `AnimatePresence` at the call site): `ui.md` → *Dialogs - animated open and close*.
+- Every dialog animates its opening and its closing on every close path, its behaviour written once in the shared dialog primitive and nothing removing a dialog before its closing animation ends, in any stack (shadcn `data-state` classes, or a native `<dialog>` base animated in plain CSS; framer-motion `AnimatePresence` only for a React project that already uses it): `ui.md` → *Dialogs - animated open and close*.
 - Signed-in visitors skip the home, login and registration pages: `ui.md` → *Account navigation*, applied in `nextjs.md` → *Authentication* (with a `401` marker against a stale-cookie loop) and the `symfony-twig-stimulus` recipe.
 - A push that changes only agent workflow files (`.context/`, `.claude/`, `.opencode/`, `.githooks/`, `AGENTS.md`, `CLAUDE.md`) no longer deploys: rule "Deploy trigger" in `global.md`, and `paths-ignore` in the example `.github/workflows/deploy.yml`.
 - `/update-projects`, run from the starter only: finds the local projects, plans each one, asks once with the projects sorted by case (up to date, clean update, needs review, skipped), then updates them in parallel, each project kept by the subagent that planned it - clean updates are committed with `[skip ci]` and pushed, so they never deploy; projects with conflicts or questions stay uncommitted for review.
@@ -65,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Check published ports with `docker port`, which works without root, instead of `ss` process names (recipe, `/setup-rolling-deploy`, `/teardown-rolling-deploy`, `/setup-stack`).
 
 ### Fixed
+- `/status`, `/spec` and `/setup-backup` recognize a backup webhook by its name (a backend controller or API resource whose name contains `Backup`), not only at the two paths `/setup-backup` installs, so a project with its own backup is no longer reminded to set one up.
 - Security judges the final code again in the implement workflows: since the reviews run in parallel, `/implement` step 4g (and the `/implement-swarm` and `/implement-queue` recheck) relaunches the security review on the files the convention, performance or SEO reviewer changed, before the re-verification.
 - `/status` and `/init-project` state the project-settings check in the same words as `/spec`'s framing gate: only `Target branch:` needs a concrete value, the other keys may be `-`.
 - Four contradictions between conventions settled: the theme script is a blocking inline `<script>` with `suppressHydrationWarning` on `<html>` (the recipe no longer says `next/script`); a generated multi-part shadcn/ui file keeps its named exports while single components use `export default`; Symfony properties are camelCase, entities included (snake_case columns in the database, existing snake_case projects keep theirs); backend unit tests mirror `src/` under `tests/Unit/`, functional tests go in `tests/Functional/`.

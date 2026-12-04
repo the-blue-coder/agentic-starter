@@ -40,14 +40,16 @@ input, textarea {
 
 - Every dialog (side panel, centered box, confirmation) animates its opening **and** its closing, on every close path: cancel, Escape, close button, and the parent closing it after a save or a confirm. A dialog that pops in or vanishes reads as a glitch.
 - Motion: a side panel slides in from its edge and back out (also when it fills the screen on mobile); a centered box fades in with a slight zoom (from `scale(0.95)`); the backdrop fades. About 250ms to open and 200ms to close, on a decelerating curve such as `cubic-bezier(0.4, 0, 0.2, 1)`. Nothing moves under `prefers-reduced-motion: reduce`.
-- The behaviour lives once, in the shared dialog primitive that every dialog composes - never per dialog. With shadcn/ui `Dialog` / `Sheet`, keep the `data-state` enter/exit classes it ships; never strip them. A project that chose the native `<dialog>` builds one base dialog component that owns `showModal()`, Escape, the backdrop, both animations and waiting for the exit animation (framer-motion `usePresence`) before it unmounts; each call site only wraps its conditional render in `<AnimatePresence>`. The `::backdrop` is animated in CSS (a colocated module, see `tailwind.md`), since framer-motion cannot reach a pseudo-element.
+- The behaviour lives once, in the shared dialog primitive that every dialog composes - never per dialog. Whatever the stack, nothing removes a dialog from the page before its closing animation has finished: close it by toggling its open state, never by removing or unmounting it at once.
+- How each stack meets it, for example: with shadcn/ui `Dialog` / `Sheet`, keep the `data-state` enter/exit classes it ships, never strip them. With the native `<dialog>`, one base component (a React component, a Twig component with its Stimulus controller, ...) owns `showModal()`, Escape, the backdrop and both animations, in plain CSS (`@starting-style` and `transition-behavior: allow-discrete`, `::backdrop` included; a colocated module where the stack has one, see `tailwind.md`), so no animation library is needed. A React project that already uses framer-motion may instead let the base wait for its exit with `usePresence`, each call site wrapping its conditional render in `<AnimatePresence>`.
 
 ```tsx
+// Example in React - the same contract holds in any stack
 // ❌ wrong - the dialog leaves the page instantly, no closing animation
 {isOpen && <ConfirmDialog onCancel={handleClose} />}
 
-// ✅ correct - the shared base plays its exit animation before React removes it
-<AnimatePresence>{isOpen && <ConfirmDialog onCancel={handleClose} />}</AnimatePresence>
+// ✅ correct - the shared base stays on the page and animates both ways
+<ConfirmDialog open={isOpen} onCancel={handleClose} />
 ```
 
 ### Delete confirmation modals
@@ -230,7 +232,7 @@ A field for a write-only secret the server keeps (API key, access token, webhook
 | Build a Button / Dialog / Select from scratch | `pnpm dlx shadcn@latest add <component>` |
 | Inline SVG icon | `import { X } from "lucide-react"`, or `createLucideIcon` in `lib/icons/` when lucide has no fitting icon |
 | Non-button clickable with async action | `pointer-events-none opacity-40` + `onClick={!isLoading ? handleX : undefined}` |
-| A dialog that appears or disappears without motion | Shared dialog primitive animating both ways: shadcn `data-state` classes, or the native base dialog + `<AnimatePresence>` at the call site |
+| A dialog that appears or disappears without motion | Shared dialog primitive animating both ways and left on the page until its exit animation ends: shadcn `data-state` classes, or a native `<dialog>` base animated in CSS |
 | `<Input type="date">` | `<DatePickerInput>` |
 | `<Input type="time">` | `<TimePickerInput>` |
 | SelectContent dropdown width ≠ trigger | Add `position="popper"` to `<SelectContent>` |

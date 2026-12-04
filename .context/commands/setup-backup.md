@@ -36,7 +36,7 @@ For any other engine (SQL Server, MongoDB, SQLite, ...), the dump is the only en
 
 Find the backend compose service name (`backend`, or `backend_a` under rolling deploy) and use it wherever a command below says `<backend-service>`.
 
-Look for the webhook: `backend/src/ApiResource/BackupRun.php` (Mode A) or `backend/src/Controller/Webhook/BackupController.php` (Mode B). If it exists, stop and tell the user:
+Look for a backup webhook in the backend: `backend/src/ApiResource/BackupRun.php` (Mode A), `backend/src/Controller/Webhook/BackupController.php` (Mode B), or a project's own controller or API resource whose name contains `Backup`. If one exists, stop and tell the user:
 > Backup is already configured on this project. Nothing to do.
 
 ---
