@@ -53,7 +53,7 @@ Set `iteration = 1` and `pending_fixes = none`.
 Launch a subagent (foreground - you need its result before reviewing) with this prompt:
 
 > Read `.context/commands/dev.md`. Since you start with a fresh context, first read its Step 1 files yourself, then execute Steps 6 through 10 (load layer-specific context, implement, verify, update CHANGELOG.md, record the test map) for the spec at `<spec file path>`. Do not do Steps 1-5 (spec selection, confirmation, marking in-progress, delegation) - that has already been done.
-> In Step 10, run the full `Typecheck command:` and the lint, but not the full `Test command:`. Run only the tests related to your changes instead: the test files of the modules you created or changed, and the tests that import them. The verifier runs the full suites right after you.
+> In Step 10, run the full `Typecheck command:` and the lint, but not the full `Test command:`: run the "fix outside a cycle" scope of "Run scope per step" in `.context/coding-conventions/tdd.md` instead. The verifier runs the full suites right after you.
 > [If `pending_fixes` is not `none`:] The previous review pass found these gaps - fix them specifically, then re-run the Step 8 sanity check: `<pending_fixes>`.
 > Report back: files created/modified, any deviations from the spec and why, and any open questions.
 
@@ -70,8 +70,6 @@ First record a fingerprint of the worktree state, covering tracked and untracked
 Then launch the convention, performance, security and, when it applies, SEO reviewers together, as background subagents in one message. Wait for all of their reports before 4g. Add these rules to each reviewer's prompt:
 - **Own domain only.** Fix only violations in your own domain.
 - **Re-read before editing.** Another reviewer may be editing the same worktree, so re-read a file right before you edit it.
-- **No full suites.** Never run the full `Test command:`. After your fixes, run only the static analysis and lint for the layers you changed, plus the tests related to the files you changed.
-- **Nothing changed, nothing run.** A reviewer that changes nothing runs no tests.
 
 ### 4c - Spawn the convention-review subagent
 
@@ -109,7 +107,7 @@ Then record the new fingerprint: the re-verification below covers the edits of e
 
 **Scoped re-verification.** Relaunch the `spec-verifier` subagent as in 4b, scoped as below; its report replaces the 4b report. Give it the list of files the reviewers changed: `git diff --name-only <old tree> <new tree>`. Its scope depends on those files:
 - **Documentation only.** When only documentation, `.context` files or spec text changed, it confirms that no code, test, config or env file is among them and runs no tests.
-- **Otherwise, always:** the full `Typecheck command:` and the lint, the tests related to the changed files (their own test files and the tests that import them), every acceptance criterion whose code, tests or test-map entry includes a changed file, and the neutralization check for every selected criterion whose guarding code or test is in a changed file.
+- **Otherwise, always:** the full `Typecheck command:` and the lint, the "fix outside a cycle" test scope of "Run scope per step" in `.context/coding-conventions/tdd.md` for the changed files, every acceptance criterion whose code, tests or test-map entry includes a changed file, and the neutralization check for every selected criterion whose guarding code or test is in a changed file.
 - **Full `Test command:` only when a changed file is shared.** That means a config or env file, a migration, a module imported across many features (shared libraries, base classes, framework wiring), or any file whose consumers it cannot list with confidence. When in doubt, it runs the full suite.
 
 Its report states the scope it chose and why: the changed files, and whether the full suite ran.

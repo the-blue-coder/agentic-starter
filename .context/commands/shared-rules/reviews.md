@@ -28,7 +28,7 @@ If there are no files at all, report "No changes to review" and stop.
 
 ## Summary table
 
-After all fixes, output a concise table:
+After all fixes, run the static analysis and lint of the layers you changed and the "fix outside a cycle" test scope of "Run scope per step" in `.context/coding-conventions/tdd.md`. Then output a concise table:
 
 | File | Violations found | Fixed |
 |------|-----------------|-------|
