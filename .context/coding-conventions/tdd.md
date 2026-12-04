@@ -43,10 +43,11 @@ Test runs are the slowest part of the loop, so each step runs the narrowest scop
 | --- | --- |
 | Red / Green / Refactor | The test file of the criterion being worked on (filter by name when it helps) |
 | After the last cycle of a criterion | The test files of that criterion's unit |
-| A fix outside a cycle (a review fix, a re-verification, an implementer whose suites a verifier runs next) | Only the changed files' tests: the test files you created or edited, plus the test file that mirrors each source file you edited. Never the tests that merely import them, never the full suite. Nothing changed, nothing run |
+| A fix outside a cycle (a review fix, an implementer whose suites a verifier runs next) | Only the changed files' tests: the test files you created or edited, plus the test file that mirrors each source file you edited. Never the tests that merely import them, never the full suite. Nothing changed, nothing run |
+| Safety net after those fixes (the re-verification, the end of the quick path's reviews) | Once, by one agent: the changed files' tests plus the tests that import them, directly or through other modules, so a fix that breaks a consumer is caught. Nothing changed, nothing run |
 | Final check (`dev.md` Step 10) | The full suite and the typecheck, once |
 
-Never run the full suite or the typecheck inside a cycle. Every agent that did not write the code under test runs the "fix outside a cycle" scope, so slow suites (backend integration and functional tests above all) run once per workflow, not once per agent. The `Command` column of `## Testing` in `.context/architecture.md` must therefore show how to run a single test file or test name, not only the whole suite.
+Never run the full suite or the typecheck inside a cycle. Agents that fix code they did not write run the "fix outside a cycle" scope and a single safety net widens it once afterwards, so slow suites (backend integration and functional tests above all) run once per workflow, not once per agent. The `Command` column of `## Testing` in `.context/architecture.md` must therefore show how to run a single test file or test name, not only the whole suite.
 
 ## Acceptance criteria drive the cycles
 
