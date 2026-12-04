@@ -18,10 +18,12 @@ Take the change from `$ARGUMENTS`. When it is empty or refers to the conversatio
 
 - `git -C D:/Me/Projects/.agentic-starter status --short`: if the working tree holds uncommitted changes that are not yours, stop and report them instead of mixing them into this commit.
 - Note the current branch (`git branch --show-current`) and confirm `origin` exists.
-- Read the starter files the change belongs in (conventions in `.context/coding-conventions/`, commands in `.context/commands/` with their wrappers, stack recipes in `.context/stacks/`, templates, `docs/`, `README.md`), and find every place that already states the rule so it is changed everywhere at once and never contradicts itself.
+- Read the starter files the change belongs in (conventions in `.context/coding-conventions/`, commands in `.context/commands/` with their wrappers, stack recipes in `.context/stacks/`, templates, `docs/`, `README.md`), and find every place that already states or paraphrases the rule: Step 3 leaves it in one of them.
 
 ## Step 3 - Apply the change
 
+- **Keep it DRY.** Each rule has one home, the file that owns the topic; every other place points to it (file, plus section or step) and never restates or summarizes it, since copies drift apart. Move any nuance a copy holds into the home before replacing that copy, extend an existing rule rather than adding a neighbour, and say a rule shared by several steps once above them. Then reread the diff for repetitions.
+  ❌ "follow the review rules of `implement.md` (fix only your domain, run no full suite)" ✅ "follow the review rules of `implement.md`, section ..."
 - **Write it generically.** The starter serves every future project: never name the current project, its domain, its brand or its real values. Use the starter's placeholders and examples (`[project_slug]`, `APP_NAME`, "for example ...").
 - **Write preferences, not versions.** A convention states what we prefer whatever the release; file names, APIs and snippets are examples (see "Preferences, not versions" in `global.md`). Never tie a rule or a command to one version: name a version only for a gotcha that exists in it alone. ❌ "Use the v4 shorthand" ✅ "Use the shortest syntax the installed version offers".
 - **Stack recipes** write no version number to install: they take the current stable (or LTS) release and say to check snippets against its documentation. The generated project still gets lockfiles and explicit image tags, never `latest` or `lts`.
@@ -31,7 +33,7 @@ Take the change from `$ARGUMENTS`. When it is empty or refers to the conversatio
 - Follow the starter's own conventions for the files you touch (headings, tables, wording, line endings).
 - A **new command** gets its body and frontmatter in `.context/commands/<name>.md`, plus its row in `docs/commands.md`, the only page that describes commands. A new or changed subagent lives in `.context/agents/<name>.md`. After either, run `bash .context/scripts/sync-wrappers.sh` to regenerate the `.claude/` and `.opencode/` wrappers, and stage them with the change.
 - Update `README.md` whenever the change makes it wrong or incomplete: its Summary (what the starter is, the lifecycle table, the commands and paths it cites) and its Documentation table (a page added, removed or renamed in `docs/`).
-- Add one line to `CHANGELOG.md` under `## [Unreleased]` (in the matching `### Added`, `### Changed`, `### Removed` or `### Fixed` section) saying what changed and where.
+- Add one line to `CHANGELOG.md` under `## [Unreleased]` (in the matching `### Added`, `### Changed`, `### Removed` or `### Fixed` section) saying what changed and where. When an unreleased line already covers the same change, update it instead.
 
 ## Step 4 - Commit and push the starter directly
 

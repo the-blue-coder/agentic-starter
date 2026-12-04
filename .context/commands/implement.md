@@ -75,13 +75,13 @@ Then launch the convention, performance, security and, when it applies, SEO revi
 
 ### 4c - Spawn the convention-review subagent
 
-Launch a subagent (background, together with the other reviewers - agent type: `convention-reviewer`) with this prompt:
+Launch a subagent (agent type: `convention-reviewer`) with this prompt:
 
 > Read `.context/commands/review-changes.md` and follow its instructions (scope: whatever this spec touches - frontend, backend, or all) to check and fix convention violations in the files changed by this feature. Report back the summary table.
 
 ### 4d - Spawn the performance-review subagent
 
-Launch a subagent (background, together with the other reviewers - agent type: `performance-reviewer`) with this prompt:
+Launch a subagent (agent type: `performance-reviewer`) with this prompt:
 
 > Read `.context/commands/review-performance.md` and execute Steps 1 through 6 (load performance conventions, collect changed files, applicability check, analyze and fix violations, and report) for the files changed by this feature. Do NOT do Step 7 (manual check reminder). Report back the summary table.
 
@@ -89,13 +89,13 @@ Launch a subagent (background, together with the other reviewers - agent type: `
 
 Only when the spec has `seo: true` (for a legacy spec without the flag: `SEO: no` means false, `yes` means true, `hybrid` is true only when the spec adds or changes a page or area inside `SEO public scope:`). Otherwise skip this step entirely: do not launch the subagent and do not mention SEO in the evaluation, the report, or the final message.
 
-Launch a subagent (background, together with the other reviewers - agent type: `seo-reviewer`) with this prompt:
+Launch a subagent (agent type: `seo-reviewer`) with this prompt:
 
 > Read `.context/commands/review-seo.md` and execute Steps 1 through 6 (read the SEO setting, collect changed files, applicability check, analyze and fix violations, and report) for the files changed by this feature. If the review finds nothing in scope it returns "Not applicable" silently: do not list it in the report. Do NOT do Step 7 (manual check reminder). Report back the summary table.
 
 ### 4f - Spawn the security-review subagent
 
-Launch a subagent (background, together with the other reviewers - agent type: `security-reviewer`) with this prompt:
+Launch a subagent (agent type: `security-reviewer`) with this prompt:
 
 > Read `.context/commands/review-security.md` and execute Steps 1 through 6 (load security conventions, collect changed files, analyze and fix violations, and report) for the files changed by this feature. Do NOT do Step 7 (manual check reminder) or Step 8 (local target-branch handoff) - the caller handles those. Report back the summary table.
 
