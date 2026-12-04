@@ -29,7 +29,7 @@ Read `.context/commands/autonomous-mode.md`, `.context/commands/implement-swarm.
   4. **Review.** Run the reviewer sequence, report registration, fix rounds and five-round cap of swarm Phase 4 for this spec only (an excluded spec never stops the queue: see step 5). Reviewers diff against `review_base` instead of `<base-sha>` so they judge only this spec's changes.
   5. **Failure.** After a spec is excluded (see autonomous mode), continue the queue from the last passed spec's state. If a later spec depends on the excluded one it will most likely be excluded too; record that as its reason.
 
-  Only one worker or reviewer runs at a time. Update the manifest before and after every step.
+  Only one spec is worked on at a time; within it, the reviewers run in parallel as in swarm Phase 4. Update the manifest before and after every step.
 - **Final integration:** the last passed spec's worktree already holds the complete cumulative result, so no patch integration is needed. Treat it as the integration worktree and run swarm Phase 5 steps 4 to 6 there against `<base-sha>`, with role `integration` and the passed spec IDs as the selected specs.
 - **Transfer and cleanup:** identical to swarm Phases 6 and 7, transferring from that final worktree.
 - **Report:** deliver the final report of `.context/commands/autonomous-mode.md`, listing specs in the order they ran.
