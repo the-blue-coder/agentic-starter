@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Every dialog animates its opening and its closing on every close path, its behaviour written once in the shared dialog primitive (shadcn `data-state` classes, or a native base dialog with framer-motion `AnimatePresence` at the call site): `ui.md` → *Dialogs - animated open and close*.
 - Signed-in visitors skip the home, login and registration pages: `ui.md` → *Account navigation*, applied in `nextjs.md` → *Authentication* (with a `401` marker against a stale-cookie loop) and the `symfony-twig-stimulus` recipe.
 - A push that changes only agent workflow files (`.context/`, `.claude/`, `.opencode/`, `.githooks/`, `AGENTS.md`, `CLAUDE.md`) no longer deploys: rule "Deploy trigger" in `global.md`, and `paths-ignore` in the example `.github/workflows/deploy.yml`.
 - `/update-projects`, run from the starter only: finds the local projects, plans each one, asks once with the projects sorted by case (up to date, clean update, needs review, skipped), then updates them in parallel, each project kept by the subagent that planned it - clean updates are committed with `[skip ci]` and pushed, so they never deploy; projects with conflicts or questions stay uncommitted for review.

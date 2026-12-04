@@ -36,6 +36,20 @@ input, textarea {
 
 ## UI Patterns
 
+### Dialogs - animated open and close
+
+- Every dialog (side panel, centered box, confirmation) animates its opening **and** its closing, on every close path: cancel, Escape, close button, and the parent closing it after a save or a confirm. A dialog that pops in or vanishes reads as a glitch.
+- Motion: a side panel slides in from its edge and back out (also when it fills the screen on mobile); a centered box fades in with a slight zoom (from `scale(0.95)`); the backdrop fades. About 250ms to open and 200ms to close, on a decelerating curve such as `cubic-bezier(0.4, 0, 0.2, 1)`. Nothing moves under `prefers-reduced-motion: reduce`.
+- The behaviour lives once, in the shared dialog primitive that every dialog composes - never per dialog. With shadcn/ui `Dialog` / `Sheet`, keep the `data-state` enter/exit classes it ships; never strip them. A project that chose the native `<dialog>` builds one base dialog component that owns `showModal()`, Escape, the backdrop, both animations and waiting for the exit animation (framer-motion `usePresence`) before it unmounts; each call site only wraps its conditional render in `<AnimatePresence>`. The `::backdrop` is animated in CSS (a colocated module, see `tailwind.md`), since framer-motion cannot reach a pseudo-element.
+
+```tsx
+// ❌ wrong - the dialog leaves the page instantly, no closing animation
+{isOpen && <ConfirmDialog onCancel={handleClose} />}
+
+// ✅ correct - the shared base plays its exit animation before React removes it
+<AnimatePresence>{isOpen && <ConfirmDialog onCancel={handleClose} />}</AnimatePresence>
+```
+
 ### Delete confirmation modals
 
 - Always reuse generic `<DeleteModal>` - never one-off inline modals.
@@ -216,6 +230,7 @@ A field for a write-only secret the server keeps (API key, access token, webhook
 | Build a Button / Dialog / Select from scratch | `pnpm dlx shadcn@latest add <component>` |
 | Inline SVG icon | `import { X } from "lucide-react"`, or `createLucideIcon` in `lib/icons/` when lucide has no fitting icon |
 | Non-button clickable with async action | `pointer-events-none opacity-40` + `onClick={!isLoading ? handleX : undefined}` |
+| A dialog that appears or disappears without motion | Shared dialog primitive animating both ways: shadcn `data-state` classes, or the native base dialog + `<AnimatePresence>` at the call site |
 | `<Input type="date">` | `<DatePickerInput>` |
 | `<Input type="time">` | `<TimePickerInput>` |
 | SelectContent dropdown width ≠ trigger | Add `position="popper"` to `<SelectContent>` |
