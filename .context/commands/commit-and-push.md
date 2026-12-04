@@ -63,7 +63,7 @@ Write one commit-message line following these rules:
 
 The commit message is the plain `-m` string only. No trailers, `Co-Authored-By`, `Generated with`, or AI attribution.
 
-**Starter check.** When any URL from `git remote get-url --push --all origin` contains `the-blue-coder/agentic-starter` (ignoring case), this push publishes to the public starter: before committing, apply the check of `.context/commands/update-starter.md` Step 4, item 2. If it blocks, do not commit or push.
+**Starter check.** When any URL from `git remote get-url --push --all origin` contains `the-blue-coder/agentic-starter` (ignoring case), this push publishes to the public starter: before committing, apply the check of `.context/commands/update-starter.md` Step 4, item 2, and confirm the diff meets "Starter changes are DRY" and "The starter's README and docs always follow" in `.context/ai-workflow-entrypoint.md`. If any check blocks, do not commit or push: report the secret's file and kind, the repeated rule and its copies, or the stale `README.md` or `docs/` passage.
 
 Confirm again that `git branch --show-current` is the branch resolved in Step 1. Then, and only because the user directly invoked this command, commit the staged changes and push the current branch:
 
@@ -80,7 +80,7 @@ Report one concise line:
 
 - Successful push: `pushed <hash> - <message>`.
 - No changes: `nothing to commit; no push was made`.
-- Blocked by the starter check: `not committed: <file or commit> adds <kind of value>`, never repeating a secret.
+- Blocked by the starter check: `not committed: <file or commit> adds <kind of value>`, never repeating a secret, `not committed: <rule> is repeated in <files>`, or `not committed: <README.md or docs page> is stale: <what>`.
 - Push failed after commit: `committed <hash> - <message>; push failed: <reason>`.
 
 There is no PR creation, PR confirmation, remote feature-branch push, post-merge invocation, or worktree cleanup in this command. The worktree and feature branch are removed by the verified local-main handoff before the user reviews the target-branch changes.

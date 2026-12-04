@@ -22,8 +22,7 @@ Take the change from `$ARGUMENTS`. When it is empty or refers to the conversatio
 
 ## Step 3 - Apply the change
 
-- **Keep it DRY.** Each rule has one home, the file that owns the topic; every other place points to it (file, plus section or step) and never restates or summarizes it, since copies drift apart. Move any nuance a copy holds into the home before replacing that copy, extend an existing rule rather than adding a neighbour, and say a rule shared by several steps once above them. Then reread the diff for repetitions.
-  ❌ "follow the review rules of `implement.md` (fix only your domain, run no full suite)" ✅ "follow the review rules of `implement.md`, section ..."
+- **Keep it DRY,** as "Starter changes are DRY" in `.context/ai-workflow-entrypoint.md` requires.
 - **Write it generically.** The starter serves every future project: never name the current project, its domain, its brand or its real values. Use the starter's placeholders and examples (`[project_slug]`, `APP_NAME`, "for example ...").
 - **Write preferences, not versions.** A convention states what we prefer whatever the release; file names, APIs and snippets are examples (see "Preferences, not versions" in `global.md`). Never tie a rule or a command to one version: name a version only for a gotcha that exists in it alone. ❌ "Use the v4 shorthand" ✅ "Use the shortest syntax the installed version offers".
 - **Stack recipes** write no version number to install: they take the current stable (or LTS) release and say to check snippets against its documentation. The generated project still gets lockfiles and explicit image tags, never `latest` or `lts`.
@@ -31,9 +30,8 @@ Take the change from `$ARGUMENTS`. When it is empty or refers to the conversatio
 - **`security.md` reaches new projects only** (a workflow update never changes a project's copy): a security rule existing projects need goes in a workflow-owned convention (the stack file or `global.md`), and the report says which projects get it.
 - **Write it explicitly.** A rule says what to do, what never to do, and why in one line, with a ❌/✅ example when it is a code rule and a Quick Reference row when the file has one.
 - Follow the starter's own conventions for the files you touch (headings, tables, wording, line endings).
-- A **new command** gets its body and frontmatter in `.context/commands/<name>.md`, plus its row in `docs/commands.md`, the only page that describes commands. A new or changed subagent lives in `.context/agents/<name>.md`. After either, run `bash .context/scripts/sync-wrappers.sh` to regenerate the `.claude/` and `.opencode/` wrappers, and stage them with the change.
-- Update `README.md` whenever the change makes it wrong or incomplete: its Summary (what the starter is, the lifecycle table, the commands and paths it cites) and its Documentation table (a page added, removed or renamed in `docs/`).
-- Add one line to `CHANGELOG.md` under `## [Unreleased]` (in the matching `### Added`, `### Changed`, `### Removed` or `### Fixed` section) saying what changed and where. When an unreleased line already covers the same change, update it instead.
+- A **new command** gets its body and frontmatter in `.context/commands/<name>.md`. A new or changed subagent lives in `.context/agents/<name>.md`. After either, run `bash .context/scripts/sync-wrappers.sh` to regenerate the `.claude/` and `.opencode/` wrappers, and stage them with the change.
+- Update `README.md`, `docs/` and `CHANGELOG.md` as "The starter's README and docs always follow" in `.context/ai-workflow-entrypoint.md` requires.
 
 ## Step 4 - Commit and push the starter directly
 

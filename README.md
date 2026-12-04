@@ -47,7 +47,7 @@ A complete overview of the starter for readers who want everything in one place.
 
 - **A tooling layer, not an application.** No app code: persistent project context (`.context/`), slash commands, specialized subagents, hooks, and conventions that make a coding agent work spec first.
 - **Spec-Driven Development.** Nothing consequent is built without a written spec, and every spec is verified against its acceptance criteria.
-- **Tool-agnostic.** The canonical logic lives once in `.context/commands/` and `.context/agents/`; `.context/scripts/sync-wrappers.sh` generates the thin wrappers for Claude Code (`.claude/`) and OpenCode (`.opencode/`).
+- **Tool-agnostic.** The canonical logic lives once in `.context/commands/` and `.context/agents/`; `.context/scripts/sync-wrappers.sh` generates the thin wrappers for Claude Code (`.claude/`) and OpenCode (`.opencode/`). Rules shared by several commands live once in `.context/commands/shared-rules/`.
 - **Local and user-controlled Git.** No pull requests. Verified work lands uncommitted on your local target branch; only your direct `/commit-and-push` commits and pushes.
 - **Guided by two layers of rules.** An Absolute Directive (think before coding, simplicity first, surgical changes, goal-directed execution) and stack conventions, enforced by automatic reviews.
 
@@ -57,7 +57,7 @@ A complete overview of the starter for readers who want everything in one place.
 | --- | --- | --- |
 | 1. Install | Once per project | Clone the starter for a new project, or copy its files into an existing one, then run `/init-project` |
 | 2. Framing | Once per project | `/init-project` → `/prd` → `/architecture` → `/setup-stack` → `/setup-backup` (strongly recommended for projects with a database) → `/design-system` (UI projects). `/spec` stays blocked until it is complete |
-| 3. Features | Every feature | `/spec` → `/implement` (or `/implement-queue` / `/implement-swarm` for several specs). Implementation, spec verification, then the reviews, looped up to 5 times until clean |
+| 3. Features | Every feature | `/spec` → `/implement` (or `/implement-queue` / `/implement-swarm` for several specs). Implementation, spec verification, then the reviews in parallel, looped up to 5 times until clean; the full test suites run once, in the verification |
 | 4. Quick fixes | Small changes (≤ 3 files, no new feature) | Write the code directly; the agent then runs `/review-changes`, `/review-performance`, `/review-seo` (only on SEO-flagged work), and `/review-security` |
 | 5. Handoff | After every verified change | The changes sit uncommitted on the target branch; you review with VS Code or `git diff HEAD`, then invoke `/commit-and-push` |
 | 6. Inspect | Any time | `/status` shows the framing state and every spec's pipeline stage, read-only |
