@@ -6,23 +6,23 @@ allowed-tools: Read, Write, Edit, Bash, Glob, Grep, Agent
 
 Implement two or more existing feature specs concurrently and autonomously. The primary agent is the batch orchestrator; it launches one worker per spec, integrates their uncommitted diffs, and hands the complete reviewed result to the configured local target branch.
 
-**This command is autonomous.** Follow `.context/commands/autonomous-mode.md` for the whole run. For specs that must be built one after another because they depend on each other, use `/implement-queue` instead.
+**This command is autonomous.** Follow `.context/commands/shared-rules/autonomous-mode.md` for the whole run. For specs that must be built one after another because they depend on each other, use `/implement-queue` instead.
 
 This workflow creates no commits, pushes, remote branches, or pull requests. Because the per-spec branches intentionally contain no commits, integration is patch-based in a temporary integration worktree, not `git merge --no-commit`. The final target checkout receives uncommitted, unstaged changes for the user's local review. Only a later direct `/commit-and-push` invocation authorizes a commit or push.
 
 Arguments:
 
-- `/implement-swarm <spec-id-or-file> <spec-id-or-file> [...]` starts a batch. Require at least two distinct exact spec IDs or validated local spec file paths/`file:` URIs. Follow `.context/commands/spec-selector-resolution.md`; do not accept fuzzy name fragments in a batch. If no selectors are supplied, select every eligible `todo` spec in ID order (at least two required) and list them in the final report.
+- `/implement-swarm <spec-id-or-file> <spec-id-or-file> [...]` starts a batch. Require at least two distinct exact spec IDs or validated local spec file paths/`file:` URIs. Follow `.context/commands/shared-rules/spec-selector-resolution.md`; do not accept fuzzy name fragments in a batch. If no selectors are supplied, select every eligible `todo` spec in ID order (at least two required) and list them in the final report.
 - `/implement-swarm resume <batch-id>` resumes the recorded batch. Require exactly one safe batch ID after `resume`; it must not start a new batch in the same invocation.
 
-Read `.context/commands/autonomous-mode.md`, `.context/ai-workflow-entrypoint.md`, `.context/project-settings.md`, `.context/project-overview.md`, `.context/architecture.md`, `.context/coding-conventions/global.md`, `.context/coding-conventions/security.md`, `.context/commands/spec-selector-resolution.md`, and the selected specs before proceeding.
+Read `.context/commands/shared-rules/autonomous-mode.md`, `.context/ai-workflow-entrypoint.md`, `.context/project-settings.md`, `.context/project-overview.md`, `.context/architecture.md`, `.context/coding-conventions/global.md`, `.context/coding-conventions/security.md`, `.context/commands/shared-rules/spec-selector-resolution.md`, and the selected specs before proceeding.
 
 ## Phase 1 - Preflight
 
 For a new batch:
 
 1. Confirm shared framing is complete using the same gate as `/spec`. Resolve `Target branch:` (default `main`) and locate its primary checkout. Run this command from that checkout. Do not switch branches or alter the remote.
-2. Resolve every argument into a spec ID using `.context/commands/spec-selector-resolution.md`; file URLs and absolute paths must resolve to direct spec files in this primary checkout. Require at least two distinct resulting IDs. Before using an ID in a path, require it to match `^[A-Za-z0-9][A-Za-z0-9._-]*$` and reject `.` or `..`; this keeps it a single safe path component. Each validated ID must exist as `.context/feature-specs/<spec-id>.md`, have `status: todo`, and have every required UI design reference or explicit prose-only approval. This initial version does not batch specs already in progress or completed specs.
+2. Resolve every argument into a spec ID using `.context/commands/shared-rules/spec-selector-resolution.md`; file URLs and absolute paths must resolve to direct spec files in this primary checkout. Require at least two distinct resulting IDs. Before using an ID in a path, require it to match `^[A-Za-z0-9][A-Za-z0-9._-]*$` and reject `.` or `..`; this keeps it a single safe path component. Each validated ID must exist as `.context/feature-specs/<spec-id>.md`, have `status: todo`, and have every required UI design reference or explicit prose-only approval. This initial version does not batch specs already in progress or completed specs.
 3. Before creating the manifest or any worktree, confirm this agent runtime can launch and monitor at least two implementation subagents concurrently. If it cannot, stop without changing files or Git state; do not silently run the requested parallel batch sequentially.
 4. Refuse to start if any other spec is `in-progress`, any feature worktree or `feature/<spec-id>` branch is already active, or an incomplete batch manifest exists. Do not guess whether existing work belongs to this batch.
 5. Require the primary checkout to be on `Target branch:` and at its current `HEAD` throughout the run. The target checkout may contain only the selected specs' planning files/design directories and their entries in `.context/progress-tracker.md`; no staged changes or unrelated edits are allowed. Record the SHA-256 and kind of every allowed pre-existing changed path in `preflight_paths`. Do not stash, reset, switch, pull, or overwrite anything.
@@ -121,7 +121,7 @@ Clean up only after the complete target transfer has been verified and recorded.
 5. After all recorded worktrees and branches are confirmed absent and target hashes remain verified, remove only the registered artifacts whose current SHA-256 still matches the manifest. Before deleting an artifact, set its cleanup state to `removing`; verify and remove its final file and registered `.tmp` sibling, then set the state to `complete`. On resume, accept both files as absent only if cleanup is `removing` or `complete`. Preserve any artifact with a different hash and any unregistered file; stop and report it. Delete the manifest last and remove the now-empty batch state directory.
 6. Restore the project's runtime to the primary checkout, as in step 7 of the `/dev` handoff.
 
-When cleanup succeeds, deliver the final report defined in `.context/commands/autonomous-mode.md`. State that the combined changes are on the configured target branch, uncommitted and unstaged, and that only the user's later direct `/commit-and-push` invocation can commit and push.
+When cleanup succeeds, deliver the final report defined in `.context/commands/shared-rules/autonomous-mode.md`. State that the combined changes are on the configured target branch, uncommitted and unstaged, and that only the user's later direct `/commit-and-push` invocation can commit and push.
 
 ## Resume behavior
 

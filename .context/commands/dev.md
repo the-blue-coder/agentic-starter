@@ -22,7 +22,7 @@ Read:
 - `.context/architecture.md`
 - `.context/coding-conventions/global.md`
 - `.context/coding-conventions/security.md`
-- `.context/commands/spec-selector-resolution.md`
+- `.context/commands/shared-rules/spec-selector-resolution.md`
 
 ---
 
@@ -34,7 +34,7 @@ List all files in `.context/feature-specs/` and read the `status:` frontmatter f
 > No specs to implement. Run `/spec` first to define a feature, then come back.
 Stop.
 
-**If `$ARGS` is provided**, resolve it using `.context/commands/spec-selector-resolution.md`, then jump to Step 4.
+**If `$ARGS` is provided**, resolve it using `.context/commands/shared-rules/spec-selector-resolution.md`, then jump to Step 4.
 
 **Otherwise**, display the menu in two sections:
 

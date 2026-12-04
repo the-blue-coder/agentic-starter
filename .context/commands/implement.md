@@ -16,13 +16,13 @@ Read:
 - `.context/ai-workflow-entrypoint.md`
 - `.context/project-overview.md`
 - `.context/architecture.md`
-- `.context/commands/spec-selector-resolution.md`
+- `.context/commands/shared-rules/spec-selector-resolution.md`
 
 Before `/implement`, inspect `.worktrees/.parallel-batches/`. If an incomplete manifest exists, stop and require `resume <batch-id>` on the command that started it (`/implement-swarm` or `/implement-queue`).
 
 Find the specs as in `/dev` Step 2, including its "No specs to implement" stop.
 
-If `$ARGS` is provided, resolve it using `.context/commands/spec-selector-resolution.md`, then jump to Step 2.
+If `$ARGS` is provided, resolve it using `.context/commands/shared-rules/spec-selector-resolution.md`, then jump to Step 2.
 
 Otherwise, display the menu (In progress / Todo sections, same format as `/dev`), ask **Which feature do you want to implement? (enter a menu number, spec ID/name, or provide a local spec file)**, and wait for the answer.
 

@@ -13,7 +13,7 @@ affects: [[Implementation workflows]]
 
 ## Decision
 
-Replace `/parallel-implement` with `/implement-swarm` (parallel) and add `/implement-queue` (series), both autonomous under `.context/commands/autonomous-mode.md`: the agent decides open questions and records them, sets failed specs aside instead of blocking the batch, never commits or pushes, and ends with a decision report. The manifest, worktrees, patch integration, transfer, and resume machinery of the parallel ADR are kept unchanged.
+Replace `/parallel-implement` with `/implement-swarm` (parallel) and add `/implement-queue` (series), both autonomous under `.context/commands/shared-rules/autonomous-mode.md`: the agent decides open questions and records them, sets failed specs aside instead of blocking the batch, never commits or pushes, and ends with a decision report. The manifest, worktrees, patch integration, transfer, and resume machinery of the parallel ADR are kept unchanged.
 
 ## Why not something else
 

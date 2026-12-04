@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `disable-model-invocation: true` in a command's frontmatter keeps Claude from starting it on its own; `/commit-and-push` uses it.
 
 ### Changed
+- Rules shared by several commands live in `.context/commands/shared-rules/`: `autonomous-mode.md` and `spec-selector-resolution.md` move there, and the new `reviews.md` holds the delegation, worktree resolution, changed-file collection, summary table and batch ending the four review commands used to copy; `/review-changes` no longer reminds the user in batch mode.
 - `/update-starter` keeps the starter DRY: each rule has one home that other places point to without restating it, the diff is reread for repetitions, and an unreleased changelog line covering the same change is updated instead of doubled.
 - Faster implement workflows: the `/implement` implementer runs only the tests related to its changes (plus typecheck and lint) and leaves the full suites to the verifier; the convention, performance, security and SEO reviewers run in parallel, each testing only the files it changed (also in `/implement-swarm` and `/implement-queue`); the re-verification of their edits is scoped to the changed files, with no tests for a documentation-only change, the full suite only when a shared file changed or in doubt, and an e2e journey only when a changed file is part of it.
 - First real `/update-projects` run: each planning subagent gets its own clone directory and keeps its scratch files there (they overwrote each other in the shared folder), file lists drop carriage returns, `update-starter.md` is stated as workflow-owned (projects run it), and a clean update restores `.githooks/pre-commit`'s executable bit that Windows checkouts drop (a project left for review gets the command in the report).
@@ -58,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Check published ports with `docker port`, which works without root, instead of `ss` process names (recipe, `/setup-rolling-deploy`, `/teardown-rolling-deploy`, `/setup-stack`).
 
 ### Fixed
+- `/status` and `/init-project` state the project-settings check in the same words as `/spec`'s framing gate: only `Target branch:` needs a concrete value, the other keys may be `-`.
 - Four contradictions between conventions settled: the theme script is a blocking inline `<script>` with `suppressHydrationWarning` on `<html>` (the recipe no longer says `next/script`); a generated multi-part shadcn/ui file keeps its named exports while single components use `export default`; Symfony properties are camelCase, entities included (snake_case columns in the database, existing snake_case projects keep theirs); backend unit tests mirror `src/` under `tests/Unit/`, functional tests go in `tests/Functional/`.
 - `/implement-swarm` no longer stops at transfer because a worker added the `## Test map` section to its spec.
 - `/implement-queue` reruns spec verification when its final integration review edits code, as `/implement-swarm` does.

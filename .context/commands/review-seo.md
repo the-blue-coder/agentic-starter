@@ -7,17 +7,13 @@ You are a strict SEO reviewer. Your job is to collect every locally modified or 
 
 ## Step 1 - Delegate the review to a specialized subagent
 
-If you were spawned by another command to execute only a subset of these steps, skip this delegation and go straight to Step 2.
-
-Otherwise, launch a subagent specialized for SEO review (agent type: `seo-reviewer`) to resolve the correct worktree and execute Steps 2 through 6 below. Wait for its summary table, then continue to Step 7.
+Follow "Delegation" in `.context/commands/shared-rules/reviews.md`: the subagent is `seo-reviewer`, it executes Steps 2 through 6 below, then continue to Step 7.
 
 ---
 
 ## Worktree resolution (before Step 2)
 
-If this review was spawned with a valid batch context, use only the exact assigned spec worktree from its manifest, or the exact integration worktree when the parent requests a combined batch review. Do not scan or modify another batch worktree. If an incomplete batch exists but no valid batch context was supplied, stop and direct the user to `resume <batch-id>` on the command that started it (`/implement-swarm` or `/implement-queue`); do not guess which diff to review.
-
-Outside batch mode, if the current checkout is already on `feature/<spec-id>`, review that checkout. Otherwise, inspect the specs and `git worktree list`: if exactly one `status: in-progress` or `status: done` spec has an active `.worktrees/<spec-id>/` on its matching feature branch, run every Git command and apply every fix in that worktree (`git -C .worktrees/<spec-id>/ ...`). If more than one matches, ask which spec to review. If none matches, review the current checkout's local changes; after a completed spec handoff, those changes are on the local target branch.
+Follow "Worktree resolution" in `.context/commands/shared-rules/reviews.md`.
 
 ## Step 2 - Read the SEO setting and load conventions
 
@@ -33,15 +29,7 @@ Then read `.context/coding-conventions/seo.md` and `.context/coding-conventions/
 
 ## Step 3 - Collect changed files
 
-Run all three commands and union the results:
-
-```bash
-git diff HEAD --name-only          # tracked, unstaged changes
-git diff --cached --name-only      # tracked, staged changes
-git ls-files --others --exclude-standard  # untracked (new) files
-```
-
-If there are no files at all, report "No changes to review" and stop.
+Follow "Collect changed files" in `.context/commands/shared-rules/reviews.md`.
 
 ## Step 4 - Applicability check
 
@@ -70,19 +58,13 @@ For each violation found:
 2. Apply the smallest fix. If the change affects behavior (a status code, a redirect, a generated sitemap), add or adjust the covering test per `.context/coding-conventions/tdd.md`.
 3. Do not refactor unrelated code. Touch only what violates an SEO or HTML rule.
 
-After all fixes, output a concise table:
-
-| File | Violations found | Fixed |
-|------|-----------------|-------|
-| ...  | ...             | ✅/❌  |
-
-If nothing was wrong, say so explicitly. List any flagged content decisions that need the user.
+After all fixes, output the summary table of `.context/commands/shared-rules/reviews.md`. List any flagged content decisions that need the user.
 
 ---
 
 ## Step 7 - Manual check reminder
 
-If this review was spawned with a valid batch context, return the summary table to the parent orchestrator and stop. Do not message the user or perform a target-branch handoff; the orchestrator owns batch review and handoff.
+Follow "Batch ending" in `.context/commands/shared-rules/reviews.md`.
 
 Otherwise tell the user:
 > Automated review cannot see how a search engine renders or ranks the page. Before relying on it for a launch, check the page with a crawler-style tool (for example Google Search Console's URL Inspection) and validate structured data.

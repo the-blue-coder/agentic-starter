@@ -15,7 +15,7 @@ Check in order and report each prerequisite:
 
 1. **`/init-project` shared context** - check `.context/project-overview.md` and `.context/project-settings.md`.
    - The overview must record the actual project name and a project-specific Overview, goals, and core flow, with no unresolved starter placeholders in those sections.
-   - Settings must have a concrete `Target branch:`, `Design workspace URL:`, `Test command:`, and `Typecheck command:` keys. A dash is valid for the optional URL or commands when they do not apply. `SEO:` must be exactly `yes`, `no`, or `hybrid`, and `hybrid` also needs a concrete `SEO public scope:`.
+   - `.context/project-settings.md` exists and has a concrete `Target branch:` value, plus the `Design workspace URL:`, `Test command:`, and `Typecheck command:` keys. `-` is valid for the optional URL and commands when they do not apply. `SEO:` must be exactly `yes`, `no`, or `hybrid`, and `hybrid` also needs a concrete `SEO public scope:`.
    - Complete -> done; missing or still using starter placeholders -> not done, suggest `/init-project`.
 
 2. **`/prd`** - check `.context/project-overview.md` for project-specific `### In Scope`, `### Out of Scope`, `## Success Criteria`, and `## Constraints` sections, with no unresolved starter placeholders anywhere in the file. A leftover `.context/framing/prd.md` is a legacy PRD: report it and suggest `/prd` to fold it into the overview.

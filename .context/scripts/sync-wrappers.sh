@@ -2,7 +2,7 @@
 # Generates every Claude Code and OpenCode wrapper from its single source:
 #   .context/commands/<name>.md -> .claude/commands/<name>.md and .opencode/commands/<name>.md
 #   .context/agents/<name>.md   -> .claude/agents/<name>.md   and .opencode/agents/<name>.md
-# A command source without frontmatter is a shared include (for example autonomous-mode.md) and gets no wrapper.
+# Shared rules in .context/commands/shared-rules/ and command sources without frontmatter get no wrapper.
 # Never edit a generated file by hand: edit its source, then run this script.
 #
 # Usage: bash .context/scripts/sync-wrappers.sh [--check]

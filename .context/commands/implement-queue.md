@@ -6,16 +6,16 @@ allowed-tools: Read, Write, Edit, Bash, Glob, Grep, Agent
 
 Implement two or more existing feature specs in series and autonomously, in the order given. Each spec is implemented and reviewed by its own subagent in its own worktree, on top of the verified result of the previous spec, so a later spec can depend on an earlier one. The primary agent is the queue orchestrator; at the end it hands the complete reviewed result to the configured local target branch.
 
-**This command is autonomous.** Follow `.context/commands/autonomous-mode.md` for the whole run. For independent specs that can be built simultaneously, use `/implement-swarm`.
+**This command is autonomous.** Follow `.context/commands/shared-rules/autonomous-mode.md` for the whole run. For independent specs that can be built simultaneously, use `/implement-swarm`.
 
 This command reuses the batch machinery of `.context/commands/implement-swarm.md` - manifest, per-spec worktrees, review loop, transfer, cleanup, resume - and only differs where stated below. Read both files; when this file is silent, `implement-swarm.md` applies, with "batch" meaning "queue".
 
 Arguments:
 
-- `/implement-queue <spec-id-or-file> <spec-id-or-file> [...]` starts a queue. Require at least two distinct exact spec IDs or validated local spec files/`file:` URIs, resolved per `.context/commands/spec-selector-resolution.md`. **The given order is the execution order** (put a spec after the specs it depends on). If no selectors are supplied, select every eligible `todo` spec in ID order (at least two required) and list them in the final report.
+- `/implement-queue <spec-id-or-file> <spec-id-or-file> [...]` starts a queue. Require at least two distinct exact spec IDs or validated local spec files/`file:` URIs, resolved per `.context/commands/shared-rules/spec-selector-resolution.md`. **The given order is the execution order** (put a spec after the specs it depends on). If no selectors are supplied, select every eligible `todo` spec in ID order (at least two required) and list them in the final report.
 - `/implement-queue resume <batch-id>` resumes the recorded queue, following the resume rules of `implement-swarm.md`.
 
-Read `.context/commands/autonomous-mode.md`, `.context/commands/implement-swarm.md`, and the files listed there before proceeding.
+Read `.context/commands/shared-rules/autonomous-mode.md`, `.context/commands/implement-swarm.md`, and the files listed there before proceeding.
 
 ## Differences from `/implement-swarm`
 
@@ -32,7 +32,7 @@ Read `.context/commands/autonomous-mode.md`, `.context/commands/implement-swarm.
   Only one spec is worked on at a time; within it, the reviewers run in parallel as in swarm Phase 4. Update the manifest before and after every step.
 - **Final integration:** the last passed spec's worktree already holds the complete cumulative result, so no patch integration is needed. Treat it as the integration worktree and run swarm Phase 5 steps 4 to 6 there against `<base-sha>`, with role `integration` and the passed spec IDs as the selected specs.
 - **Transfer and cleanup:** identical to swarm Phases 6 and 7, transferring from that final worktree.
-- **Report:** deliver the final report of `.context/commands/autonomous-mode.md`, listing specs in the order they ran.
+- **Report:** deliver the final report of `.context/commands/shared-rules/autonomous-mode.md`, listing specs in the order they ran.
 
 ## Rules
 
