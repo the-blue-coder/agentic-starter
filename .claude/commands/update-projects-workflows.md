@@ -14,4 +14,4 @@ disable-model-invocation: true
 
 Argument: `$ARGUMENTS`
 
-Read `.context/commands/update-projects.md` and follow its instructions exactly, using the above as the `$ARGS` value.
+Read `.context/commands/update-projects-workflows.md` and follow its instructions exactly, using the above as the `$ARGS` value.

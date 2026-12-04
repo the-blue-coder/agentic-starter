@@ -6,17 +6,17 @@ The workflow does not require the GitHub CLI. Configure the project's `origin` r
 
 ## Updating projects from the starter
 
-Do not rerun `/init-project` when the shared project settings are already populated. Projects never pull starter updates themselves: run `/update-projects` **from the starter checkout**, committed and pushed. A project session asked to update its workflow refuses and points here.
+Do not rerun `/init-project` when the shared project settings are already populated. Projects never pull starter updates themselves: run `/update-projects-workflows` **from the starter checkout**, committed and pushed. A project session asked to update its workflow refuses and points here.
 
 The command finds every local project next to the starter that has `.context/` (or only the folders you name), plans each one in parallel without changing anything, and shows one plan sorted by case: **up to date**, **clean update** (no conflict, no question), **needs review** (conflicts, or a question such as the SEO setting), and **skipped** (dirty tree, other branch checked out, incomplete batch). You answer the questions and confirm once. Then it updates the projects **one at a time**: a clean update is committed and pushed, and the command waits for its deploy to finish before the next project, since Contabo cannot take two deploys at once (a `preprod` project is pushed to `preprod`, deployed, then promoted to `main` and deployed again). A project that needs review keeps its changes uncommitted for you to review there and ship with `/commit-and-push`. A failed push or deploy stops the run.
 
-For each project, only what the starter owns changes (the procedure is `.context/commands/update-project-workflow.md`):
+For each project, only what the starter owns changes (the procedure is `.context/commands/pull-starter-updates.md`):
 
 | Class | Files | What the update does |
 | --- | --- | --- |
 | Workflow-owned | `.context/commands/`, `agents/`, `scripts/`, `security-rules/`, `stacks/`, `coding-conventions/` (except `security.md`), `ai-workflow-*.md`; `.claude/` and `.opencode/` commands, agents, and hooks; `.githooks/` | Adds, updates, or deletes them, then regenerates every wrapper from its source |
 | Merge-only | `.claude/settings.json`, `.gitignore`, `.gitattributes`, `AGENTS.md`, `CLAUDE.md`, `.context/project-settings.md` | Adds what the starter has and the project lacks, never removes local content (a framework-generated block in `AGENTS.md` survives) |
-| Retired and starter-only commands | `/update-workflow`, `/propagate-to-all-projects`, `/update-all-projects`, `/update-projects` (source and wrappers) and its internal procedure `update-project-workflow.md` | Deletes them: a project neither pulls nor pushes workflow updates |
+| Retired and starter-only commands | `/update-workflow`, `/propagate-to-all-projects`, `/update-all-projects`, `/update-projects-workflows` (source and wrappers) and its internal procedure `pull-starter-updates.md` | Deletes them: a project neither pulls nor pushes workflow updates |
 | Starter-seeded | memory entries and ADRs the starter once shipped and has since dropped | Deletes an untouched copy (and its `MEMORY.md` line); keeps and lists a customized one |
 | Project-owned | overview, architecture, tracker, specs, your own ADRs and memory entries, `security.md`, README, changelog, `infra/`, code, and any custom command of yours | Never touched, except the spec renames below |
 
@@ -24,7 +24,7 @@ For each project, only what the starter owns changes (the procedure is `.context
 
 ```mermaid
 flowchart TD
-  start["/update-projects, per project<br/>clean checkout on the target branch, no incomplete batch"] --> fetch["Clone the starter checkout<br/>at its pushed HEAD"]
+  start["/update-projects-workflows, per project<br/>clean checkout on the target branch, no incomplete batch"] --> fetch["Clone the starter checkout<br/>at its pushed HEAD"]
   fetch --> classify{"Each workflow-owned file<br/>compared with the starter"}
   classify -- "same" --> skip["Nothing to do"]
   classify -- "unmodified older copy" --> overwrite["Overwrite with the latest version"]
@@ -54,12 +54,12 @@ flowchart TD
   review --> framing
 ```
 
-**Spec migration.** Legacy `NNN-slug` specs get a UTC ID from the date of their first commit, kept strictly increasing in numeric order so specs committed together keep their original order. The rename covers the spec file, its design folder, and every reference in the Markdown files the update does not take from the starter, including application resources outside `.context/`. References inside accepted ADRs are retargeted too (only the reference text changes) and the plan lists those files. Specs with an active worktree or `feature/<spec-id>` branch keep their numeric ID until their handoff; a later `/update-projects` migrates them. Mentions that cite only a spec number (for example "spec 006") are not rewritten, and old IDs remain in Git history.
+**Spec migration.** Legacy `NNN-slug` specs get a UTC ID from the date of their first commit, kept strictly increasing in numeric order so specs committed together keep their original order. The rename covers the spec file, its design folder, and every reference in the Markdown files the update does not take from the starter, including application resources outside `.context/`. References inside accepted ADRs are retargeted too (only the reference text changes) and the plan lists those files. Specs with an active worktree or `feature/<spec-id>` branch keep their numeric ID until their handoff; a later `/update-projects-workflows` migrates them. Mentions that cite only a spec number (for example "spec 006") are not rewritten, and old IDs remain in Git history.
 
 **Legacy PRD.** A project framed with the earlier `.context/framing/prd.md` has that file folded into `project-overview.md` (Problem into the Overview if missing, perimeter into Scope, success criteria, constraints, reference product), then `framing/` is deleted. You confirm the merged result in the plan.
 
 **SEO setting.** An older project has no `SEO:` value, so the plan recommends one from what the project shows (`hybrid` when it has public pages and a logged-in area, with a drafted public scope), and you confirm or change it in the plan. An existing value is never overridden.
 
-**After the update.** An older project usually lacks the product framing that `/spec` now requires, so the report lists the framing commands to run next (`/prd` when the overview lacks scope, success criteria or constraints, `/architecture` for the `## Testing` section, `/design-system` for UI projects). Obsolete leftovers outside the workflow's reach, such as the old `security-review-ecc` skill folder, are yours to delete. The update also removes the retired `Merge mode` and `Ship confirmation` settings and renames a legacy `OpenDesign URL:` key to `Design workspace URL:`, preserving its value. Existing pull requests or remote feature branches are not changed automatically; resolve any old pipeline work separately before switching to this local-review workflow. Only clean updates are committed and pushed, by `/update-projects` after your confirmation.
+**After the update.** An older project usually lacks the product framing that `/spec` now requires, so the report lists the framing commands to run next (`/prd` when the overview lacks scope, success criteria or constraints, `/architecture` for the `## Testing` section, `/design-system` for UI projects). Obsolete leftovers outside the workflow's reach, such as the old `security-review-ecc` skill folder, are yours to delete. The update also removes the retired `Merge mode` and `Ship confirmation` settings and renames a legacy `OpenDesign URL:` key to `Design workspace URL:`, preserving its value. Existing pull requests or remote feature branches are not changed automatically; resolve any old pipeline work separately before switching to this local-review workflow. Only clean updates are committed and pushed, by `/update-projects-workflows` after your confirmation.
 
 **Expected effort.** Roughly 10 to 25 minutes of review per repository on a first update for a project with dozens of specs, most of it spent reading the plan and confirming the defaults (an estimate from a dry run, not a measurement). A project that is already stamped and has no legacy specs takes a few minutes.

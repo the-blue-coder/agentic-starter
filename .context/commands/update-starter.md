@@ -1,5 +1,5 @@
 ---
-description: "Apply a change to the agentic starter only (D:/Me/Projects/.agentic-starter), then commit and push the starter directly; projects receive it through `/update-projects`"
+description: "Apply a change to the agentic starter only (D:/Me/Projects/.agentic-starter), then commit and push the starter directly; projects receive it through `/update-projects-workflows`"
 argument-hint: "<what to change in the starter, or empty to use the current request>"
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
@@ -42,9 +42,9 @@ Invoking `/update-starter` authorizes this commit and push once the user confirm
 1. Stage only the files this change touched, by name (never `git add -A` or `git add .`).
 2. **The starter is public and Git history keeps what is pushed.** Before committing, read everything the push will publish: the whole staged diff (`git diff --cached`), the commit message you are about to use, and any earlier unpushed commit (`git log -p --cc HEAD --not --remotes=origin`, where `--cc` also shows what a merge resolution added). Open any file the diff shows no content for (binary, image). Look for secrets (keys, tokens, passwords, connection strings) and details that identify a project or a person (names, domains, server aliases or addresses, ports, email addresses, local paths). Values the starter already ships on purpose and placeholders are fine. If any of it adds anything else of that kind, or cannot be read, do not commit or push: report the file or commit and the kind of value, without repeating a secret.
 3. Write the commit message: one imperative, lowercase line under 72 characters, no period, in the style of the starter's recent human commits (`git log --format="%s" -10`), with no AI attribution or trailers.
-4. **Confirm before publishing.** Show the user the staged files, the whole staged diff (`git diff --cached`), any earlier unpushed commit, and the commit message, then ask: **Commit and push this to the public starter? (yes / no)** and wait. On no, commit and push nothing, leave the change staged in the starter, and say that it blocks `/update-projects` until it is committed or discarded.
+4. **Confirm before publishing.** Show the user the staged files, the whole staged diff (`git diff --cached`), any earlier unpushed commit, and the commit message, then ask: **Commit and push this to the public starter? (yes / no)** and wait. On no, commit and push nothing, leave the change staged in the starter, and say that it blocks `/update-projects-workflows` until it is committed or discarded.
 5. Commit, then `git push origin HEAD`, never `--force`. If the push fails, leave the commit as it is and report the error.
 
 ## Step 5 - Report
 
-One short summary: what changed, the files touched, and `pushed <hash> - <message>` (or the push error, or what blocked the commit). Say nothing was propagated to other projects yet: `/update-projects`, run from the starter, does that.
+One short summary: what changed, the files touched, and `pushed <hash> - <message>` (or the push error, or what blocked the commit). Say nothing was propagated to other projects yet: `/update-projects-workflows`, run from the starter, does that.

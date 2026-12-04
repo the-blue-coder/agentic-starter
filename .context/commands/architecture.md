@@ -93,7 +93,7 @@ Build the removal list from the documented Stack and Testing tables:
 
 Show the list (kept and removed, grouped) and ask: **Remove these files? (yes / no)**. Wait for the answer. If the user declines, change nothing. Removal is plain file deletion, so everything stays recoverable from Git; do not stage anything.
 
-If the user later changes the stack, the next `/update-projects` run restores the conventions of any technology named in the Stack table.
+If the user later changes the stack, the next `/update-projects-workflows` run restores the conventions of any technology named in the Stack table.
 
 ## Completion report
 

@@ -19,7 +19,7 @@ Follow "Worktree resolution" in `.context/commands/shared-rules/reviews.md`.
 
 Callers launch this review only when the project or spec is flagged for SEO: `SEO:` is not `no` and, for a spec, its `seo:` frontmatter is `true`. A caller that finds the flag false never launches this command and never mentions it. This step is the safety net for a direct invocation.
 
-Read `SEO:` and `SEO public scope:` from `.context/project-settings.md`. If `SEO:` is missing, stop and tell the user to run `/init-project` (or `/update-projects` from the starter for an older project) so the project decides it.
+Read `SEO:` and `SEO public scope:` from `.context/project-settings.md`. If `SEO:` is missing, stop and tell the user to run `/init-project` (or `/update-projects-workflows` from the starter for an older project) so the project decides it.
 
 - `no` - report "Not applicable - the project is not SEO-friendly (`SEO: no`)" and stop. When spawned by another command, return this silently: the caller does not list it or tell the user.
 - `yes` - the whole user-facing product is in scope.
