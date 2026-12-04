@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Check published ports with `docker port`, which works without root, instead of `ss` process names (recipe, `/setup-rolling-deploy`, `/teardown-rolling-deploy`, `/setup-stack`).
 
 ### Fixed
+- Security judges the final code again in the implement workflows: since the reviews run in parallel, `/implement` step 4g (and the `/implement-swarm` and `/implement-queue` recheck) relaunches the security review on the files the convention, performance or SEO reviewer changed, before the re-verification.
 - `/status` and `/init-project` state the project-settings check in the same words as `/spec`'s framing gate: only `Target branch:` needs a concrete value, the other keys may be `-`.
 - Four contradictions between conventions settled: the theme script is a blocking inline `<script>` with `suppressHydrationWarning` on `<html>` (the recipe no longer says `next/script`); a generated multi-part shadcn/ui file keeps its named exports while single components use `export default`; Symfony properties are camelCase, entities included (snake_case columns in the database, existing snake_case projects keep theirs); backend unit tests mirror `src/` under `tests/Unit/`, functional tests go in `tests/Functional/`.
 - `/implement-swarm` no longer stops at transfer because a worker added the `## Test map` section to its spec.

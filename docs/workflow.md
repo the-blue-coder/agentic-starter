@@ -74,10 +74,11 @@ flowchart TD
     verify --> performance["/review-performance"]
     verify --> seo["/review-seo<br/>only when the spec has seo: true"]
     verify --> security["/review-security"]
-    conventions --> recheck["/review-spec-implementation again<br/>only if a reviewer edited code,<br/>scoped to the changed files"]
-    performance --> recheck
-    seo --> recheck
+    conventions --> secrecheck["/review-security again<br/>only on the files the other reviewers changed"]
+    performance --> secrecheck
+    seo --> secrecheck
     security --> recheck
+    secrecheck --> recheck["/review-spec-implementation again<br/>only if a reviewer edited code,<br/>scoped to the changed files"]
     recheck --> clean{"All checks pass?"}
     clean -- no --> dev
     clean -- yes --> done["Spec marked done"]
@@ -110,7 +111,7 @@ Use any design process that fits the project: a design workspace such as Figma o
 | 4 | `/review-seo` | `seo-reviewer` | Public pages against `seo.md` and `html.md`, only for flagged work (`SEO:` `yes` or `hybrid`, spec `seo: true`) | Yes, never invents titles, descriptions, or copy |
 | 5 | `/review-security` | `security-reviewer` | Project `security.md` plus the committed OWASP Secure Coding rules ([What's included](whats-included.md#security-rules)) | Yes |
 
-Inside `/implement`, `/implement-queue` and `/implement-swarm`, reviews 2 to 5 run in parallel after the verification. On the quick path they run in the order above, security last. Their shared steps live in `.context/commands/shared-rules/reviews.md`.
+Inside `/implement`, `/implement-queue` and `/implement-swarm`, reviews 2 to 5 run in parallel after the verification; when the convention, performance or SEO review changed files, the security review runs again on those files so it still judges the final code. On the quick path they run in the order above, security last. Their shared steps live in `.context/commands/shared-rules/reviews.md`.
 
 `/review-seo` runs only on flagged work: with `SEO: no`, or a spec whose `seo:` flag is `false` (set by `/spec`, like `ui:`, and `true` for `hybrid` only when the spec touches the public scope), it is neither launched nor mentioned in any report, handoff message, or status suggestion. When launched and nothing in the public scope changed, it returns "Not applicable" silently. Other subagents: `implementer` (builds from precise instructions) and `codebase-researcher` (grounds a spec in analog features and best practices).
 
