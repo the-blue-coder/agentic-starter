@@ -5,6 +5,14 @@ name: Deploy to Contabo
 on:
     push:
         branches: [main]
+        # Agent workflow files never reach production (global.md, "Deploy trigger").
+        paths-ignore:
+            - '.context/**'
+            - '.claude/**'
+            - '.opencode/**'
+            - '.githooks/**'
+            - 'AGENTS.md'
+            - 'CLAUDE.md'
 
 jobs:
     quality:
