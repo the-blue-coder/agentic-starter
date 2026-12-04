@@ -108,7 +108,6 @@ Then record the new fingerprint: the re-verification below covers the edits of e
 **Scoped re-verification.** Relaunch the `spec-verifier` subagent as in 4b, scoped as below; its report replaces the 4b report. Give it the list of files the reviewers changed: `git diff --name-only <old tree> <new tree>`. Its scope depends on those files:
 - **Documentation only.** When only documentation, `.context` files or spec text changed, it confirms that no code, test, config or env file is among them and runs no tests.
 - **Otherwise, always:** the full `Typecheck command:` and the lint, the "safety net" test scope of "Run scope per step" in `.context/coding-conventions/tdd.md` for the changed files, every acceptance criterion whose code, tests or test-map entry includes a changed file, and the neutralization check for every selected criterion whose guarding code or test is in a changed file.
-- **Full `Test command:` only when a changed file is shared.** That means a config or env file, a migration, a module imported across many features (shared libraries, base classes, framework wiring), or any file whose consumers it cannot list with confidence. When in doubt, it runs the full suite.
 
 Its report states the scope it chose and why: the changed files, and whether the full suite ran.
 
