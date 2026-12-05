@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Every question that waits for a user decision (a choice, a confirmation before an outward-facing action) goes through the agent's interactive question tool when it has one, with concrete options and the recommended one first; free text only for values that cannot be options: `ai-workflow-rules.md` → *Asking the User*.
 - `/setup-backup` creates the scheduler workflow on the self-hosted n8n through its public API: it asks for a temporary n8n API key and an existing backup workflow to copy, sets the URL, the secret header (sent from the server, never through the conversation) and a tag named like its folder (`[AppName]`), asks for the deploy when the webhook is not live yet, then activates the workflow, tests one backup and only then asks to revoke the key.
 - Every dialog animates its opening and its closing on every close path, its behaviour written once in the shared dialog primitive and nothing removing a dialog before its closing animation ends, in any stack (shadcn `data-state` classes, or a native `<dialog>` base animated in plain CSS; framer-motion `AnimatePresence` only for a React project that already uses it): `ui.md` → *Dialogs - animated open and close*.
 - Signed-in visitors skip the home, login and registration pages: `ui.md` → *Account navigation*, applied in `nextjs.md` → *Authentication* (with a `401` marker against a stale-cookie loop) and the `symfony-twig-stimulus` recipe.

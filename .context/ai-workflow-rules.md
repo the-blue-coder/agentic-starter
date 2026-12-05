@@ -16,6 +16,15 @@ Build incrementally against the specs defined in `.context/`. Never infer or inv
 
 ---
 
+## Asking the User
+
+- **Every question that waits for a user decision goes through the agent's interactive question tool when it has one** (for example `AskUserQuestion` in Claude Code): a choice between options, a missing input with likely answers, a confirmation before an outward-facing action (server, DNS, dashboard, publish). A question buried in a reply is easy to miss and gets answered without the options in view.
+- Each question gives concrete options with the recommended one first, and reads on its own: name what is being decided and what was found, since the reply around it may not be on screen.
+- Free text only when the agent has no interactive tool, or for a value that cannot be offered as options (a key to paste, a URL, an ID); ask for it in the same tool when it allows free input.
+- ❌ "Next: the first deploy. Will the DNS record be proxied?" at the end of a summary. ✅ One interactive question: "Will the DNS record of `<domain>` be proxied?" with options "DNS only (recommended)" and "Proxied", each with its consequence.
+
+---
+
 ## Scoping Rules
 
 - Work on one feature unit at a time, except when `/implement-queue` (in series) or `/implement-swarm` (in parallel) explicitly coordinates a batch of specs; each spec still has its own worktree and review, and only the orchestrator hands the result to the target branch. Both run autonomously under `.context/commands/shared-rules/autonomous-mode.md` and never commit or push.
