@@ -610,15 +610,16 @@ Add or update the `Backup` row in the Stack table of `.context/architecture.md`,
 The backup runs only when the scheduler calls the webhook. The scheduler is the self-hosted n8n at `https://n8n.madainsight.com`: create the project's workflow there through the n8n public API instead of leaving it as a manual step. Check the endpoints below against the instance's API reference (`https://n8n.madainsight.com/api/v1/docs`).
 
 1. **Ask the user, in one interactive question,** for:
-   - a **temporary n8n API key** (n8n → Settings → n8n API), which they revoke after this step;
+   - a **temporary n8n API key** (n8n → Settings → n8n API), which they revoke only once item 6 passes;
    - an **example backup workflow already on n8n** (its URL or ID), the model to copy.
 
-   The key is used only in this step's requests (`X-N8N-API-KEY` header): never write it to a file, a memory, a commit or a command-line argument.
+   The key is used only in this step's requests (`X-N8N-API-KEY` header) and kept in the conversation until item 6 passes: never write it to a file, a memory, a commit or a command-line argument.
 2. **Read the example** (`GET /api/v1/workflows/<id>`): keep its schedule trigger and its HTTP request node. Never print its header values: they are another project's secret.
 3. **Ask before creating** (outward-facing), then create the copy (`POST /api/v1/workflows` with only `name`, `nodes`, `connections` and `settings`): the example's name, the HTTP request URL `https://<backend-domain>/api/webhook/backup`, and the `X-Backup-Secret` header set to this project's `AWS_S3_BACKUP_WEBHOOK_SECRET`. The secret never passes through the conversation: send this request from the server, reading the secret from the production env file there and the API key from stdin. If that file does not exist yet, do this step once it does.
-4. **Tag it with the app name** (`GET /api/v1/tags`, `POST /api/v1/tags` when the tag is missing, then `PUT /api/v1/workflows/<id>/tags`).
-5. **Activate it** (`POST /api/v1/workflows/<id>/activate`) only when the webhook already answers in production; before the first deploy, leave it inactive.
-6. The public API does not place workflows in folders: the user moves it into `Personal > [AppName]`.
+4. **Tag it `[AppName]`,** exactly the name of the folder `Personal > [AppName]` it goes into (`GET /api/v1/tags`, `POST /api/v1/tags` when the tag is missing, then `PUT /api/v1/workflows/<id>/tags`).
+5. **Deploy, then activate.** The workflow stays inactive until the webhook answers in production. If it does not yet (a `POST` without the header must return `401`), ask the user to do the first deploy (or the deploy that ships the webhook) and wait. Then activate it (`POST /api/v1/workflows/<id>/activate`).
+6. **Test it once.** Check through `GET /api/v1/workflows/<id>` that it is active and that its URL and header still match, then trigger the backup once from the server (the public API cannot run a workflow): `POST` the webhook with the secret read from the production env file. Expect `200` with the uploaded `file`, check that the file is in the bucket, and that `deleted` lists the oldest backups once there are more than `AWS_S3_BACKUP_KEEP_LAST`. On a failure, fix it before going on.
+7. **Only then,** tell the user to revoke the temporary n8n API key. The public API does not place workflows in folders: the user moves it into `Personal > [AppName]` themselves.
 
 If the user has no key or declines, create nothing and keep the manual item of the Step 11 checklist.
 
@@ -638,8 +639,8 @@ Tell the user:
 **Next steps:**
 
 1. Fill in the real values for `AWS_S3_BACKUP_*`, `AWS_SES_*`, `MAILER_DSN`, and `MAILER_FROM` in the untracked production env file on the server (see `.context/infra.md`), and keep the placeholders in the committed `backend/.env`.
-2. **Scheduler workflow** - when Step 10 created it: move it into the folder `Personal > [AppName]`, activate it after the deploy if it is still inactive, and revoke the temporary n8n API key. Otherwise, duplicate an existing backup workflow on n8n by hand, then:
-   - Tag it with the app name (e.g. `MyApp`)
+2. **Scheduler workflow** - when Step 10 created, activated and tested it: move it into the folder `Personal > [AppName]`, and revoke the temporary n8n API key. Otherwise, duplicate an existing backup workflow on n8n by hand, then:
+   - Tag it `[AppName]`, the same name as its folder (e.g. `MyApp`)
    - Move it into the folder `Personal > [AppName]`
    - Update the HTTP request node URL (`https://<backend-domain>/api/webhook/backup`) and the `X-Backup-Secret` header to match this project
-3. Redeploy the backend with the project's deploy flow (commit and push through `/commit-and-push`), then trigger the workflow once and check that the dump appears in the bucket.
+3. Unless Step 10 already tested it: redeploy the backend with the project's deploy flow (commit and push through `/commit-and-push`), then trigger the workflow once and check that the dump appears in the bucket.
