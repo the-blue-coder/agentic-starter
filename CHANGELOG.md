@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `/setup-backup` creates the scheduler workflow on the self-hosted n8n through its public API: it asks for a temporary n8n API key and an existing backup workflow to copy, sets the URL, the secret header (sent from the server, never through the conversation) and the app tag, and activates it once the webhook answers in production.
 - Every dialog animates its opening and its closing on every close path, its behaviour written once in the shared dialog primitive and nothing removing a dialog before its closing animation ends, in any stack (shadcn `data-state` classes, or a native `<dialog>` base animated in plain CSS; framer-motion `AnimatePresence` only for a React project that already uses it): `ui.md` → *Dialogs - animated open and close*.
 - Signed-in visitors skip the home, login and registration pages: `ui.md` → *Account navigation*, applied in `nextjs.md` → *Authentication* (with a `401` marker against a stale-cookie loop) and the `symfony-twig-stimulus` recipe.
 - A push that changes only agent workflow files (`.context/`, `.claude/`, `.opencode/`, `.githooks/`, `AGENTS.md`, `CLAUDE.md`) no longer deploys: rule "Deploy trigger" in `global.md`, and `paths-ignore` in the example `.github/workflows/deploy.yml`.
