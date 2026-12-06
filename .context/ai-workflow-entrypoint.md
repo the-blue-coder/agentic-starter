@@ -28,14 +28,13 @@ The OWASP Secure Coding rules are committed under `.context/security-rules/rules
 | `.context/architecture.md` | Stack, folder structure, invariants, system boundaries |
 | `.context/project-settings.md` | Project-specific settings: target branch, optional design workspace URL, test/typecheck commands - see the file's own header for what each means |
 | `.context/coding-conventions/global.md` | Golden rules, cross-cutting concerns - **non-negotiable** |
-| `.context/coding-conventions/security.md` | Trust boundaries, auth, webhooks, secrets, CORS - **non-negotiable** |
 | `.context/progress-tracker.md` | Current phase, completed work, open questions |
 | `.context/ai-workflow-rules.md` | Scoping rules, TDD mandate, protected files, doc-sync policy |
-| `.context/coding-conventions/tdd.md` | The red-green-refactor loop, TDD scope, test levels, test map - **non-negotiable** whenever you write code |
-| `.context/adr/README.md` | What the ADR/context memory system is and how to use it |
 | `.context/memory/MEMORY.md` | Behavioral memory index - corrections, validated approaches, ongoing project facts. Protocol in `.context/memory/README.md` |
 
-**Before making a structural call** (architecture, process, tooling, convention) in an area you haven't touched yet this session: check `.context/adr/context/<Subject>.md` if it exists, and check `.context/adr/decisions/` for anything relevant. Never contradict a `status: accepted` decision without flagging it to the user first. Full read/write protocol - automatic, no command - in `.context/adr/README.md`.
+**Before writing or editing code**, also read `.context/coding-conventions/security.md` (trust boundaries, auth, webhooks, secrets, CORS) and `.context/coding-conventions/tdd.md` (the red-green-refactor loop, TDD scope, test levels, test map) - both **non-negotiable** whenever you write code. A session that only answers, plans or reads skips them, so it does not pay for them.
+
+**Before making a structural call** (architecture, process, tooling, convention) in an area you haven't touched yet this session: read `.context/adr/README.md` (the ADR/context memory system and its read/write protocol - automatic, no command) once, check `.context/adr/context/<Subject>.md` if it exists, and check `.context/adr/decisions/` for anything relevant. Never contradict a `status: accepted` decision without flagging it to the user first.
 
 ## 2. Mandatory read - only when touching UI code
 

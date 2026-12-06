@@ -50,7 +50,7 @@ Set `iteration = 1` and `pending_fixes = none`.
 
 ### 4a - Spawn the dev subagent
 
-Launch a subagent (foreground - you need its result before reviewing) with this prompt:
+On iteration 1, launch a subagent (foreground - agent type: `implementer`; you need its result before reviewing) with this prompt. On later iterations, resume that same subagent (for example `SendMessage` in Claude Code) with only the `pending_fixes` line below: it already holds `dev.md`, the conventions, the spec and the code, so a fresh one would re-read all of it. Launch a fresh one with the full prompt only when it can no longer be resumed.
 
 > Read `.context/commands/dev.md`. Since you start with a fresh context, first read its Step 1 files yourself, then execute Steps 6 through 10 (load layer-specific context, implement, verify, update CHANGELOG.md, record the test map) for the spec at `<spec file path>`. Do not do Steps 1-5 (spec selection, confirmation, marking in-progress, delegation) - that has already been done.
 > In Step 10, run the full `Typecheck command:` and the lint, but not the full `Test command:`: run the "fix outside a cycle" scope of "Run scope per step" in `.context/coding-conventions/tdd.md` instead. The verifier runs the full suites right after you.
@@ -63,11 +63,11 @@ Launch a subagent (foreground - agent type: `spec-verifier`) with this prompt:
 
 > Read `.context/commands/review-spec-implementation.md` and execute Steps 3 through 8 (load context, verify acceptance criteria, data model, API contract, report) for the spec at `<spec file path>`. Do not delegate again. Do NOT do Step 9 (convention review), Step 10 (fix/flag), or Step 11 (security-review hand-off) - the caller handles those. Return the structured report (verdicts + evidence) exactly as specified in Step 8.
 
-### Reviews 4c to 4f run in parallel
+### Reviews 4c to 4e run in parallel, then 4f
 
 First record a fingerprint of the worktree state, covering tracked and untracked changes: `git -C .worktrees/<spec-id>/ add -A` followed by `git -C .worktrees/<spec-id>/ write-tree`. The reviewers fix in place, so they may edit files after the spec verification ran.
 
-Then launch the convention, performance, security and, when it applies, SEO reviewers together, as background subagents in one message. Wait for all of their reports before 4g. Add these rules to each reviewer's prompt:
+Then launch the convention, performance and, when it applies, SEO reviewers together, as background subagents in one message. Once all of their reports are in, launch the security reviewer (4f) alone: it runs last so it judges the final code, their fixes included, and no security re-check is needed. Add these rules to each parallel reviewer's prompt:
 - **Own domain only.** Fix only violations in your own domain.
 - **Re-read before editing.** Another reviewer may be editing the same worktree, so re-read a file right before you edit it.
 
@@ -93,17 +93,13 @@ Launch a subagent (agent type: `seo-reviewer`) with this prompt:
 
 ### 4f - Spawn the security-review subagent
 
-Launch a subagent (agent type: `security-reviewer`) with this prompt:
+After 4c to 4e have reported, launch a subagent (agent type: `security-reviewer`) with this prompt:
 
 > Read `.context/commands/review-security.md` and execute Steps 1 through 6 (load security conventions, collect changed files, analyze and fix violations, and report) for the files changed by this feature. Do NOT do Step 7 (manual check reminder) or Step 8 (local target-branch handoff) - the caller handles those. Report back the summary table.
 
 ### 4g - Re-verify the reviewers' edits
 
-Recompute the fingerprint recorded before the reviews. If it is unchanged, skip this step. If it changed, the reviewers edited files after the spec verification: run the security re-check, then the re-verification, both described below. Do not re-run the convention, performance or SEO reviewers here: the next iteration does that when this verification fails.
-
-**Security re-check.** The security reviewer ran alongside the others, so it never saw their fixes, yet security must judge the final code. When the convention, performance or SEO reviewer reports a fix, relaunch the `security-reviewer` subagent as in 4f, limited to the files those reviewers changed: the files of their summary tables, or every file of `git diff --name-only <old tree> <new tree>` when a change cannot be attributed. Its report replaces the 4f report. When only the security reviewer changed files, skip this re-check.
-
-Then record the new fingerprint: the re-verification below covers the edits of every reviewer, this re-check included.
+Recompute the fingerprint recorded before the reviews. If it is unchanged, skip this step. If it changed, the reviewers edited files after the spec verification: run the re-verification described below. Do not re-run the convention, performance or SEO reviewers here: the next iteration does that when this verification fails.
 
 **Scoped re-verification.** Relaunch the `spec-verifier` subagent as in 4b, scoped as below; its report replaces the 4b report. Give it the list of files the reviewers changed: `git diff --name-only <old tree> <new tree>`. Its scope depends on those files:
 - **Documentation only.** When only documentation, `.context` files or spec text changed, it confirms that no code, test, config or env file is among them and runs no tests.
