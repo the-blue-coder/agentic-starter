@@ -76,7 +76,22 @@ Use the first build command that matches the stack in `.context/architecture.md`
 
 `src/app/globals.css` holds only global concerns: the Tailwind import, theme tokens (the Tailwind theme, `:root`, `.dark`), `@layer base` resets. A keyframe animation or class tied to one component never lives inline there, no matter how small.
 
-Most of the time this doesn't come up - Tailwind utilities (or an animation plugin / `framer-motion`) cover it. When a component genuinely needs custom CSS Tailwind can't express (a bespoke `@keyframes`, a pseudo-element trick), colocate a `<Component>.module.css` next to the component file and import it there directly:
+Most of the time this doesn't come up - Tailwind utilities (or an animation plugin / `framer-motion`) cover it. Arbitrary variants and properties cover pseudo-elements and properties without a utility, so they stay in Tailwind too: a custom stylesheet for them is one more file to keep in sync with its component.
+
+```tsx
+// ❌ wrong - a .module.css only to style a scrollbar
+.content::-webkit-scrollbar { width: 8px; }
+.content:hover::-webkit-scrollbar-thumb { background: #686868; }
+
+// ✅ correct - the same in Tailwind, grouped in a named constant when the list is long
+const SCROLLBAR_CLASS_NAME = [
+	"[scrollbar-gutter:stable]",
+	"[&::-webkit-scrollbar]:w-2",
+	"hover:[&::-webkit-scrollbar-thumb]:bg-[#686868]",
+].join(" ");
+```
+
+When a component genuinely needs custom CSS Tailwind can't express (a bespoke `@keyframes`, an `@supports` block), colocate a `<Component>.module.css` next to the component file and import it there directly:
 
 ```
 // ❌ wrong - component animation buried in globals.css
