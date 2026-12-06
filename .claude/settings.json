@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/enforce-spec-pipeline.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/enforce-spec-pipeline.sh",
             "timeout": 10
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/sync-wrappers-on-edit.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/sync-wrappers-on-edit.sh",
             "timeout": 30
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/check-request-scope.sh",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-request-scope.sh",
             "timeout": 5
           }
         ]
