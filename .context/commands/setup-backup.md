@@ -10,7 +10,7 @@ Set up the complete backup feature on a project that does not have it yet. The f
 **The PHP/Symfony code in this command is an example, not the contract.** It is the reference implementation for the default stack's backend. On another backend (language, framework), reproduce the same contract with that stack's idioms, conventions and test tools, and treat Steps 2 to 8 as a checklist of what to cover (dependencies, files, config, env vars, test, image):
 - A `POST /api/webhook/backup` endpoint, authenticated only by an `X-Backup-Secret` header compared in constant time, fail-closed on an empty secret, and never returning internal error details.
 - A service that dumps the database with the engine's native tool (credentials from `DATABASE_URL`, never on the command line), uploads the file to S3 under the configured bucket and prefix, deletes the temporary file, and prunes to `AWS_S3_BACKUP_KEEP_LAST` files named `backup_<UTC date>_<time>.sql`.
-- An email alert on dump or upload failure that can never mask the original error.
+- An email alert on dump or upload failure that can never mask the original error, sent from the project's domain address `MAILER_FROM` (a verified SES identity, never a personal address) to `BACKUP_ALERT_TO`, the fixed recipient of every project's backup alerts (Step 6).
 - A functional test of `POST /api/webhook/backup`, following `.context/coding-conventions/tdd.md`: 401 without the header and with a wrong secret, 200 with the right secret when the service is replaced by a test double so no dump or S3 call happens.
 
 Ask the user before any outward-facing action (server writes, secrets in dashboards).
@@ -88,6 +88,8 @@ class EmailService
 		private readonly MailerInterface $mailer,
 		#[Autowire(env: 'MAILER_FROM')]
 		private readonly string $mailerFrom,
+		#[Autowire(env: 'BACKUP_ALERT_TO')]
+		private readonly string $backupAlertTo,
 		#[Autowire('%app.name%')]
 		private readonly string $appName,
 	) {}
@@ -97,7 +99,7 @@ class EmailService
 		try {
 			$email = (new Email())
 				->from($this->sender($this->mailerFrom))
-				->to($this->mailerFrom)
+				->to($this->backupAlertTo)
 				->subject("[{$this->appName}] Backup error: {$subject}")
 				->text($detail)
 			;
@@ -558,6 +560,8 @@ AWS_SES_SECRET_ACCESS_KEY=
 # Mailer
 MAILER_DSN=ses+https://ACCESS_KEY:URL_ENCODED_SECRET@default?region=us-east-2
 MAILER_FROM=contact@example.com
+# Same recipient in every project, never the project's own address
+BACKUP_ALERT_TO=jd.rakotoarison@gmail.com
 
 # AWS S3 Backup
 AWS_DEFAULT_REGION=us-east-2

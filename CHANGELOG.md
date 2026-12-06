@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `disable-model-invocation: true` in a command's frontmatter keeps Claude from starting it on its own; `/commit-and-push` uses it.
 
 ### Changed
+- `/setup-backup` sends backup failure alerts from the project's domain address `MAILER_FROM` to a fixed `BACKUP_ALERT_TO` recipient, the same in every project, instead of back to `MAILER_FROM` (`EmailService` template, contract and Step 6 env block).
 - Pseudo-elements and properties without a utility (a custom scrollbar, `scrollbar-gutter`) are written with Tailwind arbitrary variants and properties, not a colocated `.module.css`; the module stays for what Tailwind can't express (a bespoke `@keyframes`, an `@supports` block): `tailwind.md` → *Component-specific CSS*.
 - Fewer tokens per run, every recent feature kept: in `/implement`, `/implement-queue` and `/implement-swarm` the convention, performance and SEO reviewers run in parallel and the security reviewer runs last on the final code, so the separate security re-check is gone; fix iterations resume the same implementer instead of a fresh one re-reading everything; and `security.md`, `tdd.md` and the ADR protocol are read only before writing code or making a structural call, not every session.
 - The starter's `README.md` and `docs/` must follow every starter change, direct edits included (rule in the entrypoint's "Rules for changing the workflow"); `/update-starter` points to it and `/commit-and-push` refuses a starter commit that leaves them stale.
