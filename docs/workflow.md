@@ -35,6 +35,8 @@ Use `/implement-queue <spec-id-or-file> <spec-id-or-file> [...]` when at least t
 
 **Quick fixes** (bugs, typos, small corrections - ≤ 3 files, no new feature): write code directly, no pipeline needed. Once the code is written, the agent runs `/review-changes` and `/review-performance`, plus `/review-seo` on SEO-flagged work, then `/review-security` last. `/review-performance` reports "Not applicable" on its own when the diff has no query or network call, loop, UI rendering, dependency change, or file handling, and `/review-seo` is launched only when the project is `SEO: yes` or `hybrid` (silent when the diff leaves the public scope). With `SEO: no` it is not launched or mentioned at all.
 
+When a change is too small to deserve those reviews (a typo, a label, a value), invoke `/no-reviews <change>` instead: same quick-path limits, no reviews, only the tests of the touched files. Only you can start it; the agent never skips the reviews on its own.
+
 ```mermaid
 flowchart LR
   fix["Quick fix<br/>≤ 3 files, no new feature"] --> code["Write code directly"]

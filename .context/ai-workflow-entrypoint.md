@@ -2,7 +2,7 @@
 
 Start here. Read this file and the files below in order before writing any code, each in full with your file-reading tool, never an excerpt (`head`, `sed -n`, a line limit): a rule further down binds as much as the first lines.
 
-> ⛔ **Review gate after every code edit:** a direct code edit is never complete, reported or committed until the "MANDATORY REVIEW GATE" in section 5, *Quick path*, has run in the same turn.
+> ⛔ **Review gate after every code edit:** a direct code edit is never complete, reported or committed until the "MANDATORY REVIEW GATE" in section 5, *Quick path*, has run in the same turn. Its one exception is `/no-reviews`, started by the user only.
 
 > **Commit and push gate for every path:** the agent may run `git commit` and `git push` only when the user directly invokes `/commit-and-push`. That command then performs its canonical workflow. `/spec`, `/dev`, `/implement`, quick path, reviews, and other commands never invoke it automatically and never commit or push themselves. Hand off the reviewed changes and wait for the user to call the command. Two commands carry their own authorization, stated in them: `/update-starter` (the starter itself) and `/update-projects-workflows` (clean workflow updates of the projects, after the user confirms its plan).
 
@@ -89,6 +89,8 @@ Just write the fix. No spec required.
 > This also applies to every follow-up edit after `/dev`/`/implement`, including client feedback and small corrections. A prior spec review only covers the code as it existed when that review ran; every later direct code edit gets this same gate, even if the spec is already complete. Any direct edit outside the spec, dev, implement, or review workflows is quick-path work.
 >
 > Once all reviews finish, stop there - the commit and push gate at the top of this file applies.
+>
+> **Only exception:** when the user directly invokes `/no-reviews <change>`, that command skips the reviews of this gate for that one change (it keeps the safety net). The agent never skips the gate on its own, nor because a change looks too small.
 
 **This path has no command, so no scaffolding enforces anything else on it - the Absolute Directive in `.context/coding-conventions/global.md` (think before coding, simplicity ladder, surgical changes, goal-directed execution, ponytail lazy-senior-dev-mode) is the *only* thing governing it beyond those two reviews, and it is non-negotiable regardless.**
 
