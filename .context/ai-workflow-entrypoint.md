@@ -1,6 +1,8 @@
 # AI Workflow Entrypoint
 
-Start here. Read the files below in order before writing any code.
+Start here. Read this file and the files below in order before writing any code, each in full with your file-reading tool, never an excerpt (`head`, `sed -n`, a line limit): a rule further down binds as much as the first lines.
+
+> ⛔ **Review gate after every code edit:** a direct code edit is never complete, reported or committed until the "MANDATORY REVIEW GATE" in section 5, *Quick path*, has run in the same turn.
 
 > **Commit and push gate for every path:** the agent may run `git commit` and `git push` only when the user directly invokes `/commit-and-push`. That command then performs its canonical workflow. `/spec`, `/dev`, `/implement`, quick path, reviews, and other commands never invoke it automatically and never commit or push themselves. Hand off the reviewed changes and wait for the user to call the command. Two commands carry their own authorization, stated in them: `/update-starter` (the starter itself) and `/update-projects-workflows` (clean workflow updates of the projects, after the user confirms its plan).
 
