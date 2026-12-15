@@ -25,7 +25,7 @@ Read `Starter version:` from `.context/project-settings.md` (`-` or missing mean
 
 ## Step 3 - Classify files
 
-Only the workflow-owned paths below are ever changed, plus the merge-only and starter-seeded files. Everything else belongs to the project and is never touched, except the spec renames in Step 4.
+Only the workflow-owned paths below are ever changed, plus the merge-only and starter-seeded files. Everything else belongs to the project and is never touched, except the migrations in Step 4.
 
 | Class | Paths | Rule |
 | --- | --- | --- |
@@ -84,6 +84,10 @@ Legacy specs are `.context/feature-specs/<number>-<slug>.md` (stem starting with
 
 A project framed before the PRD was folded into the overview has `.context/framing/prd.md`. The overview is now the single source of product framing, so this file is migrated like the specs: an exception to the project-owned rule. Plan to fold the PRD into `.context/project-overview.md` as `/prd` describes in its Phase 3 (Problem into the Overview only if not already conveyed, Core Perimeter and Out of Scope merged into the matching Scope lists without repeating bullets, Success Criteria replacing the overview's, Constraints and Reference Product as new sections), then delete `.context/framing/`. Combine both intents by hand and explain the result in the plan.
 
+### Legacy changelog
+
+A `CHANGELOG.md` written before day sections (a Semantic Versioning line in its header, or a `## [Unreleased]` or `## [x.y.z]` heading) is migrated to the CHANGELOG rule in `.context/coding-conventions/global.md`, an exception to the project-owned rule: replace the header's format lines with the one the rule gives, rename `## [Unreleased]` to `## YYYY-MM-DD` with the update's date (its entries are already deployed; merge it into a section of that date if one exists), and turn each `## [x.y.z] - YYYY-MM-DD` into `## YYYY-MM-DD`. Entries are kept word for word.
+
 ## Step 5 - Return the plan
 
 Return one plan in English to `/update-projects-workflows`, which shows it to the user and collects the answers. Plan mode ends here.
@@ -96,12 +100,13 @@ Return one plan in English to `/update-projects-workflows`, which shows it to th
 - The SEO decision when `SEO:` is not yet set: your recommendation (`yes`, `no`, or `hybrid` with a drafted public scope) for the user to confirm or change.
 - The spec rename map (old stem → new stem) and the skipped specs with reasons.
 - The legacy PRD fold-in, when `.context/framing/prd.md` exists: the merged overview sections and the deletion of `framing/`.
+- The legacy changelog migration, when it applies: the header line replaced and each heading renamed.
 - Every conflict from Step 3, as the two default groups with their file counts and each file's number of differing lines, for the user to accept the defaults, flip a group, or choose per file: **upstream** (take the starter's version), **local** (keep the project's), or **merge** (you combine both intents by hand and explain the result).
 - Files skipped because the project removed them on purpose.
 
 ## Step 6 - Apply
 
-The procedure is always read from the starter, so its newest version drives the update. Apply the confirmed plan: workflow files, merge-only files, starter-seeded deletions, the legacy PRD fold-in, then the spec renames and reference rewrites. Delete the obsolete `.context/docs/verif/` folder if it exists, and `.context/docs/` if that leaves it empty (verification records were dropped; each spec's `## Test map` holds that evidence now), and list the deletion in the plan. Preserve executable bits on `.sh` hook files and keep LF endings on them. Then carry any customization kept or merged in a `.claude/` or `.opencode/` wrapper into its source in `.context/commands/` or `.context/agents/`, and run `bash .context/scripts/sync-wrappers.sh`, so every wrapper, including those of the project's own commands and subagents, is regenerated from its source.
+The procedure is always read from the starter, so its newest version drives the update. Apply the confirmed plan: workflow files, merge-only files, starter-seeded deletions, the legacy PRD fold-in, the legacy changelog migration, then the spec renames and reference rewrites. Delete the obsolete `.context/docs/verif/` folder if it exists, and `.context/docs/` if that leaves it empty (verification records were dropped; each spec's `## Test map` holds that evidence now), and list the deletion in the plan. Preserve executable bits on `.sh` hook files and keep LF endings on them. Then carry any customization kept or merged in a `.claude/` or `.opencode/` wrapper into its source in `.context/commands/` or `.context/agents/`, and run `bash .context/scripts/sync-wrappers.sh`, so every wrapper, including those of the project's own commands and subagents, is regenerated from its source.
 
 ## Step 7 - Verify
 

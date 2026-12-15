@@ -136,7 +136,7 @@ Quick sanity check against whichever `.context/coding-conventions/*.md` files ap
 
 ## Step 9 - Update CHANGELOG.md
 
-In normal mode, add one bullet under `## [Unreleased]` (create it if missing) following Keep a Changelog format (`Added` / `Changed` / `Fixed`). Describe the user-facing outcome, not the files touched. In batch-worker mode, do not edit `CHANGELOG.md`; report one proposed user-facing bullet to the orchestrator, which combines all batch entries once.
+In normal mode, add one bullet as the CHANGELOG rule in `.context/coding-conventions/global.md` says. Describe the user-facing outcome, not the files touched. In batch-worker mode, do not edit `CHANGELOG.md`; report one proposed user-facing bullet to the orchestrator, which combines all batch entries once.
 
 ---
 

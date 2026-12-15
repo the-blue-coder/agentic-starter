@@ -3,9 +3,9 @@
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+with one section per day instead of version numbers: every push to `main` ships.
 
-## [Unreleased]
+## 2026-12-15
 
 ### Added
 - `/no-reviews <change>`, started by the user only: the quick path without its review gate for a change too small to review, keeping the quick-path limits and the safety-net tests (`.context/commands/no-reviews.md`, exception noted in the review gate of `ai-workflow-entrypoint.md`).
@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `disable-model-invocation: true` in a command's frontmatter keeps Claude from starting it on its own; `/commit-and-push` uses it.
 
 ### Changed
+- The changelog drops Semantic Versioning: every push to `main` ships, so entries go under a `## YYYY-MM-DD` section per day instead of `## [Unreleased]` and version numbers (CHANGELOG rule in `global.md`, used by `/dev`, `/implement-swarm`, `/init-project` and the starter rules in `ai-workflow-entrypoint.md`); a project update migrates an existing changelog (`pull-starter-updates.md` → *Legacy changelog*, `docs/getting-started.md`).
 - `/review-changes` is renamed `/review-conventions`, in line with `/review-performance`, `/review-security` and `/review-seo` (`.context/commands/review-conventions.md`); a project update deletes the old command and its wrappers.
 - The entrypoint and every mandatory file are read in full, never as an excerpt, and a reminder at the top of the entrypoint points to the quick path's mandatory review gate so it binds even before section 5 is reached: `ai-workflow-entrypoint.md` (intro), `AGENTS.md`.
 - Every email a project sends, including alerts from scripts outside the app, shows the project display name `APP_NAME` as sender name, never a bare address or the slug: `global.md` → *Project-wide*, `/setup-backup` contract.

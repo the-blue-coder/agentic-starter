@@ -45,7 +45,7 @@ Retire the starter's own documentation and changelog, which describe the starter
 - Rewrite `README.md` as the project's own: `# <project display name>` followed by the objective from Phase 2, nothing else, so no link can point to a deleted page.
 - Delete only the starter pages in `docs/` (`commands.md`, `getting-started.md`, `whats-included.md`, `workflow.md`), then `docs/` itself only if it is now empty. Any other file there is the project's and stays.
 - Delete the starter-only command `/update-projects-workflows`: `.context/commands/update-projects-workflows.md`, its wrappers `.claude/commands/update-projects-workflows.md` and `.opencode/commands/update-projects-workflows.md`, and its internal procedure `.context/commands/pull-starter-updates.md`. They run only from the starter.
-- Reset `CHANGELOG.md`, which holds the starter's own history, so the project's changelog starts clean: keep its header (the title, the Keep a Changelog and Semantic Versioning lines), then an empty `## [Unreleased]` section. Never carry a starter entry into the project's changelog. From then on, any change to `README.md` is recorded in `CHANGELOG.md` (`.context/ai-workflow-rules.md`).
+- Reset `CHANGELOG.md`, which holds the starter's own history, so the project's changelog starts clean: keep only its header (the title and the format lines), with no section: the first entry creates its day section (CHANGELOG rule in `.context/coding-conventions/global.md`). Never carry a starter entry into the project's changelog. From then on, any change to `README.md` is recorded in `CHANGELOG.md` (`.context/ai-workflow-rules.md`).
 
 Everything stays recoverable from Git. Do not stage anything.
 
