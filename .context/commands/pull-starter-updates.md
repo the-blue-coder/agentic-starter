@@ -86,7 +86,7 @@ A project framed before the PRD was folded into the overview has `.context/frami
 
 ### Legacy changelog
 
-A `CHANGELOG.md` written before day sections (a Semantic Versioning line in its header, or a `## [Unreleased]` or `## [x.y.z]` heading) is migrated to the CHANGELOG rule in `.context/coding-conventions/global.md`, an exception to the project-owned rule: replace the header's format lines with the one the rule gives, rename `## [Unreleased]` to `## YYYY-MM-DD` with the update's date (its entries are already deployed; merge it into a section of that date if one exists), and turn each `## [x.y.z] - YYYY-MM-DD` into `## YYYY-MM-DD`. Entries are kept word for word.
+A `CHANGELOG.md` written before day sections (a Semantic Versioning line in its header, or a `## [Unreleased]` or `## [x.y.z]` heading) is migrated to the CHANGELOG rule in `.context/coding-conventions/global.md`, an exception to the project-owned rule: replace the header's format lines with the one the rule gives, rename `## [Unreleased]` to `## YYYY-MM-DD` with the update's date (its entries are already deployed), and turn each `## [x.y.z] - YYYY-MM-DD` into `## YYYY-MM-DD`. Sections that end up with the same date (versions released the same day, or `[Unreleased]` meeting a section of the update's date) merge into one, their matching subsections combined, newest entries first. Entries are kept word for word.
 
 ## Step 5 - Return the plan
 

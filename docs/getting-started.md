@@ -58,7 +58,7 @@ flowchart TD
 
 **Legacy PRD.** A project framed with the earlier `.context/framing/prd.md` has that file folded into `project-overview.md` (Problem into the Overview if missing, perimeter into Scope, success criteria, constraints, reference product), then `framing/` is deleted. You confirm the merged result in the plan.
 
-**Legacy changelog.** A changelog still on version numbers (a Semantic Versioning line, a `## [Unreleased]` section) moves to day sections: the header line is replaced, `[Unreleased]` takes the update's date and each `## [x.y.z] - date` keeps only its date. Entries are unchanged.
+**Legacy changelog.** A changelog still on version numbers (a Semantic Versioning line, a `## [Unreleased]` section) moves to day sections: the header line is replaced, `[Unreleased]` takes the update's date and each `## [x.y.z] - date` keeps only its date; sections left with the same date merge into one. Entries are unchanged.
 
 **SEO setting.** An older project has no `SEO:` value, so the plan recommends one from what the project shows (`hybrid` when it has public pages and a logged-in area, with a drafted public scope), and you confirm or change it in the plan. An existing value is never overridden.
 
