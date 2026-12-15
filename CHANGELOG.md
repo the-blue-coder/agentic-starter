@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `disable-model-invocation: true` in a command's frontmatter keeps Claude from starting it on its own; `/commit-and-push` uses it.
 
 ### Changed
+- `/review-changes` is renamed `/review-conventions`, in line with `/review-performance`, `/review-security` and `/review-seo` (`.context/commands/review-conventions.md`); a project update deletes the old command and its wrappers.
 - The entrypoint and every mandatory file are read in full, never as an excerpt, and a reminder at the top of the entrypoint points to the quick path's mandatory review gate so it binds even before section 5 is reached: `ai-workflow-entrypoint.md` (intro), `AGENTS.md`.
 - Every email a project sends, including alerts from scripts outside the app, shows the project display name `APP_NAME` as sender name, never a bare address or the slug: `global.md` → *Project-wide*, `/setup-backup` contract.
 - `/setup-backup` sends backup failure alerts from the project's domain address `MAILER_FROM` to a fixed `BACKUP_ALERT_TO` recipient, the same in every project, instead of back to `MAILER_FROM` (`EmailService` template, contract and Step 6 env block).

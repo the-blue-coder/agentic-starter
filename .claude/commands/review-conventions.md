@@ -12,4 +12,4 @@ allowed-tools:
 
 Argument: `$ARGUMENTS`
 
-Read `.context/commands/review-changes.md` and follow its instructions exactly, using the above as the `$ARGS` value.
+Read `.context/commands/review-conventions.md` and follow its instructions exactly, using the above as the `$ARGS` value.

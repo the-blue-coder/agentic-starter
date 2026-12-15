@@ -15,7 +15,7 @@
 | | `/implement-swarm` | Autonomous: several independent specs in parallel, integrated and reviewed together, ending with a decision report |
 | Quick fixes | `/no-reviews` | Quick path without the reviews, for a change too small to review: same limits as the quick path, runs only the touched files' tests; only runs when you invoke it |
 | Reviews | `/review-spec-implementation` | Verifies every acceptance criterion, data-model field, and API contract against real code; the only command that marks a spec `done` |
-| | `/review-changes` | Checks changed files against the coding conventions and TDD rules, runs static analysis, and fixes violations |
+| | `/review-conventions` | Checks changed files against the coding conventions and TDD rules, runs static analysis, and fixes violations |
 | | `/review-performance` | Checks the diff for N+1 queries, unbounded lists, request waterfalls, leaks, heavy imports; fixes real costs only |
 | | `/review-seo` | Flagged work only (`SEO:` `yes` or `hybrid`, and `seo: true` on the spec; public scope only), otherwise neither launched nor mentioned: checks metadata, canonical and robots, crawlable markup and links, status codes, structured data; fixes real defects |
 | | `/review-security` | Checks the diff against `security.md` and relevant OWASP rules; always last, and owns the final handoff |

@@ -1,6 +1,6 @@
 # Shared review steps
 
-The parts shared by `/review-changes`, `/review-performance`, `/review-security` and `/review-seo`. Each review points to the sections below from its own steps; everything specific to a review stays in its own file.
+The parts shared by `/review-conventions`, `/review-performance`, `/review-security` and `/review-seo`. Each review points to the sections below from its own steps; everything specific to a review stays in its own file.
 
 ## Delegation
 

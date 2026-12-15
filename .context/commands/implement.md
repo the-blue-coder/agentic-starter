@@ -75,7 +75,7 @@ Then launch the convention, performance and, when it applies, SEO reviewers toge
 
 Launch a subagent (agent type: `convention-reviewer`) with this prompt:
 
-> Read `.context/commands/review-changes.md` and follow its instructions (scope: whatever this spec touches - frontend, backend, or all) to check and fix convention violations in the files changed by this feature. Report back the summary table.
+> Read `.context/commands/review-conventions.md` and follow its instructions (scope: whatever this spec touches - frontend, backend, or all) to check and fix convention violations in the files changed by this feature. Report back the summary table.
 
 ### 4d - Spawn the performance-review subagent
 

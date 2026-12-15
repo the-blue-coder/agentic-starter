@@ -132,7 +132,7 @@ Output a structured report:
 
 ## Step 9 - Convention review
 
-Run `/review-changes` on the files changed by this feature (scope = `frontend`, `backend`, or `all` depending on what the spec touched). This checks coding conventions - hook/component split, braces, prop type naming, repo injection, etc.
+Run `/review-conventions` on the files changed by this feature (scope = `frontend`, `backend`, or `all` depending on what the spec touched). This checks coding conventions - hook/component split, braces, prop type naming, repo injection, etc.
 
 Fix all violations before proceeding to Step 10.
 
