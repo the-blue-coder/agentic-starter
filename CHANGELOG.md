@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 with one section per day instead of version numbers: every push to `main` ships.
 
+## 2026-12-16
+
+### Changed
+- The `implementer` subagent is renamed `developer`, after `/dev` which delegates to it (it was easy to mistake for the agent of `/implement`): `.context/agents/developer.md` and its wrappers; a project update deletes the old agent and its wrappers.
+
 ## 2026-12-15
 
 ### Added

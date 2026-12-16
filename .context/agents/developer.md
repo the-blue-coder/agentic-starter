@@ -1,5 +1,5 @@
 ---
-name: implementer
+name: developer
 description: "Implements a feature end-to-end (backend and/or frontend) from precise instructions, strictly following this project's coding conventions. Used by dev.md to execute the implementation steps in an isolated context."
 tools: Read, Write, Edit, Bash, Glob, Grep
 ---

@@ -50,7 +50,7 @@ Set `iteration = 1` and `pending_fixes = none`.
 
 ### 4a - Spawn the dev subagent
 
-On iteration 1, launch a subagent (foreground - agent type: `implementer`; you need its result before reviewing) with this prompt. On later iterations, resume that same subagent (for example `SendMessage` in Claude Code) with only the `pending_fixes` line below: it already holds `dev.md`, the conventions, the spec and the code, so a fresh one would re-read all of it. Launch a fresh one with the full prompt only when it can no longer be resumed.
+On iteration 1, launch a subagent (foreground - agent type: `developer`; you need its result before reviewing) with this prompt. On later iterations, resume that same subagent (for example `SendMessage` in Claude Code) with only the `pending_fixes` line below: it already holds `dev.md`, the conventions, the spec and the code, so a fresh one would re-read all of it. Launch a fresh one with the full prompt only when it can no longer be resumed.
 
 > Read `.context/commands/dev.md`. Since you start with a fresh context, first read its Step 1 files yourself, then execute Steps 6 through 10 (load layer-specific context, implement, verify, update CHANGELOG.md, record the test map) for the spec at `<spec file path>`. Do not do Steps 1-5 (spec selection, confirmation, marking in-progress, delegation) - that has already been done.
 > In Step 10, run the full `Typecheck command:` and the lint, but not the full `Test command:`: run the "fix outside a cycle" scope of "Run scope per step" in `.context/coding-conventions/tdd.md` instead. The verifier runs the full suites right after you.

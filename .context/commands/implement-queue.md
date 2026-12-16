@@ -25,7 +25,7 @@ Read `.context/commands/shared-rules/autonomous-mode.md`, `.context/commands/imp
 
   1. **Create its worktree** as in swarm Phase 2.
   2. **Seed it with the previous result.** If an earlier spec passed, take the staged binary patch of the most recent passed spec's worktree against `<base-sha>` (it already contains every earlier passed spec), register it as an artifact under `patches/seed-<spec-id>.patch`, apply it to this worktree with Git's three-way application, run `git add -A`, and record the resulting tree (`git write-tree`) in the manifest as this spec's `review_base`. For the first spec, `review_base` is `<base-sha>`'s tree. This is not a commit.
-  3. **Implement.** Launch one `implementer` subagent as in swarm Phase 3, also passing `review_base`. It sees the earlier specs' code as existing code and implements only its own spec.
+  3. **Implement.** Launch one `developer` subagent as in swarm Phase 3, also passing `review_base`. It sees the earlier specs' code as existing code and implements only its own spec.
   4. **Review.** Run the reviewer sequence, report registration, fix rounds and five-round cap of swarm Phase 4 for this spec only (an excluded spec never stops the queue: see step 5). Reviewers diff against `review_base` instead of `<base-sha>` so they judge only this spec's changes.
   5. **Failure.** After a spec is excluded (see autonomous mode), continue the queue from the last passed spec's state. If a later spec depends on the excluded one it will most likely be excluded too; record that as its reason.
 

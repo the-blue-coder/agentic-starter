@@ -76,7 +76,7 @@ Also update `.context/progress-tracker.md`: move the feature from **Next Up** to
 
 If you were spawned by another command to execute only a subset of these steps, skip this delegation and go straight to Step 6.
 
-Otherwise, launch a subagent specialized for implementation work (agent type: `implementer`). Since the subagent starts with a fresh context and does not inherit what you already read in Step 1, instruct it to first read the Step 1 files, then execute Steps 6 through 10. Give it the spec file path and the scope. Wait for its report (files created/modified, deviations, open questions), then continue to Step 11.
+Otherwise, launch a subagent specialized for implementation work (agent type: `developer`). Since the subagent starts with a fresh context and does not inherit what you already read in Step 1, instruct it to first read the Step 1 files, then execute Steps 6 through 10. Give it the spec file path and the scope. Wait for its report (files created/modified, deviations, open questions), then continue to Step 11.
 
 The review and status commands that run after `/dev` resolve `.worktrees/<spec-id>/` themselves. After the final handoff, `/commit-and-push` runs in the primary target checkout, where the user reviews the pending changes.
 
@@ -84,7 +84,7 @@ The review and status commands that run after `/dev` resolve `.worktrees/<spec-i
 
 ## Step 6 - Load layer-specific context (silent)
 
-**Worktree setup - the first thing this step does, no matter who invoked it (main `/dev` context, the delegated `implementer` subagent, or `/implement`'s own dev subagent):**
+**Worktree setup - the first thing this step does, no matter who invoked it (main `/dev` context, the delegated `developer` subagent, or `/implement`'s own dev subagent):**
 
 If a batch ID was supplied by `/implement-swarm` or `/implement-queue`, first verify the manifest lists this exact spec, worktree, branch, and base SHA. A batch worker must stop if the manifest is absent or disagrees with Git; it must never provision, switch, or clean up worktrees itself.
 
