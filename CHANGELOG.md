@@ -8,6 +8,7 @@ with one section per day instead of version numbers: every push to `main` ships.
 ## 2026-12-16
 
 ### Added
+- EasyAdmin action order: one `reorder()` call per zone (row actions, header buttons), never mixed in one list, with how the zone follows from how the action is created (`createAsGlobalAction()`, `createAsBatchAction()`): `symfony.md` → *EasyAdmin actions - one `reorder()` per zone*.
 - Accessibility, WCAG 2.2 AA, built in while writing rather than audited after: `coding-conventions/accessibility.md` (keyboard and focus, accessible names, form errors, live messages, contrast, target size, motion, per-stack notes for Twig/Stimulus, React/Next.js and Tailwind, a browser check folded into the agent's existing browser verification) and `/review-accessibility` with its `accessibility-reviewer` subagent, run in the quick path's review gate and in every feature path (`/implement`, `/implement-queue`, `/implement-swarm`, individual commands) in parallel with the other reviews, silent when the diff has no UI. `ui.md`'s async clickable is now a `<button type="button">`, never a `<span>`.
 
 ### Changed

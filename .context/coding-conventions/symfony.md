@@ -271,6 +271,44 @@ private function sender(string $address): Address
 }
 ```
 
+### EasyAdmin actions - one `reorder()` per zone
+
+Applies when the project uses EasyAdminBundle.
+
+**Rule: never put row actions and header buttons in the same `reorder()` call. Write one `reorder()` call per zone, each preceded by a comment naming its zone.** Why: one call mixing zones reads as if these actions were rendered together.
+
+Where an action is rendered depends only on how it is created, never on `reorder()`:
+
+| Created with | Zone |
+|---|---|
+| `Action::new(...)` alone (the default) | Row action, in every row (like `Action::EDIT`) |
+| `->createAsGlobalAction()` | Header button, after the Filters button (like `Action::NEW`) |
+| `->createAsBatchAction()` | Batch action, shown when rows are checked |
+
+EasyAdmin keeps all of them in a single list per page and splits them by zone when rendering, so `reorder()` only sets the order inside each zone. Actions left out of a `reorder()` call keep their relative order after the listed ones, so separate calls never undo each other.
+
+```php
+// ❌ wrong - row actions and header buttons in one list
+->reorder(Crud::PAGE_INDEX, [
+	Action::EDIT,
+	'viewOnFront',
+	'export',
+	Action::NEW,
+])
+
+// ✅ correct - one call per zone
+// Row actions
+->reorder(Crud::PAGE_INDEX, [
+	Action::EDIT,
+	'viewOnFront',
+])
+// Header buttons
+->reorder(Crud::PAGE_INDEX, [
+	'export',
+	Action::NEW,
+])
+```
+
 ### Entity conventions
 
 - **Money**: all money values stored as **integers (cents)** - never floats.
@@ -364,6 +402,7 @@ The backend runs on **FrankenPHP** (`dunglas/frankenphp`), a Caddy-based PHP app
 | Add a controller class for a single route (`CreateFooController`) | Add a method to the resource's controller (`FooController::create`); split a resource by concern only past ~8 actions |
 | Add a new user-scoped API resource | Implement `UserScopedInterface` (`getUserPath()`); `CurrentUserScopeExtension` scopes it automatically |
 | Call `find()` / `findAll()` / `findBy()` / `findOneBy()` on a user-scoped repository | Use `findOwned()` / the scoped list method; those finders throw `LogicException`. Trusted user-less callers use `findForSystemUse()` |
+| Mix row actions and header buttons in one EasyAdmin `reorder()` | One `reorder()` call per zone, each with a comment naming it |
 
 ---
 
