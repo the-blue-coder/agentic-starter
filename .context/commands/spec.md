@@ -303,7 +303,7 @@ If the current phase or goal in the tracker needs updating based on this new fea
 Treat **Current Phase** and **Current Goal** as project-wide fields. Do not rewrite them just to mirror one planned feature; use the feature entry under **Next Up** or **In Progress** for per-spec state.
 
 Then tell the user:
-> Spec written. Workflow: `/implement` to do it all in one go; or `/dev` → `/review-spec-implementation` → `/review-performance` → `/review-seo` (only when the spec has `seo: true`) → `/review-security` to run each step separately.
+> Spec written. Workflow: `/implement` to do it all in one go; or `/dev` → `/review-spec-implementation` → `/review-performance` → `/review-accessibility` → `/review-seo` (only when the spec has `seo: true`) → `/review-security` to run each step separately.
 
 When two or more `todo` specs are ready (this one included), also offer both batch commands, in this order, and recommend the one that fits the specs' dependencies:
 > For several specs: `/implement-queue <spec-id> <spec-id> [...]` runs them one after another in the given order, each on top of the previous verified result (for specs that depend on each other); `/implement-swarm <spec-id> <spec-id> [...]` runs them in parallel (for independent specs). Both are autonomous and end with a decision report.

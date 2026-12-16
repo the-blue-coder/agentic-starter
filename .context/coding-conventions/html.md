@@ -1,6 +1,6 @@
 # HTML
 
-> Applies to every markup this project outputs: Twig templates, JSX/TSX, and static HTML. These are good practices in their own right and the foundation of `seo.md`: search engines read the HTML the server sends, so correct markup is the cheapest SEO there is. Accessibility follows from the same rules.
+> Applies to every markup this project outputs: Twig templates, JSX/TSX, and static HTML. These are good practices in their own right and the foundation of `seo.md`: search engines read the HTML the server sends, so correct markup is the cheapest SEO there is. They are also the base of `accessibility.md`, which holds the rest of the accessibility rules (keyboard, focus, names, errors, contrast).
 
 ## Document
 

@@ -69,7 +69,7 @@ Pick the cheapest level that proves the behavior; the stack's levels and tools a
 
 ## Visual and browser verification (agent-side, not committed tests)
 
-After UI work, verify the result in a real browser before reporting it done. Use Claude in Chrome when running in Claude Code, and Playwright when running in OpenCode or another agent. This is inspection (does it render and behave as the spec and design references say). It never replaces committed tests, and its findings that deserve a regression guard become e2e or component tests through the normal loop.
+After UI work, verify the result in a real browser before reporting it done. Use Claude in Chrome when running in Claude Code, and Playwright when running in OpenCode or another agent. This is inspection (does it render and behave as the spec and design references say), including the accessibility check of `accessibility.md` → *Check in the browser*. It never replaces committed tests, and its findings that deserve a regression guard become e2e or component tests through the normal loop.
 
 ## Test map
 

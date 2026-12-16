@@ -162,7 +162,7 @@ In normal mode, tell the user:
 - Whether there are open questions left in the spec.
 
 Then:
-> Run `/review-spec-implementation` to check every acceptance criterion, data model, and API contract. Then run `/review-performance`, then (only if the spec has `seo: true`) `/review-seo`, then `/review-security`; after it passes, the verified changes will be transferred to the local target branch for your review in VS Code or the terminal.
+> Run `/review-spec-implementation` to check every acceptance criterion, data model, and API contract. Then run `/review-performance`, then `/review-accessibility`, then (only if the spec has `seo: true`) `/review-seo`, then `/review-security`; after it passes, the verified changes will be transferred to the local target branch for your review in VS Code or the terminal.
 > If context is getting long, start a fresh session before running it.
 
 In batch-worker mode, report the same implementation details to the parent orchestrator, plus the exact changed paths, the test map and command results, the proposed changelog bullet, and any memory note, and do not tell the user to run a separate review command. The parent owns review, integration, handoff, and cleanup.

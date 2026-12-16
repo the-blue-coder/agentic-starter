@@ -17,6 +17,7 @@
 | Reviews | `/review-spec-implementation` | Verifies every acceptance criterion, data-model field, and API contract against real code; the only command that marks a spec `done` |
 | | `/review-conventions` | Checks changed files against the coding conventions and TDD rules, runs static analysis, and fixes violations |
 | | `/review-performance` | Checks the diff for N+1 queries, unbounded lists, request waterfalls, leaks, heavy imports; fixes real costs only |
+| | `/review-accessibility` | Checks the diff's UI code against WCAG 2.2 AA (`accessibility.md`, `html.md`): keyboard and focus, accessible names, form errors, live messages, contrast and target size; fixes real barriers, silent when the diff has no UI |
 | | `/review-seo` | Flagged work only (`SEO:` `yes` or `hybrid`, and `seo: true` on the spec; public scope only), otherwise neither launched nor mentioned: checks metadata, canonical and robots, crawlable markup and links, status codes, structured data; fixes real defects |
 | | `/review-security` | Checks the diff against `security.md` and relevant OWASP rules; always last, and owns the final handoff |
 | Project | `/status` | Read-only framing state and per-spec pipeline stage, with next-command suggestions |

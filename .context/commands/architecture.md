@@ -88,7 +88,7 @@ Build the removal list from the documented Stack and Testing tables:
 
 - Stack conventions that do not match the documented stack, in `.context/coding-conventions/` and in its `performance/` counterpart: `typescript`, `javascript`, `react`, `nextjs`, `gatsby`, `tailwind`, `php`, `symfony`, `twig`, `stimulus`. A convention is kept when its technology appears in the Stack table; `react` is also kept whenever `nextjs` or `gatsby` is, since their convention and performance files build on it.
 - `.context/stacks/` is not on this list: the stack-specific setup reads the chosen recipe, and the recipe's last step deletes the whole folder once the setup is done. Add the folder to the list only when the user says no recipe will be applied (for example an existing project that only needed its architecture documented).
-- Never remove the stack-agnostic files: `global.md`, `security.md`, `tdd.md`, `html.md`, `seo.md`, `ui.md`, and `performance/global.md`.
+- Never remove the stack-agnostic files: `global.md`, `security.md`, `tdd.md`, `html.md`, `accessibility.md`, `seo.md`, `ui.md`, and `performance/global.md`.
 - Never remove a file that is not part of the starter (a project's own convention such as `css.md`), nor `.context/architecture.md` or any ADR.
 
 Show the list (kept and removed, grouped) and ask: **Remove these files? (yes / no)**. Wait for the answer. If the user declines, change nothing. Removal is plain file deletion, so everything stays recoverable from Git; do not stage anything.

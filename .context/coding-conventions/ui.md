@@ -83,21 +83,23 @@ Form submit buttons must **never render a spinner** while submitting. Disabled s
 
 ### Loading state on non-form interactive elements
 
-Any non-`<button>` clickable (span, div, anchor) triggering an async action needs both:
-- `pointer-events-none opacity-40` Tailwind classes
+Any clickable outside a form submit (a button styled as a link, an icon button) triggering an async action is a real `<button type="button">`, never a `<span>` or `<div>` (`accessibility.md` → *Keyboard and focus*), and needs both:
+- `pointer-events-none opacity-40` Tailwind classes, with `aria-disabled` while loading
 - `onClick={!isLoading ? handleX : undefined}`
 
 ```tsx
-// ❌ wrong
+// ❌ wrong - a span is unreachable by keyboard and never disabled
 <span onClick={handleNoThanks} className="cursor-pointer underline">No, thanks</span>
 
 // ✅ correct
-<span
+<button
+	type="button"
+	aria-disabled={isSubmitting}
 	onClick={!isSubmitting ? handleNoThanks : undefined}
 	className={`underline ${isSubmitting ? "pointer-events-none opacity-40" : "cursor-pointer"}`}
 >
 	No, thanks
-</span>
+</button>
 ```
 
 ### Sidebar active state
@@ -231,7 +233,7 @@ A field for a write-only secret the server keeps (API key, access token, webhook
 |---|---|
 | Build a Button / Dialog / Select from scratch | `pnpm dlx shadcn@latest add <component>` |
 | Inline SVG icon | `import { X } from "lucide-react"`, or `createLucideIcon` in `lib/icons/` when lucide has no fitting icon |
-| Non-button clickable with async action | `pointer-events-none opacity-40` + `onClick={!isLoading ? handleX : undefined}` |
+| Clickable outside a form with an async action | `<button type="button">` + `pointer-events-none opacity-40` + `aria-disabled` + `onClick={!isLoading ? handleX : undefined}` |
 | A dialog that appears or disappears without motion | Shared dialog primitive animating both ways and left on the page until its exit animation ends: shadcn `data-state` classes, or a native `<dialog>` base animated in CSS |
 | `<Input type="date">` | `<DatePickerInput>` |
 | `<Input type="time">` | `<TimePickerInput>` |

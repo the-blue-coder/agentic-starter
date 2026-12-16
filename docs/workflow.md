@@ -33,7 +33,7 @@ Each command is described in [Every command](commands.md).
 
 Use `/implement-queue <spec-id-or-file> <spec-id-or-file> [...]` when at least two already planned specs are ready and should run one after another (put dependencies first), or `/implement-swarm <spec-id-or-file> <spec-id-or-file> [...]` when they are independent and can run concurrently. Both run autonomously and never commit. You can pass exact IDs or drag and drop the `.md` spec files into any of these commands; their local `file:///...` URLs are resolved and checked against the current checkout. `/dev` and `/implement` accept the same file selectors, along with their existing name-fragment lookup.
 
-**Quick fixes** (bugs, typos, small corrections - ≤ 3 files, no new feature): write code directly, no pipeline needed. Once the code is written, the agent runs `/review-conventions` and `/review-performance`, plus `/review-seo` on SEO-flagged work, then `/review-security` last. `/review-performance` reports "Not applicable" on its own when the diff has no query or network call, loop, UI rendering, dependency change, or file handling, and `/review-seo` is launched only when the project is `SEO: yes` or `hybrid` (silent when the diff leaves the public scope). With `SEO: no` it is not launched or mentioned at all.
+**Quick fixes** (bugs, typos, small corrections - ≤ 3 files, no new feature): write code directly, no pipeline needed. Once the code is written, the agent runs `/review-conventions`, `/review-performance` and `/review-accessibility`, plus `/review-seo` on SEO-flagged work, then `/review-security` last. `/review-performance` reports "Not applicable" on its own when the diff has no query or network call, loop, UI rendering, dependency change, or file handling, `/review-accessibility` stays silent when the diff has no markup, interactive behavior, visual style, client-side update or media, and `/review-seo` is launched only when the project is `SEO: yes` or `hybrid` (silent when the diff leaves the public scope). With `SEO: no` it is not launched or mentioned at all.
 
 When a change is too small to deserve those reviews (a typo, a label, a value), invoke `/no-reviews <change>` instead: same quick-path limits, no reviews, only the tests of the touched files. Only you can start it; the agent never skips the reviews on its own.
 
@@ -44,12 +44,17 @@ flowchart LR
   code --> perf{"Query, loop, UI rendering,<br/>dependency or file handling<br/>in the diff?"}
   perf -- yes --> performance["/review-performance"]
   perf -- no --> na["/review-performance<br/>reports Not applicable"]
+  code --> a11y{"Markup, interaction, visual style,<br/>client-side update or media<br/>in the diff?"}
+  a11y -- yes --> a11yreview["/review-accessibility"]
+  a11y -- no --> a11yna["/review-accessibility<br/>silent Not applicable"]
   code --> seo{"SEO: yes or hybrid<br/>and public scope touched?"}
   seo -- yes --> seoreview["/review-seo"]
   seo -- no --> seona["Nothing runs<br/>not launched, not mentioned"]
   changes --> security["/review-security<br/>always last"]
   performance --> security
   na --> security
+  a11yreview --> security
+  a11yna --> security
   seoreview --> security
   seona --> security
   security --> handoff["Hand off the reviewed changes<br/>user invokes /commit-and-push"]
@@ -57,7 +62,7 @@ flowchart LR
 
 ## Per-spec cycle
 
-Each new spec uses a UTC ID in `yyyy_mm_dd_hh_ii_ss-spec-title` format (for example, `2026_09_27_15_42_31-add-search`). It gets its own temporary worktree, `.worktrees/<spec-id>/`, on a local branch `feature/<spec-id>` - one spec, one worktree, one branch, no PR. Existing numeric spec IDs remain supported. `/dev` creates the worktree and brings the spec and its design handoff into it; later commands resolve that worktree rather than assuming the session is already sitting inside it. Once implementation, spec verification, convention review, performance review, SEO review, and security review pass, the verified changes are transferred to the configured local target branch as uncommitted, unstaged changes. The worktree and feature branch are removed after the transfer is verified.
+Each new spec uses a UTC ID in `yyyy_mm_dd_hh_ii_ss-spec-title` format (for example, `2026_09_27_15_42_31-add-search`). It gets its own temporary worktree, `.worktrees/<spec-id>/`, on a local branch `feature/<spec-id>` - one spec, one worktree, one branch, no PR. Existing numeric spec IDs remain supported. `/dev` creates the worktree and brings the spec and its design handoff into it; later commands resolve that worktree rather than assuming the session is already sitting inside it. Once implementation, spec verification, convention review, performance review, accessibility review, SEO review, and security review pass, the verified changes are transferred to the configured local target branch as uncommitted, unstaged changes. The worktree and feature branch are removed after the transfer is verified.
 
 ```mermaid
 flowchart TD
@@ -74,9 +79,11 @@ flowchart TD
     dev --> verify["/review-spec-implementation"]
     verify --> conventions["/review-conventions"]
     verify --> performance["/review-performance"]
+    verify --> accessibility["/review-accessibility"]
     verify --> seo["/review-seo<br/>only when the spec has seo: true"]
     conventions --> security["/review-security<br/>last, on the final code"]
     performance --> security
+    accessibility --> security
     seo --> security
     security --> recheck["/review-spec-implementation again<br/>only if a reviewer edited code,<br/>scoped to the changed files"]
     recheck --> clean{"All checks pass?"}
@@ -91,7 +98,7 @@ flowchart TD
   ship --> pushed["Commit and push the target branch"]
 ```
 
-`/implement` is the recommended entry point for a feature - it's `/dev`, `/review-spec-implementation`, `/review-conventions`, `/review-performance`, `/review-security`, and, for specs with `seo: true`, `/review-seo` wired together into one self-correcting loop. The developer runs only the tests of the files it changed (never the tests that merely import them), and the verifier then runs the full suites once. The convention, performance and SEO reviewers run in parallel, then the security reviewer runs last on the final code; each fixes only its own domain and running only the tests of the files it changed, also when a review runs alone (rule: "Run scope per step" in `.context/coding-conventions/tdd.md`). They fix in place, so when one of them edits code after the spec verification, the verifier runs again at the end of the iteration (in `/implement-queue` and `/implement-swarm` too, per spec and again on the integrated result); that re-verification reruns only what the changed files touch, their tests and the tests that import them (no tests for a documentation-only change, the full suite when a shared file changed or in doubt), and a failure there sends the loop back to `/dev`, where the same developer resumes with the fixes instead of a fresh one re-reading everything. It never commits or pushes: `/commit-and-push` is always a separate, manual step after `/implement` hands off. Each of the six stays available individually for a narrower job (e.g. running `/review-security` alone after a manual edit).
+`/implement` is the recommended entry point for a feature - it's `/dev`, `/review-spec-implementation`, `/review-conventions`, `/review-performance`, `/review-accessibility`, `/review-security`, and, for specs with `seo: true`, `/review-seo` wired together into one self-correcting loop. The developer runs only the tests of the files it changed (never the tests that merely import them), and the verifier then runs the full suites once. The convention, performance, accessibility and SEO reviewers run in parallel, then the security reviewer runs last on the final code; each fixes only its own domain and running only the tests of the files it changed, also when a review runs alone (rule: "Run scope per step" in `.context/coding-conventions/tdd.md`). They fix in place, so when one of them edits code after the spec verification, the verifier runs again at the end of the iteration (in `/implement-queue` and `/implement-swarm` too, per spec and again on the integrated result); that re-verification reruns only what the changed files touch, their tests and the tests that import them (no tests for a documentation-only change, the full suite when a shared file changed or in doubt), and a failure there sends the loop back to `/dev`, where the same developer resumes with the fixes instead of a fresh one re-reading everything. It never commits or pushes: `/commit-and-push` is always a separate, manual step after `/implement` hands off. Each of the seven stays available individually for a narrower job (e.g. running `/review-security` alone after a manual edit).
 
 Specs live in `.context/feature-specs/` as Markdown files with `status: todo / in-progress / done`, `ui:` and `seo:` frontmatter flags, and a `## Test map` at the end. `/spec` explicitly classifies whether the feature has user-facing UI; non-UI specs skip design. New UI specs persist a design brief at `.context/feature-specs/design/<spec-id>/brief.md`; reviewed visual references and relevant assets live alongside it and travel with the spec worktree. The brief alone does not count as a reviewed visual reference; the user may explicitly approve a prose-only design. After review, the handoff places the changes on the local `Target branch` for manual inspection. `/commit-and-push` commits and pushes that target branch only after the user directly invokes it. Run `/status` at any point to see framing, design handoff, worktree, verification, and local-branch state.
 
@@ -108,10 +115,11 @@ Use any design process that fits the project: a design workspace such as Figma o
 | 1 | `/review-spec-implementation` | `spec-verifier` | Acceptance criteria, data model, API contract | Flags gaps, never invents behavior |
 | 2 | `/review-conventions` | `convention-reviewer` | Coding conventions, placement rules, lint, tests against `tdd.md` | Yes |
 | 3 | `/review-performance` | `performance-reviewer` | Cost the diff introduces, per stack (`coding-conventions/performance/`) | Yes, with concrete cost and bounded fix only |
-| 4 | `/review-seo` | `seo-reviewer` | Public pages against `seo.md` and `html.md`, only for flagged work (`SEO:` `yes` or `hybrid`, spec `seo: true`) | Yes, never invents titles, descriptions, or copy |
-| 5 | `/review-security` | `security-reviewer` | Project `security.md` plus the committed OWASP Secure Coding rules ([What's included](whats-included.md#security-rules)) | Yes |
+| 4 | `/review-accessibility` | `accessibility-reviewer` | UI code the diff introduces against WCAG 2.2 AA (`accessibility.md`, `html.md`); silent when the diff has no UI | Yes, with concrete barrier and bounded fix only; never invents alt text or new color tokens |
+| 5 | `/review-seo` | `seo-reviewer` | Public pages against `seo.md` and `html.md`, only for flagged work (`SEO:` `yes` or `hybrid`, spec `seo: true`) | Yes, never invents titles, descriptions, or copy |
+| 6 | `/review-security` | `security-reviewer` | Project `security.md` plus the committed OWASP Secure Coding rules ([What's included](whats-included.md#security-rules)) | Yes |
 
-Inside `/implement`, `/implement-queue` and `/implement-swarm`, reviews 2 to 4 run in parallel after the verification, then review 5 runs last so security judges the final code. On the quick path they run in the order above, security last, then the tests of every touched file and of the files that import them run once. Their shared steps live in `.context/commands/shared-rules/reviews.md`.
+Inside `/implement`, `/implement-queue` and `/implement-swarm`, reviews 2 to 5 run in parallel after the verification, then review 6 runs last so security judges the final code. On the quick path they run in the order above, security last, then the tests of every touched file and of the files that import them run once. Their shared steps live in `.context/commands/shared-rules/reviews.md`.
 
 `/review-seo` runs only on flagged work: with `SEO: no`, or a spec whose `seo:` flag is `false` (set by `/spec`, like `ui:`, and `true` for `hybrid` only when the spec touches the public scope), it is neither launched nor mentioned in any report, handoff message, or status suggestion. When launched and nothing in the public scope changed, it returns "Not applicable" silently. Other subagents: `developer` (builds from precise instructions) and `codebase-researcher` (grounds a spec in analog features and best practices).
 
