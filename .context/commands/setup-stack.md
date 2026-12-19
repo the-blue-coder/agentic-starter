@@ -38,6 +38,8 @@ Collect the stack inputs the recipe asks for (its "information to collect" step)
 
 Run the recipe's setup steps in order, adapted to the approved plan. Write the generated files following the project's coding conventions (including `global.md` indentation and layering rules). Write `.context/infra.md` with the real runtime, env vars, routing and deploy facts. Fill `Test command:` and `Typecheck command:` in `.context/project-settings.md` from the tools now installed.
 
+When the stack runs locally in containers, also make it run once per worktree, as `.context/commands/dev.md` Step 6 item 3 expects: a committed `docker-compose.worktree.yml` that gives every service a `${COMPOSE_PROJECT_NAME}_<service>` container name, publishes every port as `${NAME_PORT:-<main checkout port>}` and repeats every port-dependent local URL with those variables; a committed `infra/local-env.sh` that creates the gitignored local env files and generates their empty local secrets, so a worktree stack can sign in; and a healthcheck on every service the e2e and browser checks need. The recipe says how its tools meet this.
+
 **Outward-facing and hard-to-reverse actions need the user's explicit confirmation, one at a time, each time:** creating a GitHub repository, any write on the server over SSH (port registry, directories, secrets), creating or changing DNS records or mailboxes, creating secrets in third-party dashboards, the first deploy, and configuring backup or automation workflows. Read-only server lookups (for example reading the port registry) may be done directly. Never run a destructive command.
 
 **Never commit and never push.** Where the recipe says "commit and push", leave the changes uncommitted and hand them off: only a direct `/commit-and-push` does that.

@@ -31,4 +31,5 @@ Rules:
 - Report a violation only with a concrete defect and a bounded fix. Never invent titles, descriptions, keywords, or marketing copy: flag content decisions to the user with options.
 - Fix only what violates an SEO or HTML rule, with the smallest change - do not refactor unrelated code. Add or adjust a test when a status code, redirect, or generated sitemap changes.
 - For each violation, state the file, line(s), convention rule, the defect, and what you changed before applying the fix.
+- In report-only mode (`.context/commands/shared-rules/reviews.md`), when the caller asks for it, edit no file and report back the findings list instead.
 - Report back a concise summary table (file / violations found / fixed). If nothing was wrong, say so explicitly.

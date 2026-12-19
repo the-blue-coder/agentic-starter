@@ -385,6 +385,55 @@ The backend runs on **FrankenPHP** (`dunglas/frankenphp`), a Caddy-based PHP app
 - **Clear the test cache with the console, never `rm`**: after adding, renaming or removing an API resource, route or service, run `php bin/console cache:clear --env=test` inside the container before the functional tests. A plain `cache:clear` only clears the dev cache, and `rm -rf var/cache` from the host triggers permission prompts that stall autonomous runs.
 - **The TDD loop is MANDATORY** for the ✅ list (`.context/coding-conventions/tdd.md`): the tests of one acceptance criterion, minimum code, refactor, next criterion. Use `WebTestCase` for API/page functional tests, fakes for ports, and real objects for entities.
 
+### Run PHPUnit and PHPStan through `bin/native.sh` when the code is bind-mounted
+
+Applies when the backend runs in a container with its code bind-mounted from the host. On Docker Desktop for Windows that mount goes through a slow file share, and Symfony reads many files on every kernel boot (the test environment boots once per test): PHPUnit runs about 40 times slower there, PHPStan about 10 times. So every PHPUnit and PHPStan run goes through `bin/native.sh`, which runs the command on a native copy of the backend inside the container. Frontend tools are not concerned: Jest keeps its own cache and is no faster on a copy.
+
+- ❌ `docker compose exec -T -e APP_ENV=test backend php bin/phpunit tests/Unit/FooTest.php`
+- ✅ `docker compose exec -T -e APP_ENV=test backend sh bin/native.sh php bin/phpunit tests/Unit/FooTest.php --no-coverage`
+- ✅ PHPStan: `docker compose exec -T backend sh bin/native.sh sh -c "APP_ENV=dev php bin/console cache:warmup -q && composer phpstan"`. The Symfony extension reads the compiled dev container, which the copy must build first.
+- Call it as `sh bin/native.sh ...`: no executable bit needed on Windows. Keep the `.sh` extension: the starter's `.gitattributes` (`*.sh text eol=lf`) keeps it LF in every checkout, while a file without it gets CRLF from `core.autocrlf` in a new worktree, and `sh` refuses it.
+- Never run PHPUnit or PHPStan on the bind mount directly. The `Test command:` and `Typecheck command:` of `.context/project-settings.md` and the `## Testing` commands of `.context/architecture.md` use this form.
+
+`backend/bin/native.sh` (committed; the container's service name varies per project):
+
+```sh
+#!/bin/sh
+# Runs a command on a native copy of the backend, inside its container.
+#
+# On Docker Desktop for Windows, bind-mounted code is served through a slow file share. Symfony reads many
+# files on every kernel boot (and the test environment boots once per test), so the PHPUnit suite runs about
+# 40 times faster on a copy in the container's own filesystem.
+# Usage, from the backend directory in the container: sh bin/native.sh <command> [args...]
+set -eu
+
+source_dir=$(cd "$(dirname "$0")/.." && pwd)
+copy_dir=/tmp/native-copy
+
+# Two runs at once would overwrite each other's copy.
+exec 9>"$copy_dir.lock"
+flock 9
+
+mkdir -p "$copy_dir"
+
+# Sources are copied fresh on every run, so deleted files disappear. var/ (the warm Symfony cache) and vendor/
+# are kept between runs.
+find "$copy_dir" -mindepth 1 -maxdepth 1 ! -name var ! -name vendor -exec rm -rf {} +
+tar -C "$source_dir" --exclude=./var --exclude=./vendor -cf - . | tar -C "$copy_dir" -xf -
+
+# vendor/ already lives in a fast container volume, but Composer's autoloader maps the app's classes relative
+# to it, so it must sit inside the copy (a symlink would load the code from the share again). It is copied
+# again only when composer.lock changed.
+if ! cmp -s "$source_dir/composer.lock" "$copy_dir/vendor/.native-lock"; then
+	rm -rf "$copy_dir/vendor"
+	cp -a "$source_dir/vendor" "$copy_dir/vendor"
+	cp "$source_dir/composer.lock" "$copy_dir/vendor/.native-lock"
+fi
+
+cd "$copy_dir"
+"$@"
+```
+
 ---
 
 ## Quick Reference
@@ -403,6 +452,7 @@ The backend runs on **FrankenPHP** (`dunglas/frankenphp`), a Caddy-based PHP app
 | Add a new user-scoped API resource | Implement `UserScopedInterface` (`getUserPath()`); `CurrentUserScopeExtension` scopes it automatically |
 | Call `find()` / `findAll()` / `findBy()` / `findOneBy()` on a user-scoped repository | Use `findOwned()` / the scoped list method; those finders throw `LogicException`. Trusted user-less callers use `findForSystemUse()` |
 | Mix row actions and header buttons in one EasyAdmin `reorder()` | One `reorder()` call per zone, each with a comment naming it |
+| Run `php bin/phpunit` or `composer phpstan` on bind-mounted code | Run it through `sh bin/native.sh` (see *Run PHPUnit and PHPStan through `bin/native.sh`*) |
 
 ---
 

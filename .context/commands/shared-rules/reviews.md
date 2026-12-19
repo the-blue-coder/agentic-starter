@@ -36,6 +36,16 @@ After all fixes, run the static analysis and lint of the layers you changed and 
 
 If nothing was wrong, say so explicitly.
 
+## Report-only mode
+
+When the caller asks for report-only mode (`/implement` and the batch commands do, so that one writer, the developer, applies every finding), the review runs every step up to its analysis but edits no file. Every error its static analysis reports is a finding, and so is every violation the analysis finds. It runs no tests and returns, instead of the summary table, one row per finding:
+
+| File | Line(s) | Rule | Problem | Expected fix |
+|------|---------|------|---------|--------------|
+| ...  | ...     | ...  | ...     | ...          |
+
+The rule names the convention file and rule; the expected fix is precise enough to apply without re-running the review. "Not applicable" and "nothing found" answers stay as the review defines them.
+
 ## Batch ending
 
-If this review was spawned with a valid batch context, return the summary table to the parent orchestrator and stop. Do not message the user or perform a target-branch handoff; the orchestrator owns batch review and handoff.
+If this review was spawned with a valid batch context, return the summary table (the findings list in report-only mode) to the parent orchestrator and stop. Do not message the user or perform a target-branch handoff; the orchestrator owns batch review and handoff.

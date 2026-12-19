@@ -143,6 +143,8 @@ Default for the `## Testing` section of `.context/architecture.md` (TDD loop: `.
 | Frontend components | `None` (server-rendered templates are covered by `WebTestCase`) | - | - |
 | End-to-end | Playwright (`testDir: "./tests/e2e"` in `playwright.config.ts`) | `tests/e2e/` | `pnpm exec playwright test` |
 
+> When the app runs in a container with the code bind-mounted (the local dev pattern of Part 2), run PHPUnit and PHPStan through `bin/native.sh` inside it, for example `docker compose exec -T -e APP_ENV=test php sh bin/native.sh php bin/phpunit --no-coverage` (`.context/coding-conventions/symfony.md` → *Run PHPUnit and PHPStan through `bin/native.sh`*), and use that form in the `Command` column and in `Test command:` / `Typecheck command:`. To run several worktrees at once, give the stack a `docker-compose.worktree.yml` as `symfony-nextjs-contabo.md` §3.2c shows, adapted to this stack's services and ports.
+
 ### Auth and Access Model
 
 - Form login at `/login`.

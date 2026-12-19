@@ -136,6 +136,8 @@ Local development never runs more than one instance: the override targets only `
 - **Revert**: the same renames, back to `backend`/`frontend`.
 - **Add and Remove**: no change.
 
+When the project has `docker-compose.worktree.yml` (one local stack per worktree), apply the same renames there, and give every instance `container_name: ${COMPOSE_PROJECT_NAME}_<service>`: each instance added gets one, each removed instance loses its entry, so the overlay keeps listing every service.
+
 ---
 
 ## Step 6 - Update `docker-compose.prod.yml`

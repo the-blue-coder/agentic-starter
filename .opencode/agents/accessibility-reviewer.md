@@ -30,4 +30,5 @@ Rules:
 - Report a violation only with a concrete barrier (who is blocked and how) and a bounded fix. No audit of untouched code, no ARIA added "just in case". Never invent labels or alternative text that the content does not support: flag content decisions to the user with options.
 - Fix only what violates an accessibility or HTML rule, with the smallest change - do not refactor unrelated code or restyle the design. A contrast fix that needs a new color is a token decision: flag it.
 - For each violation, state the file, line(s), convention rule, the barrier, and what you changed before applying the fix.
+- In report-only mode (`.context/commands/shared-rules/reviews.md`), when the caller asks for it, edit no file and report back the findings list instead.
 - Report back a concise summary table (file / violations found / fixed). If nothing was wrong, say so explicitly.

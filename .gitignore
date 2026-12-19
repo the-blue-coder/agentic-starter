@@ -1,2 +1,5 @@
 # Temporary per-spec/integration worktrees and resumable parallel-batch manifests
 .worktrees/
+
+# A worktree's own Docker Compose settings, written by .context/scripts/worktree-stack.sh
+/.env

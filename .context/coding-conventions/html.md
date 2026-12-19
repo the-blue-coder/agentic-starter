@@ -30,6 +30,16 @@ Use the element that means what the content is; `<div>` and `<span>` are the las
 | Emphasis, importance | `<em>`, `<strong>` - never for styling only |
 | Quotes | `<blockquote>`, `<q>`, with `<cite>` when sourced |
 
+**A spinner or other loading indicator is always a `<span>`, never a `<div>`.** It sits inside buttons, labels, paragraphs and table cells, which accept only phrasing content, so a `<div>` there is invalid markup; set its size and `display` with CSS.
+
+```html
+<!-- ❌ wrong -->
+<div class="spinner" aria-hidden="true"></div>
+
+<!-- ✅ correct -->
+<span class="spinner" aria-hidden="true"></span>
+```
+
 ## Links
 
 - Navigation is a real `<a href="...">` with a crawlable URL. Never a `<div>` or `<button>` with a click handler, `href="#"`, or `javascript:` for something that goes to another page.

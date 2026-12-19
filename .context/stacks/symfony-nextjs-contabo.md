@@ -181,11 +181,18 @@ Default for the `## Testing` section of `.context/architecture.md` (TDD loop: `.
 
 | Level | Tool | Location | Command |
 | ----- | ---- | -------- | ------- |
-| Backend unit | PHPUnit | `backend/tests/` (mirrors `src/`) | `php bin/phpunit --no-coverage`, one file: `php bin/phpunit tests/<path>/<Name>Test.php` |
+| Backend unit | PHPUnit | `backend/tests/` (mirrors `src/`) | `docker compose exec -T -e APP_ENV=test backend sh bin/native.sh php bin/phpunit --no-coverage`, one file: `docker compose exec -T -e APP_ENV=test backend sh bin/native.sh php bin/phpunit tests/<path>/<Name>Test.php --no-coverage` |
 | Backend integration / API | PHPUnit `WebTestCase` | `backend/tests/` (mirrors `src/`) | Same as above |
 | Frontend logic (hooks, utils) | Jest | `frontend/tests/` (mirrors `src/`), `*.test.ts` | `pnpm test --ci` |
 | Frontend components | Jest + React Testing Library | `frontend/tests/` (mirrors `src/`), `*.test.tsx` | `pnpm test --ci` |
 | End-to-end | Playwright (`testDir: "./tests/e2e"` in `frontend/playwright.config.ts`) | `frontend/tests/e2e/` | `pnpm exec playwright test` |
+
+> Backend commands run inside the backend container, through `bin/native.sh`: it runs them on a native copy of the code, because on Docker Desktop for Windows the bind-mounted code goes through a slow file share and PHPUnit runs about 40 times slower there. Never run PHPUnit or PHPStan on the bind mount directly (`.context/coding-conventions/symfony.md` → *Run PHPUnit and PHPStan through `bin/native.sh`*). Under Topology B, replace `backend` with `backend_a`.
+
+`Test command:` and `Typecheck command:` of `.context/project-settings.md` (Topology B: `backend_a`), each followed by the frontend's with `&&`:
+
+- `docker compose exec -T -e APP_ENV=test backend sh bin/native.sh php bin/phpunit --no-coverage`
+- `docker compose exec -T backend sh bin/native.sh sh -c "APP_ENV=dev php bin/console cache:warmup -q && composer phpstan"`
 
 ### Auth and Access Model
 
@@ -244,6 +251,8 @@ Paste this into `.context/infra.md` verbatim (fill in real domains/ports as they
 docker compose up    # postgres + redis + backend + worker + frontend - API at http://localhost:8000, app at http://localhost:3000
 ```
 
+**One local stack per worktree** (both topologies): `docker-compose.worktree.yml` (root, committed) gives a git worktree's stack its own container names, host ports and local URLs; only a worktree loads it, through the `.env` that `.context/scripts/worktree-stack.sh` writes there. Worktree slot `n` publishes each port at its default `+ 10 * n` (backend `8010`, frontend `3010` for the first), the lowest slot free on the machine, recorded in `~/.worktree-stacks`. Its stack has its own database and is removed with `docker compose down -v` when the worktree is; a Composer cache volume shared by every worktree stack of the project survives. `backend/var/cache` is a container volume (not visible from Windows: run `cache:clear` in the container).
+
 **Topology B - rolling zero-downtime deploy:**
 
 - `docker-compose.yml` (root) - postgres + redis + `backend_a`/`backend_b` + one `worker` + `frontend_a`/`frontend_b`, defined via `x-backend`/`x-frontend` YAML anchors. Only `backend_a`/`frontend_a` carry a `build:` block - `backend_b`/`frontend_b` just reference the resulting image tag. **Never add `build:` to both instances of a pair** - building the same image tag concurrently races (`failed to solve: image "...:latest": already exists`).
@@ -273,6 +282,8 @@ docker compose --env-file ./backend/.env --env-file ./backend/.env.prod.local -f
 - `.env`, `.env.local` and `.env.example`: see `.context/coding-conventions/global.md` → *Project-wide*.
 - Backend env vars must be declared in **both** `backend/.env` AND `docker-compose.prod.yml`'s (root) `environment:` section (as `${VAR}`) - secrets excepted, see *Production secrets* below.
 - After adding a new backend env var → recreate: `docker compose up -d --force-recreate backend`.
+- **Local secrets**: `sh infra/local-env.sh` creates the gitignored `backend/.env.local` and `frontend/.env.local` from their `.env.local.example` and generates every local secret still empty, keeping values already set. Every worktree stack runs it too. A new local secret gets its `fill_secret` line there.
+- **Port-dependent local URLs** are repeated in `docker-compose.worktree.yml`, with the worktree's ports (see *One local stack per worktree*).
 - **Production secrets** live in `backend/.env.prod.local` on the server (untracked, excluded in `backend/.dockerignore`), listed in the `env_file` of the backend and the worker in `docker-compose.prod.yml`. Never also declare them under `environment:`, which would override them with the committed placeholder.
 - **Database password**: `POSTGRES_PASSWORD` is set only in `backend/.env.prod.local` (empty in the committed `backend/.env`). It reaches `postgres` and `DATABASE_URL` through `${POSTGRES_PASSWORD}` interpolation, the one secret that goes under `environment:`, and `docker-compose.prod.yml` refuses to start without it. Use URL-safe characters.
 
@@ -368,12 +379,12 @@ Consequence: `X-Forwarded-For` missing → `$request->getClientIp()` returns the
 
 ```bash
 # Static analysis (PHPStan level 8) - run it before every commit
-docker compose exec backend composer phpstan
+docker compose exec -T backend sh bin/native.sh sh -c "APP_ENV=dev php bin/console cache:warmup -q && composer phpstan"
 ```
 
 ```bash
 docker compose exec -T -e APP_ENV=test -e APP_SECRET=test-secret backend \
-	php bin/phpunit --no-coverage
+	sh bin/native.sh php bin/phpunit --no-coverage
 ```
 
 > Topology B (rolling deploy): replace `backend` with `backend_a`.
@@ -469,7 +480,7 @@ rm "$KEY" "$KEY.pub"
 ### 3.2 Scaffold the code
 
 If `backend/` and `frontend/` don't exist yet, scaffold them:
-- `backend/` - Symfony skeleton + API Platform (if enabled in §3.0.6), running on FrankenPHP (`backend/frankenphp/`), with PHPStan set up as in `.context/coding-conventions/php.md` (`composer require --dev phpstan/phpstan phpstan/phpstan-symfony phpstan/phpstan-doctrine`, `phpstan.dist.neon`, `phpstan-baseline.neon`, the `phpstan` composer script), and authentication as in Part 1 → *Auth and Access Model* (`composer require symfony/security-bundle symfony/rate-limiter lexik/jwt-authentication-bundle`, plus `nelmio/cors-bundle` if the skeleton did not bring it), and the worker's packages (`composer require symfony/messenger symfony/redis-messenger symfony/mailer symfony/amazon-mailer`). The backend `Dockerfile` installs the `redis` and `pcntl` PHP extensions (`pcntl` lets the worker finish its message when stopped).
+- `backend/` - Symfony skeleton + API Platform (if enabled in §3.0.6), running on FrankenPHP (`backend/frankenphp/`), with `bin/native.sh` (`.context/coding-conventions/symfony.md` → *Run PHPUnit and PHPStan through `bin/native.sh`*), with PHPStan set up as in `.context/coding-conventions/php.md` (`composer require --dev phpstan/phpstan phpstan/phpstan-symfony phpstan/phpstan-doctrine`, `phpstan.dist.neon`, `phpstan-baseline.neon`, the `phpstan` composer script), and authentication as in Part 1 → *Auth and Access Model* (`composer require symfony/security-bundle symfony/rate-limiter lexik/jwt-authentication-bundle`, plus `nelmio/cors-bundle` if the skeleton did not bring it), and the worker's packages (`composer require symfony/messenger symfony/redis-messenger symfony/mailer symfony/amazon-mailer`). The backend `Dockerfile` installs the `redis` and `pcntl` PHP extensions (`pcntl` lets the worker finish its message when stopped).
 - `frontend/` - `create-next-app` with `src/` directory (answer **Yes**), App Router, Tailwind CSS, using **pnpm** (`--use-pnpm`; commit `pnpm-lock.yaml`).
 
 Backend authentication wiring - each point is required; check the names against the installed versions:
@@ -586,6 +597,8 @@ services:
         volumes:
             - ./backend:/var/www/html
             - /var/www/html/vendor
+            # Symfony cache off the slow Windows file share: run cache:clear in the container, never from the host
+            - /var/www/html/var/cache
 
     worker:
         env_file:
@@ -643,6 +656,123 @@ networks:
 > Drop `MERCURE_URL` and `mercure_default` if Mercure was declined.
 
 The worker consumes only `async`. A job that can wait long on an outside service gets its own transport and a second worker service (`performance/symfony.md`); add none before such a job exists. Run one container per worker service: concurrent consumers of a Redis transport need distinct consumer names.
+
+### 3.2c One local stack per worktree, and local secrets
+
+How this stack meets the worktree runtime of `/dev` (Step 6, item 3), so several specs, of this project or others, run their stacks at once. The main checkout and production are untouched: the overlay is loaded only by a worktree's `.env`.
+
+`docker-compose.worktree.yml` (committed). It lists every service of the local stack, so add each new service here too:
+
+```yaml
+# Loaded only in a git worktree, whose .env (written by .context/scripts/worktree-stack.sh) lists this file: it
+# gives the worktree's stack its own container names, host ports and matching local URLs, so it runs beside the
+# main checkout's stack and other worktrees'. The defaults are the main checkout's values.
+services:
+    postgres:
+        container_name: ${COMPOSE_PROJECT_NAME}_postgres
+
+    redis:
+        container_name: ${COMPOSE_PROJECT_NAME}_redis
+
+    backend:
+        container_name: ${COMPOSE_PROJECT_NAME}_backend
+        ports: !override
+            - "${BACKEND_PORT:-8000}:80"
+        environment: &backend-urls
+            # Every backend variable whose local value holds a port, for example the frontend URL of emailed links
+            FRONTEND_URL: http://localhost:${FRONTEND_PORT:-3000}
+        volumes:
+            # Composer's cache directory in the image (`composer config --global cache-dir`), shared by every
+            # worktree stack of the project: a fresh worktree installs vendor/ in seconds
+            - composer_cache:/root/.cache/composer
+
+    worker:
+        container_name: ${COMPOSE_PROJECT_NAME}_worker
+        environment: *backend-urls
+
+    frontend:
+        container_name: ${COMPOSE_PROJECT_NAME}_frontend
+        ports: !override
+            - "${FRONTEND_PORT:-3000}:3000"
+        environment:
+            # Every frontend variable whose local value holds a port, for example the API URL and the site URL
+            NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-8000}
+            NEXT_PUBLIC_SITE_URL: http://localhost:${FRONTEND_PORT:-3000}
+
+volumes:
+    # External, so `docker compose down -v` at the end of a worktree keeps it; worktree-stack.sh creates it
+    composer_cache:
+        name: ${COMPOSER_CACHE_VOLUME}
+        external: true
+```
+
+- **Every port-dependent local URL** goes in the overlay, on both sides: the site, API, auth issuer, audience and callback URLs. One left at the main checkout's port sends the worktree's sign-in or API calls to the main stack, where the token is rejected. `CORS_ALLOW_ORIGIN` already allows any local port (§3.3).
+- `!override` replaces the published ports instead of adding to them; it needs Docker Compose 2.24.4 or later.
+- **Each worktree stack starts from empty volumes**, so its own database: the backend entrypoint applies the migrations and creates the test database, and generates the local JWT key pair when missing (`lexik:jwt:generate-keypair --skip-if-exists`), since a worktree has no untracked `config/jwt/`.
+- **Healthchecks**: `/dev` starts a worktree stack with `docker compose up -d --wait`, which waits only for services that have a healthcheck. `postgres`, `redis` and `backend` have one; give `frontend` one too (a request to its own port), so no e2e or browser check runs against a stack still starting.
+- `.context/scripts/worktree-stack.sh` (from the starter) writes the worktree's `.env` (its Compose project, overlay, ports, and the `COMPOSER_CACHE_VOLUME` name) and creates the shared Composer cache volume. The root `.gitignore` ignores that `/.env`.
+
+`infra/local-env.sh` (committed, no secret inside) prepares the gitignored `backend/.env.local` and `frontend/.env.local` of the main checkout (§3.4) and of every worktree (`worktree-stack.sh` runs it), so a stack never starts with empty local secrets. List the recipe's local secrets in its last lines, and every secret the project adds later:
+
+```sh
+#!/bin/sh
+# Prepares the gitignored backend/.env.local and frontend/.env.local of a checkout or worktree, so its local stack can
+# sign in. Each file is created from its .env.local.example when missing and gets every key of the example it lacks;
+# every local secret still empty or a `change-me` placeholder gets a random value, and the secrets both apps share get
+# the same value in both files. Values already set are kept, so running it again changes nothing. Never prints a value.
+#
+# Usage: sh infra/local-env.sh [checkout-dir]   (default: the checkout holding this script)
+set -eu
+
+root=$(cd "${1:-$(dirname "$0")/..}" && pwd)
+backend="$root/backend/.env.local"
+frontend="$root/frontend/.env.local"
+
+# Appends to $1 every KEY=value line of its .env.local.example whose key it does not hold yet.
+add_missing_keys() {
+	touch "$1"
+	[ -z "$(tail -c 1 "$1")" ] || echo >> "$1"
+	grep -E '^[A-Z0-9_]+=' "$1.example" | while IFS= read -r line; do
+		grep -q "^${line%%=*}=" "$1" || echo "$line" >> "$1"
+	done
+}
+
+# Prints the value of key $1 in file $2, or nothing when it is absent, empty or a placeholder.
+current_value() {
+	sed -n "s/^$1=//p" "$2" | tail -n 1 | grep -v '^change-me' || true
+}
+
+# Gives key $1 the same secret in every file after the 2nd argument: the first real value found, else a new
+# `openssl rand -<$2> 32`.
+fill_secret() {
+	key=$1 encoding=$2
+	shift 2
+	value=
+	for file; do
+		[ -n "$value" ] || value=$(current_value "$key" "$file")
+	done
+	[ -n "$value" ] || value=$(openssl rand "-$encoding" 32)
+	for file; do
+		# `|` never appears in hex or base64. The temp file matches the `.env.*.local` pattern of the .gitignore and
+		# .dockerignore, so an interrupted run never leaves secrets where Git or an image build would pick them up.
+		tmp="${file%.local}.tmp.local"
+		sed "s|^$key=.*|$key=$value|" "$file" > "$tmp" && mv "$tmp" "$file"
+	done
+}
+
+add_missing_keys "$backend"
+add_missing_keys "$frontend"
+
+# One line per local secret; a secret both apps read lists both files, for example:
+# fill_secret SHARED_SECRET hex "$backend" "$frontend"
+fill_secret APP_SECRET hex "$backend"
+fill_secret JWT_PASSPHRASE hex "$backend"
+
+echo "Local secrets ready in $backend and $frontend"
+```
+
+- The `.gitignore` and `.dockerignore` of `backend/` and `frontend/` must ignore `.env.*.local`, which covers the script's temporary files.
+- The header of each `.env.local.example` says the file is prepared by `sh infra/local-env.sh`, and `.context/infra.md` documents the script (Part 2 → *Env Variables*).
 
 ### 3.3 Replace all placeholders
 
@@ -710,26 +840,18 @@ In `backend/.env.local` and `backend/.env.local.example`, the local origins only
 
 ### 3.4 Generate secrets and authentication keys
 
-Create `.env.local` files from their templates:
+Create the `.env.local` files and their local secrets (`APP_SECRET`, `JWT_PASSPHRASE`) with `infra/local-env.sh` (§3.2c), from the project root:
 
 ```bash
-cp backend/.env.local.example backend/.env.local
-cp frontend/.env.local.example frontend/.env.local
+sh infra/local-env.sh
 ```
 
-Then generate the application secrets (the committed `backend/.env` keeps `APP_SECRET=change-me-in-production`):
+Then generate the production secrets (the committed `backend/.env` keeps `APP_SECRET=change-me-in-production`; the key pair itself is generated in §3.5 locally, §3.7 in production):
 
 ```bash
-openssl rand -hex 32      # → APP_SECRET in backend/.env.local
-openssl rand -hex 32      # → another one for the server's backend/.env.prod.local (§3.7)
+openssl rand -hex 32      # → APP_SECRET for the server's backend/.env.prod.local (§3.7)
 openssl rand -hex 32      # → POSTGRES_PASSWORD, in the server's backend/.env.prod.local only (new database)
-```
-
-Authentication secrets (the key pair itself is generated in §3.5 locally, §3.7 in production):
-
-```bash
-openssl rand -hex 32      # → JWT_PASSPHRASE in backend/.env.local
-openssl rand -hex 32      # → another one for the server's backend/.env.prod.local (§3.7)
+openssl rand -hex 32      # → JWT_PASSPHRASE for the server's backend/.env.prod.local (§3.7)
 ```
 
 - The key pair (`backend/config/jwt/`) is **never committed nor baked into an image**: list `/config/jwt/` in `backend/.gitignore` and `config/jwt/` in `backend/.dockerignore`. Production generates its own, kept in a `jwt_keys` volume so a redeploy does not sign everyone out.
@@ -745,7 +867,7 @@ docker compose up -d
 docker compose exec backend composer install
 docker compose exec backend php bin/console lexik:jwt:generate-keypair --skip-if-exists
 docker compose exec backend php bin/console doctrine:migrations:migrate --no-interaction
-docker compose exec backend composer phpstan
+docker compose exec -T backend sh bin/native.sh sh -c "APP_ENV=dev php bin/console cache:warmup -q && composer phpstan"
 docker compose restart worker
 docker compose ps worker    # must be running, not restarting
 
@@ -853,6 +975,7 @@ Ensure `CLAUDE.md`/`AGENTS.md` point at `.context/ai-workflow-entrypoint.md`.
 - **Database password in a committed file** - an existing database keeps its password (changing the variable does not change it). **Before** pushing the compose change, copy the current value into the server's `backend/.env.prod.local` (`POSTGRES_PASSWORD=app` if none was ever set: the default the database was created with). Then empty it in the committed files, add the prod `postgres` override (§3.2b) and the second `--env-file` to every script and compose command. The old value stays in Git history: advise changing a real or default one (`ALTER USER` in the database, then the env file, then recreate the containers).
 - **Deploy key** - if `CONTABO_SSH_PRIVATE_KEY` holds a server or personal key, replace it with a dedicated one (§3.1) and advise rotating the exposed key once nothing else uses it.
 - **Published ports** - bind every instance to `127.0.0.1` and point nginx there (Part 2 → *Published ports*).
+- **Local tooling** - add what is missing: `backend/bin/native.sh` and the commands that use it (Part 1 → *Testing*), the `var/cache` volume of the local override (§3.2b), `docker-compose.worktree.yml` and `infra/local-env.sh` (§3.2c). Every `container_name:` of the compose files gets a `${COMPOSE_PROJECT_NAME}_<service>` value in the overlay.
 - **Worker** - if the project sends messages through Messenger and no service consumes them, add it (§3.2b, plus its line in a rolling `deploy.sh`, or the start-after-migrations steps of `infra/deploy.sh`). Check the queue first: old messages are processed as soon as it starts.
 - **Revocation, uploads, CSP** - check the guarantees of `security.md` (logout and password change revoke tokens, rate limit counters live in a shared store, §3.2), keep the project's own mechanism when it differs, and add the report-only CSP (Part 2).
 - Ask for any blank remaining values: AWS S3/SES credentials, `MAILER_FROM`, `CORS_ALLOW_ORIGIN`.

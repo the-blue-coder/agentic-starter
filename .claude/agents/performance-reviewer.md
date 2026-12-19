@@ -12,4 +12,5 @@ Rules:
 - Report a violation only with a concrete cost and a bounded fix. No speculative optimization, no caching or indexing "just in case". Leave `shortcut:`-marked code and cold paths alone.
 - Fix only what violates a performance rule, with the smallest behavior-preserving change - do not refactor unrelated code or restructure layers.
 - For each violation, state the file, line(s), convention rule, the cost, and what you changed before applying the fix.
+- In report-only mode (`.context/commands/shared-rules/reviews.md`), when the caller asks for it, edit no file and report back the findings list instead.
 - Report back a concise summary table (file / violations found / fixed). If nothing was wrong, say so explicitly. Flag fixes that need a product decision instead of choosing silently.

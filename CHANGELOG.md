@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 with one section per day instead of version numbers: every push to `main` ships.
 
+## 2026-12-19
+
+### Added
+- One Docker stack per worktree, so several specs, of one project or several, run their stacks at once: a project's `docker-compose.worktree.yml` overlay (own container names, ports and port-dependent URLs) and `.context/scripts/worktree-stack.sh`, which writes the worktree's ignored `.env` with a free port slot, runs the project's `infra/local-env.sh` and creates a shared Composer cache volume. `/dev` Step 6 starts the worktree stack with `docker compose up -d --wait` and its handoff removes it with `docker compose down -v`; `/implement-swarm` gives every worker its stack; `/setup-stack`, the Symfony recipes and `/scale-deploy` generate and maintain the overlay; the root `.gitignore` ignores `/.env`.
+- `infra/local-env.sh` in the Symfony + Next.js recipe: creates the gitignored `.env.local` files and generates their empty local secrets, also for every worktree.
+- `bin/native.sh` runs PHPUnit and PHPStan on a native copy of the backend inside its container, about 40 times faster than on Docker Desktop for Windows' bind mount: `symfony.md` → *Run PHPUnit and PHPStan through `bin/native.sh`*, used by the recipes' test commands.
+- A spinner or other loading indicator is a `<span>`, never a `<div>`: `html.md`.
+
+### Changed
+- `/implement` and the batch commands run the convention, performance, accessibility and SEO reviews in parallel in report-only mode (`shared-rules/reviews.md` → *Report-only mode*); the developer applies every finding in one pass, then the security review runs last and still fixes in place (`implement.md` Step 4). The quick path's review gate follows the same order, the agent that wrote the change applying the findings (`ai-workflow-entrypoint.md`, section 5).
+- The Symfony + Next.js recipe keeps `backend/var/cache` in a container volume, off the slow Windows file share.
+
 ## 2026-12-16
 
 ### Added

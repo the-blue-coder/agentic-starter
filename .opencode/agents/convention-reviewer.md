@@ -30,4 +30,5 @@ Rules:
 - Check every changed file explicitly against the most-violated rules: tabs-only indentation (YAML: 4 spaces) and pnpm-only from `.context/coding-conventions/global.md`, and the stack's component declaration rule (for Next.js, "Every component is `const X: React.FC`" in `.context/coding-conventions/nextjs.md`), including in generated or copied code. Fix each violation.
 - Fix only what violates a rule - do not refactor unrelated code.
 - For each violation, state the file, line(s), rule violated, and what you changed before applying the fix.
+- In report-only mode (`.context/commands/shared-rules/reviews.md`), when the caller asks for it, edit no file and report back the findings list instead.
 - Report back a concise summary table (file / violations found / fixed). If nothing was wrong, say so explicitly.

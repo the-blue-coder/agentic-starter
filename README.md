@@ -57,8 +57,8 @@ A complete overview of the starter for readers who want everything in one place.
 | --- | --- | --- |
 | 1. Install | Once per project | Clone the starter for a new project, or copy its files into an existing one, then run `/init-project` |
 | 2. Framing | Once per project | `/init-project` → `/prd` → `/architecture` → `/setup-stack` → `/setup-backup` (strongly recommended for projects with a database) → `/design-system` (UI projects). `/spec` stays blocked until it is complete |
-| 3. Features | Every feature | `/spec` → `/implement` (or `/implement-queue` / `/implement-swarm` for several specs). Implementation, spec verification, then the convention, performance and SEO reviews in parallel and security last, looped up to 5 times until clean with the same developer resumed; the full test suites run once, in the verification |
-| 4. Quick fixes | Small changes (≤ 3 files, no new feature) | Write the code directly; the agent then runs `/review-conventions`, `/review-performance`, `/review-accessibility`, `/review-seo` (only on SEO-flagged work), and `/review-security`. For a change too small to review, invoke `/no-reviews <change>` yourself: same limits, tests only |
+| 3. Features | Every feature | `/spec` → `/implement` (or `/implement-queue` / `/implement-swarm` for several specs). Implementation, spec verification, then the convention, performance, accessibility and SEO reviews in parallel as report-only findings, which the developer applies in one pass, and security last on the final code, looped up to 5 times until clean with the same developer resumed; the full test suites run once, in the verification. Each spec's worktree runs its own Docker stack when the project has a worktree overlay, so several specs, of one project or several, run at once |
+| 4. Quick fixes | Small changes (≤ 3 files, no new feature) | Write the code directly; the agent then runs `/review-conventions`, `/review-performance`, `/review-accessibility` and `/review-seo` (only on SEO-flagged work) in parallel as report-only findings, applies them itself, and runs `/review-security` last. For a change too small to review, invoke `/no-reviews <change>` yourself: same limits, tests only |
 | 5. Handoff | After every verified change | The changes sit uncommitted on the target branch; you review with VS Code or `git diff HEAD`, then invoke `/commit-and-push` |
 | 6. Inspect | Any time | `/status` shows the framing state and every spec's pipeline stage, read-only |
 | 7. Keep current | When the starter evolves | `/update-projects-workflows`, run from the starter, updates every project's workflow files in parallel, one subagent per project, pushing clean updates with `[skip ci]` |
@@ -69,7 +69,7 @@ A complete overview of the starter for readers who want everything in one place.
 | --- | --- |
 | [Getting started](docs/getting-started.md) | Starting a project, and updating projects from the starter with `/update-projects-workflows` |
 | [Every command](docs/commands.md) | All slash commands, grouped by purpose |
-| [AI development workflow](docs/workflow.md) | Framing, features and quick fixes, the per-spec cycle and its isolation, design references, the review pipeline, TDD, autonomous batches |
+| [AI development workflow](docs/workflow.md) | Framing, features and quick fixes, the per-spec cycle and its isolation, one local stack per worktree and fast backend tests, design references, the review pipeline, TDD, autonomous batches |
 | [What's included](docs/whats-included.md) | Every folder the starter ships, what lives in `.context/`, the guardrails, the committed OWASP rules |
 
 ---
