@@ -24,4 +24,8 @@ $COMPOSE exec -T backend php bin/console doctrine:migrations:migrate --no-intera
 echo "==> Updating the workers on the migrated schema..."
 $COMPOSE up -d --wait
 
+echo "==> Pruning unused Docker images and volumes..."
+docker image prune -f
+docker volume prune -f
+
 echo "==> Done!"
