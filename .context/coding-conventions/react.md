@@ -198,7 +198,7 @@ Use the frontend test tools recorded in `## Testing` of `.context/architecture.m
 | `src/schemas/project.ts` | `tests/schemas/project.test.ts` |
 
 - Tests import the code under test through the project's path alias (`@/lib/shared/http`), never a relative path, and the test runner only collects `tests/**/*.test.ts(x)` (`testMatch` / `include`). Shared setup (`jest.setup.ts`, `vitest.setup.ts`) stays at the frontend root.
-- Playwright journeys live in `tests/e2e/` (`*.spec.ts`), never beside the unit tests' mirrored `src/` tree and never inside `src/`. `tests/e2e/` is the only subfolder of `tests/` that does not mirror `src/`; `testMatch` never collects it (`*.test.ts(x)` only) and `playwright.config.ts` points `testDir` at it. No `e2e/` folder at the frontend root.
+- Playwright journeys live in `tests/e2e/` (`*.spec.ts`), never beside the unit tests' mirrored `src/` tree and never inside `src/`. `tests/e2e/` and the gitignored `tests/test-results/` (Playwright's failure screenshots and traces) are the only subfolders of `tests/` that do not mirror `src/`; `testMatch` never collects them (`*.test.ts(x)` only) and `playwright.config.ts` points `testDir` at the first and `outputDir` at the second. No `e2e/` or `test-results/` folder at the frontend root.
 - ❌ `e2e/auth.spec.ts` (a second test folder at the frontend root), `tests/auth/login.spec.ts` (a journey inside the mirrored tree), `src/app/(auth)/login/login.spec.ts` (a journey inside `src/`).
 - ✅ `tests/e2e/auth.spec.ts`.
 - ❌ `src/lib/shared/http.test.ts`, `src/components/lists/hooks/useListDetail.test.tsx` - a test inside `src/`.

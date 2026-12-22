@@ -185,7 +185,7 @@ Default for the `## Testing` section of `.context/architecture.md` (TDD loop: `.
 | Backend integration / API | PHPUnit `WebTestCase` | `backend/tests/` (mirrors `src/`) | Same as above |
 | Frontend logic (hooks, utils) | Jest | `frontend/tests/` (mirrors `src/`), `*.test.ts` | `pnpm test --ci` |
 | Frontend components | Jest + React Testing Library | `frontend/tests/` (mirrors `src/`), `*.test.tsx` | `pnpm test --ci` |
-| End-to-end | Playwright (`testDir: "./tests/e2e"` in `frontend/playwright.config.ts`) | `frontend/tests/e2e/` | `pnpm exec playwright test` |
+| End-to-end | Playwright (`testDir: "./tests/e2e"` and `outputDir: "./tests/test-results"` in `frontend/playwright.config.ts`, the second gitignored) | `frontend/tests/e2e/` | `pnpm exec playwright test` |
 
 > Backend commands run inside the backend container, through `bin/native.sh`: it runs them on a native copy of the code, because on Docker Desktop for Windows the bind-mounted code goes through a slow file share and PHPUnit runs about 40 times slower there. Never run PHPUnit or PHPStan on the bind mount directly (`.context/coding-conventions/symfony.md` → *Run PHPUnit and PHPStan through `bin/native.sh`*). Under Topology B, replace `backend` with `backend_a`.
 

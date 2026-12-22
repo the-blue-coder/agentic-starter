@@ -9,6 +9,7 @@ with one section per day instead of version numbers: every push to `main` ships.
 
 ### Changed
 - The Symfony + Next.js recipe runs a project locally on its production ports instead of 8000/3000, and picks each production port as the smallest free one of the server registry (a `-` line or a missing number), checked free on the developer's machine too. The `[PROD_BACKEND_PORT]` placeholder is now `[BACKEND_PORT]`.
+- Playwright writes its failure screenshots and traces to the gitignored `tests/test-results/` (`outputDir`), not a `test-results/` folder at the frontend or project root: `architecture.md`, `react.md` and both Symfony stacks.
 
 ## 2026-12-21
 

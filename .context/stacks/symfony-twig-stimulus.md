@@ -141,7 +141,7 @@ Default for the `## Testing` section of `.context/architecture.md` (TDD loop: `.
 | Backend integration / pages | PHPUnit `WebTestCase` (renders Twig, asserts HTML and redirects) | `tests/` (mirrors `src/`) | Same as above |
 | Frontend logic (Stimulus controllers) | `None` by default; Vitest when a controller holds non-trivial logic (requires explicit validation) | `tests/assets/` (mirrors `assets/`), `*.test.js` | `pnpm exec vitest run` |
 | Frontend components | `None` (server-rendered templates are covered by `WebTestCase`) | - | - |
-| End-to-end | Playwright (`testDir: "./tests/e2e"` in `playwright.config.ts`) | `tests/e2e/` | `pnpm exec playwright test` |
+| End-to-end | Playwright (`testDir: "./tests/e2e"` and `outputDir: "./tests/test-results"` in `playwright.config.ts`, the second gitignored) | `tests/e2e/` | `pnpm exec playwright test` |
 
 > When the app runs in a container with the code bind-mounted (the local dev pattern of Part 2), run PHPUnit and PHPStan through `bin/native.sh` inside it, for example `docker compose exec -T -e APP_ENV=test php sh bin/native.sh php bin/phpunit --no-coverage` (`.context/coding-conventions/symfony.md` → *Run PHPUnit and PHPStan through `bin/native.sh`*), and use that form in the `Command` column and in `Test command:` / `Typecheck command:`. To run several worktrees at once, give the stack a `docker-compose.worktree.yml` as `symfony-nextjs-contabo.md` §3.2c shows, adapted to this stack's services and ports.
 
