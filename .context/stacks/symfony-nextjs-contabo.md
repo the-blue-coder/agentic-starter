@@ -238,7 +238,7 @@ Paste this into `.context/infra.md` verbatim (fill in real domains/ports as they
 - `docker-compose.yml` (root) - shared service definitions for postgres + redis + backend + worker + frontend.
 - `docker-compose.override.yml` (root) - **local only** - ports, bind mounts, hot reload.
 - `docker-compose.prod.yml` (root) - **prod only** - production overrides (env, volumes, restart policies, build targets).
-- Backend API exposed on **port 8000** locally (http://localhost:8000); frontend on **port 3000** (http://localhost:3000).
+- Locally, the backend and the frontend use their production ports `[BACKEND_PORT]` and `[FRONTEND_PORT]` (§ Ports in the setup questions).
 - **Production ports are bound to the loopback** (`"127.0.0.1:<port>:<container-port>"` in `docker-compose.prod.yml`, every instance, both topologies): the host nginx is the only client. A bare `"<port>:80"` publishes the app on every interface past nginx and `ufw` does not stop it (see Known Gotchas). Postgres and Redis publish no port.
 - `vendor/` **must** be in `backend/.dockerignore` - never copy Composer dependencies into the build context.
 - `backend/Dockerfile` is multi-stage on `dunglas/frankenphp` (a shared base, a `dev` target, an immutable `prod` target); `backend/frankenphp/` holds the `Caddyfile`, the PHP ini overrides in `conf.d/`, and `docker-entrypoint.sh`. See `.context/coding-conventions/symfony.md` (Runtime - FrankenPHP).
@@ -248,7 +248,7 @@ Paste this into `.context/infra.md` verbatim (fill in real domains/ports as they
 **Local dev (single command, from the project root):**
 
 ```bash
-docker compose up    # postgres + redis + backend + worker + frontend - API at http://localhost:8000, app at http://localhost:3000
+docker compose up    # postgres + redis + backend + worker + frontend - API at http://localhost:[BACKEND_PORT], app at http://localhost:[FRONTEND_PORT]
 ```
 
 **One local stack per worktree** (both topologies): `docker-compose.worktree.yml` (root, committed) gives a git worktree's stack its own container names, host ports and local URLs; only a worktree loads it, through the `.env` that `.context/scripts/worktree-stack.sh` writes there. Worktree slot `n` publishes each port at its default `+ 10 * n` (backend `8010`, frontend `3010` for the first), the lowest slot free on the machine, recorded in `~/.worktree-stacks`. Its stack has its own database and is removed with `docker compose down -v` when the worktree is; a Composer cache volume shared by every worktree stack of the project survives. `backend/var/cache` is a container volume (not visible from Windows: run `cache:clear` in the container).
@@ -258,7 +258,7 @@ docker compose up    # postgres + redis + backend + worker + frontend - API at h
 - `docker-compose.yml` (root) - postgres + redis + `backend_a`/`backend_b` + one `worker` + `frontend_a`/`frontend_b`, defined via `x-backend`/`x-frontend` YAML anchors. Only `backend_a`/`frontend_a` carry a `build:` block - `backend_b`/`frontend_b` just reference the resulting image tag. **Never add `build:` to both instances of a pair** - building the same image tag concurrently races (`failed to solve: image "...:latest": already exists`).
 - `docker-compose.override.yml` (root) - **local only** - ports/bind mounts/hot reload for the `_a` instance only. Local dev doesn't need 2 instances, only prod does.
 - `docker-compose.prod.yml` (root) - **prod only** - production overrides for both instances of both services, via anchors.
-- Backend on ports **[XXXX]**/**[XXXX]** (`_a`/`_b`), frontend on **[XXXX]**/**[XXXX]** (`_a`/`_b`) in prod; locally just **8000**/**3000** (single instance).
+- Backend on ports **[XXXX]**/**[XXXX]** (`_a`/`_b`), frontend on **[XXXX]**/**[XXXX]** (`_a`/`_b`) in prod; locally just the `_a` ports (single instance).
 - `vendor/` **must** be in `backend/.dockerignore` - never copy Composer dependencies into the build context.
 - `frontend/Dockerfile` is multi-stage (`dev` / `builder` / `runner`), same as Topology A.
 - `NEXT_PUBLIC_*` vars are **build-time**, same as Topology A.
@@ -266,7 +266,7 @@ docker compose up    # postgres + redis + backend + worker + frontend - API at h
 **Local dev (from the project root) - only the `_a` instances run:**
 
 ```bash
-docker compose up postgres redis backend_a worker frontend_a    # API at http://localhost:8000, app at http://localhost:3000
+docker compose up postgres redis backend_a worker frontend_a    # API at http://localhost:[BACKEND_PORT], app at http://localhost:[FRONTEND_PORT]
 ```
 
 **Production** - every compose command on the server (scripts included) uses both compose files and both `--env-file` flags (the later one wins), since Compose does not read a service's `env_file` for `${VAR}` interpolation:
@@ -409,15 +409,15 @@ Skip any question already answered in `.context/architecture.md` (for example th
 1. **Frontend domain** - e.g. `my-app.example.com`
 2. **Backend domain** - e.g. `b.my-app.example.com`
 3. **Ports**:
-   - Local: frontend (default `3000`) & backend (default `8000`) - single instance, even if rolling deploy is enabled below.
+   - Local: the same ports as production, `[FRONTEND_PORT]` and `[BACKEND_PORT]` below (the `_a` instance's under rolling deploy) - single instance, even if rolling deploy is enabled below. Every local URL that holds a port (site, API, auth issuer and audience, E2E base URL) uses them.
    - **Rolling zero-downtime deploy** - should this project run 2 instances per service (frontend + backend) behind nginx, rolled one at a time with a health check before moving to the next? (default: **no** - only add this complexity if the project expects significant production traffic). Reuse the instance count the user chose at `/architecture` (`Hosting` row of `.context/architecture.md`); if it is missing, ask the user, and never infer it from another project on the server or recommend **yes** on your own.
      - **No** (default) → Prod: 1 port for frontend, 1 port for backend.
      - **Yes** → Prod: set up a single instance with 1 port each, exactly as below; once the first deploy works (§3.7), run `/scale-deploy 2`, which assigns the `_b` ports and converts the files, health endpoints included. Record the choice so it survives this recipe's deletion: a `Rolling deploy: run /scale-deploy 2 after the first successful deploy` line in `.context/progress-tracker.md` and a note in the topology part of `.context/infra.md`.
-   - **Before assigning prod ports** (either case): read the centralized port registry on the server to pick free ports that continue the existing numbering without gaps. **You (the agent) run this yourself via `ssh contabo`** (host alias already configured locally) - this is a read-only lookup, not a deploy action:
+   - **Before assigning prod ports** (either case): read the centralized port registry on the server and pick the smallest free port of each range (frontends `3xxx`, backends `8xxx`): a line with `-` or a missing number is free. **You (the agent) run this yourself via `ssh contabo`** (host alias already configured locally) - this is a read-only lookup, not a deploy action:
      ```bash
      ssh contabo "cat /home/www/app.ports.txt"
      ```
-     E.g. if existing backend ports go up to `8007`, the next free one is `8008` - not an arbitrary jump like `8010`.
+     E.g. if `8000`-`8002` are taken, `8003` is marked `-` and ports go up to `8017`, take `8003`, not `8018`. Before using a port locally, check it is free on the developer's machine too (`netstat` or `docker ps`); if it is not, take the next free one in both places.
    - **After assigning prod ports**, append them to the registry (format: `<port>  <domain>`, one per line). **You run this yourself too**:
      ```bash
      ssh contabo "echo '<port>  <domain>' >> /home/www/app.ports.txt"
@@ -589,7 +589,7 @@ networks:
 services:
     backend:
         ports:
-            - "8000:80"
+            - "[BACKEND_PORT]:80"
         env_file:
             # Untracked: absent in CI
             - path: ./backend/.env.local
@@ -636,7 +636,7 @@ services:
         build:
             target: prod
         ports:
-            - "127.0.0.1:[PROD_BACKEND_PORT]:80"
+            - "127.0.0.1:[BACKEND_PORT]:80"
 
     worker:
         <<: *backend-prod
@@ -677,10 +677,10 @@ services:
     backend:
         container_name: ${COMPOSE_PROJECT_NAME}_backend
         ports: !override
-            - "${BACKEND_PORT:-8000}:80"
+            - "${BACKEND_PORT:-[BACKEND_PORT]}:80"
         environment: &backend-urls
             # Every backend variable whose local value holds a port, for example the frontend URL of emailed links
-            FRONTEND_URL: http://localhost:${FRONTEND_PORT:-3000}
+            FRONTEND_URL: http://localhost:${FRONTEND_PORT:-[FRONTEND_PORT]}
         volumes:
             # Composer's cache directory in the image (`composer config --global cache-dir`), shared by every
             # worktree stack of the project: a fresh worktree installs vendor/ in seconds
@@ -693,11 +693,11 @@ services:
     frontend:
         container_name: ${COMPOSE_PROJECT_NAME}_frontend
         ports: !override
-            - "${FRONTEND_PORT:-3000}:3000"
+            - "${FRONTEND_PORT:-[FRONTEND_PORT]}:3000"
         environment:
             # Every frontend variable whose local value holds a port, for example the API URL and the site URL
-            NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-8000}
-            NEXT_PUBLIC_SITE_URL: http://localhost:${FRONTEND_PORT:-3000}
+            NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-[BACKEND_PORT]}
+            NEXT_PUBLIC_SITE_URL: http://localhost:${FRONTEND_PORT:-[FRONTEND_PORT]}
 
 volumes:
     # External, so `docker compose down -v` at the end of a worktree keeps it; worktree-stack.sh creates it
@@ -788,8 +788,8 @@ Use the shared project identity and preferences from init-project plus the stack
 
 | `[project].domain.com` | Frontend domain - in `.context/infra.md`, `backend/.env`, `backend/.env.example`, `infra/nginx/setup.sh` |
 | `b.[project].domain.com` | Backend domain - same files as above, and the `Content-Security-Policy` of the frontend nginx config |
-| `[FRONTEND_PORT]` | Prod frontend port - in `.context/infra.md`, `docker-compose.prod.yml`, `infra/nginx/setup.sh` |
-| `[PROD_BACKEND_PORT]` | Prod backend port - in `.context/infra.md`, `docker-compose.prod.yml`, `infra/nginx/setup.sh`, AND in `infra/nginx/b.<domain>` (`proxy_pass http://127.0.0.1:<port>;`) |
+| `[FRONTEND_PORT]` | Frontend port, the same in prod and locally - in `.context/infra.md`, `docker-compose.prod.yml`, `docker-compose.override.yml`, `docker-compose.worktree.yml`, the local env examples, `infra/nginx/setup.sh` |
+| `[BACKEND_PORT]` | Backend port, the same in prod and locally - in `.context/infra.md`, `docker-compose.prod.yml`, `docker-compose.override.yml`, `docker-compose.worktree.yml`, the local env examples, `infra/nginx/setup.sh`, AND in `infra/nginx/b.<domain>` (`proxy_pass http://127.0.0.1:<port>;`) |
 | `[owner]/[repo]` | GitHub repo - in `infra/first-deploy.sh` |
 | `[LETSENCRYPT_EMAIL]` | Let's Encrypt notification email (ask the user) - in `infra/nginx/setup.sh` |
 

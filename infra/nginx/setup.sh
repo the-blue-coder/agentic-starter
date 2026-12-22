@@ -13,7 +13,7 @@ set -e
 DOMAIN="[project].domain.com"
 BACKEND_DOMAIN="b.[project].domain.com"
 FRONTEND_PORT="[FRONTEND_PORT]"
-PROD_BACKEND_PORT="[PROD_BACKEND_PORT]"
+BACKEND_PORT="[BACKEND_PORT]"
 PROJECT_NAME="[project-name]"
 LE_EMAIL="[LETSENCRYPT_EMAIL]"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,7 +34,7 @@ server {
 	listen 80;
 	server_name $BACKEND_DOMAIN;
 	location / {
-		proxy_pass http://127.0.0.1:$PROD_BACKEND_PORT;
+		proxy_pass http://127.0.0.1:$BACKEND_PORT;
 	}
 }
 EOF

@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 with one section per day instead of version numbers: every push to `main` ships.
 
+## 2026-12-22
+
+### Changed
+- The Symfony + Next.js recipe runs a project locally on its production ports instead of 8000/3000, and picks each production port as the smallest free one of the server registry (a `-` line or a missing number), checked free on the developer's machine too. The `[PROD_BACKEND_PORT]` placeholder is now `[BACKEND_PORT]`.
+
 ## 2026-12-21
 
 ### Changed
