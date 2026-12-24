@@ -181,6 +181,13 @@ export default Features;
 - Pure helpers shared across features: `lib/utils.ts` - no `utils/` subfolder.
 - With islands, every island is registered in one shared `registry` in the bundle's entry file: one shared React runtime, one dynamic import.
 
+### Imported images - one `assets/images/` folder
+
+An image a component imports (logo, avatar, illustration) lives in `src/assets/images/`, never beside the component, and is imported through the path alias. When the React code itself lives under `assets/` (islands), the folder is `assets/images/`. Files the framework finds by their location (favicon, share image, `public/`) and lucide icons (`ui.md`) keep their own place.
+
+- ❌ `src/components/brand/logo.webp`, imported by `src/components/brand/Logo.tsx`.
+- ✅ `src/assets/images/logo.webp`, imported with `import logo from "@/assets/images/logo.webp"`.
+
 ### Testing
 
 Use the frontend test tools recorded in `## Testing` of `.context/architecture.md`; hooks, schemas, and state logic carrying business rules follow the TDD loop in `.context/coding-conventions/tdd.md`, components with behavior get component tests, and only the journeys the spec marks as critical get Playwright e2e tests. If no JS/TS test runner is wired in yet (check `package.json`), `/architecture` must record one in `## Testing` before this logic is written; adding a runner needs explicit validation per the library-usage rule.
@@ -219,5 +226,6 @@ Use the frontend test tools recorded in `## Testing` of `.context/architecture.m
 | Hardcode an API endpoint or feature flag in a component | The constants module, or an island prop from the server template |
 | Create `*.test.ts(x)` inside `src/` | Put it in `tests/`, mirroring the source path: `tests/<path>/<Name>.test.ts(x)` |
 | Create a Playwright `*.spec.ts` in an `e2e/` folder at the frontend root, inside `src/`, or in the mirrored `tests/` tree | Put it in `tests/e2e/`: `tests/e2e/<journey>.spec.ts` |
+| Put an image beside the component that imports it | `src/assets/images/<name>.<ext>` |
 | Pure helper at the bottom of a hook/component file | `lib/utils.ts` |
 | A clickable `<div>`/`<span>` with no pointer cursor | Add `cursor-pointer` |

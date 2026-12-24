@@ -24,7 +24,7 @@ Every page is rendered in Node.js during the build, where `window`, `document` a
 
 ### Assets and configuration
 
-- Static assets are imported (`import img from "../images/x.jpg"`) so webpack processes them; never reference `src/images/` by string path. Images render through `gatsby-plugin-image` (see `performance/gatsby.md`).
+- Static assets are imported (`import img from "../images/x.jpg"`) so webpack processes them; `src/images/` replaces the folder of `react.md` → *Imported images*; never reference `src/images/` by string path. Images render through `gatsby-plugin-image` (see `performance/gatsby.md`).
 - A value the browser reads comes from an environment variable prefixed `GATSBY_`, referenced in full (`process.env.GATSBY_API_URL`, never destructured from `process.env`, which Gatsby cannot replace), and exposed through the constants module `react.md` requires. Unprefixed variables exist only in Node.js code (`gatsby-node.ts`, `gatsby-config.ts`). A change needs a rebuild.
 - CMS-authored raw HTML (`dangerouslySetInnerHTML`, `rehypeRaw` through a Markdown renderer) is a deliberate, reviewed pattern - see `security.md` before adding a new raw-HTML render path or wiring one to non-CMS input.
 
