@@ -8,6 +8,7 @@ with one section per day instead of version numbers: every push to `main` ships.
 ## 2026-12-24
 
 ### Added
+- `/commit-and-push` follows the deployment when a GitHub workflow is active: it waits for the runs of the pushed commit and, on a failure the repository can fix, has the `developer` subagent fix it, runs the reviews and leaves the fix uncommitted for the user to review (`commit-and-push.md` Step 7).
 - An image a component imports lives in `src/assets/images/`, never beside the component: `react.md` → *Imported images* (Gatsby keeps `src/images/`).
 
 ## 2026-12-22

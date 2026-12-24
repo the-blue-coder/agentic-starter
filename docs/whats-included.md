@@ -35,7 +35,7 @@ The project's persistent context. See `.context/ai-workflow-entrypoint.md` for t
 | `.claude/hooks/sync-wrappers-on-edit.sh` (post-write hook) | Regenerates the `.claude/` and `.opencode/` wrappers when a source in `.context/commands/` or `.context/agents/` changes |
 | `.githooks/pre-commit` | Refuses a commit whose staged wrappers are out of date with their staged sources (`.context/scripts/sync-wrappers.sh --check`), and a commit on `feature/<spec-id>` unless that spec exists and `/dev` has picked it up |
 | Spec framing gate | `/spec` stops until `/init-project`, the product framing in `project-overview.md`, architecture (with `## Testing`), and the design system are complete |
-| Commit and push gate | Nothing commits or pushes unless you directly invoke `/commit-and-push`: `/spec`, `/dev`, `/implement`, `/implement-queue`, `/implement-swarm`, quick fixes, and reviews never commit, push, or invoke it |
+| Commit and push gate | Nothing commits or pushes unless you directly invoke `/commit-and-push`: `/spec`, `/dev`, `/implement`, `/implement-queue`, `/implement-swarm`, quick fixes, and reviews never commit, push, or invoke it. The fix it prepares when a deployment fails also stays uncommitted until you invoke it again |
 | Mandatory review gate | Every direct code edit is followed by the reviews before the work counts as done |
 
 ## Security rules

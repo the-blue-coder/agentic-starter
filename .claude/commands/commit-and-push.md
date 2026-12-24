@@ -1,8 +1,10 @@
 ---
-description: "Commit reviewed local changes and push the current branch to origin"
+description: "Commit reviewed local changes, push the current branch to origin, and follow the GitHub deployment, preparing a reviewed fix when it fails"
 argument-hint: "<optional spec ID>"
 allowed-tools:
+    - Read
     - Bash
+    - Agent
 disable-model-invocation: true
 ---
 

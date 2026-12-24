@@ -2,7 +2,7 @@
 
 For a new project or an existing project that does not yet have `.context/`, run `/init-project` first. It inspects the existing codebase and initializes shared project context without choosing or bootstrapping a stack. Then run `/prd` followed by `/architecture`, run `/setup-stack` to apply the approved stack setup, run `/setup-backup` if the project has a database, and run `/design-system` if the project has a UI. `/architecture` alone is only the narrow documentation path when you want to record an existing project's architecture; it creates only `.context/architecture.md` and does not replace `/init-project` or unlock `/spec`.
 
-The workflow does not require the GitHub CLI. Configure the project's `origin` remote and local target branch so the user-authorized `/commit-and-push` command can push after local review.
+The workflow does not require the GitHub CLI, but `/commit-and-push` needs it installed and signed in (`gh auth login`) to follow the deployment after a push. Configure the project's `origin` remote and local target branch so the user-authorized `/commit-and-push` command can push after local review.
 
 ## Updating projects from the starter
 

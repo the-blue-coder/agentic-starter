@@ -22,7 +22,7 @@
 | | `/review-security` | Checks the diff against `security.md` and relevant OWASP rules; always last, and owns the final handoff |
 | Project | `/status` | Read-only framing state and per-spec pipeline stage, with next-command suggestions |
 | | `/update-projects-workflows` | From the starter only: updates every local project's workflow, settles the SEO setting and migrates legacy specs; one confirmation, then all projects in parallel, one subagent each, pushing clean updates with `[skip ci]` |
-| Ship | `/commit-and-push` | Commits and pushes the reviewed changes of the current branch; only runs when you invoke it |
+| Ship | `/commit-and-push` | Commits and pushes the reviewed changes of the current branch, then, when the project has an active GitHub workflow, follows the run until it ends: on a failure the repository can fix, the developer subagent fixes it, the reviews run, and the fix waits uncommitted for your review. Only runs when you invoke it |
 | Utilities | `/just-respond` | Answers in text only: no edits, no commands |
 | | `/update-starter` | Applies a rule or fix to the starter itself (`D:\Me\Projects\.agentic-starter`), written generically, then commits and pushes the starter directly; never touches or propagates to other projects |
 | Infra runbooks | `/scale-deploy` | Scales a live project to a target number of instances per service, both ways (rolling zero-downtime deploy at 2 or more), currently for the `symfony-nextjs-contabo` recipe |

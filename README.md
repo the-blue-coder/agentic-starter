@@ -36,7 +36,7 @@ flowchart LR
   parallel --> handoff
   handoff --> review["User reviews uncommitted changes<br/>on the local target branch"]
   review --> ship["Direct user invocation<br/>/commit-and-push"]
-  ship --> push["Commit and push target branch"]
+  ship --> push["Commit and push target branch,<br/>follow the GitHub deployment"]
 ```
 
 ## Summary
@@ -59,7 +59,7 @@ A complete overview of the starter for readers who want everything in one place.
 | 2. Framing | Once per project | `/init-project` → `/prd` → `/architecture` → `/setup-stack` → `/setup-backup` (strongly recommended for projects with a database) → `/design-system` (UI projects). `/spec` stays blocked until it is complete |
 | 3. Features | Every feature | `/spec` → `/implement` (or `/implement-queue` / `/implement-swarm` for several specs). Implementation, spec verification, then the convention, performance, accessibility and SEO reviews in parallel as report-only findings, which the developer applies in one pass, and security last on the final code, looped up to 5 times until clean with the same developer resumed; the full test suites run once, in the verification. Each spec's worktree runs its own Docker stack when the project has a worktree overlay, so several specs, of one project or several, run at once |
 | 4. Quick fixes | Small changes (≤ 3 files, no new feature) | Write the code directly; the agent then runs `/review-conventions`, `/review-performance`, `/review-accessibility` and `/review-seo` (only on SEO-flagged work) in parallel as report-only findings, applies them itself, and runs `/review-security` last. For a change too small to review, invoke `/no-reviews <change>` yourself: same limits, tests only |
-| 5. Handoff | After every verified change | The changes sit uncommitted on the target branch; you review with VS Code or `git diff HEAD`, then invoke `/commit-and-push` |
+| 5. Handoff | After every verified change | The changes sit uncommitted on the target branch; you review with VS Code or `git diff HEAD`, then invoke `/commit-and-push`, which also follows the GitHub deployment and, when it fails, has the developer fix it, runs the reviews and leaves the fix uncommitted for you to review |
 | 6. Inspect | Any time | `/status` shows the framing state and every spec's pipeline stage, read-only |
 | 7. Keep current | When the starter evolves | `/update-projects-workflows`, run from the starter, updates every project's workflow files in parallel, one subagent per project, pushing clean updates with `[skip ci]` |
 
