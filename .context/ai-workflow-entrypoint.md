@@ -68,12 +68,19 @@ The canonical command names in `.context/commands/` are tool-agnostic identifier
 
 **Response language:** see `.context/ai-workflow-rules.md` - English once a project command or skill is invoked, otherwise the user's language.
 
+### Pull before starting
+
+Before writing a spec or the first edit of a quick-path change, run `git pull --ff-only` on the current branch, then read the code: work planned or written on a stale checkout targets code that has already changed, and its push is rejected.
+
+- **Skip it** when the branch has no upstream, or when `git worktree list` shows a `feature/<spec-id>` worktree: moving the target branch would block that spec's handoff. In the second case, say so in one line.
+- **If it fails** (diverged branch, local changes in the way, network), stop, report the error and let the user decide. Never stash, merge, rebase or reset to make it pass.
+
 Two paths depending on scope:
 
 ### Quick path - small fixes, bugs, debug, typos
 
 ```
-(no command needed) → write code directly
+(no command needed) → pull → write code directly
 ```
 
 Qualifies as quick if **all** of the following are true:
@@ -82,7 +89,7 @@ Qualifies as quick if **all** of the following are true:
 - Can be described in one sentence
 - **No spec is currently `status: in-progress`** - if one exists, run `/review-spec-implementation` first
 
-Just write the fix. No spec required.
+Pull (*Pull before starting* above), then just write the fix. No spec required.
 
 > ⛔ **MANDATORY REVIEW GATE - DO NOT SKIP OR DEFER**: immediately after writing or editing code on the quick path, run every review in subagents in the same turn, in the review order of `/implement` (`.context/commands/implement.md`, Step 4, "Review order"): `/review-conventions`, `/review-performance`, `/review-accessibility` and `/review-seo` in parallel, in the "Report-only mode" of `.context/commands/shared-rules/reviews.md`; then you, the agent that wrote the change, apply all their findings in one pass, as that order's step 4g asks of the developer; then `/review-security` last, which fixes in place and judges the final code. Each review command delegates to its own specialized subagent internally (see Step 1 in the canonical review commands). `/review-performance` is mandatory when the diff contains a query or network call, a loop or collection processing, UI rendering code, a dependency change, or file handling; for any other diff it reports "Not applicable" itself and costs nothing - the agent never decides that on its own. `/review-accessibility` is launched on the same terms: mandatory when the diff contains markup, an interactive element or its behavior, styles affecting color, focus, size, visibility or motion, client-side content updates, or media; otherwise it returns "Not applicable" silently and is not mentioned in the final response. `/review-seo` is flagged work only: read `SEO:` in `.context/project-settings.md`. When it is `no`, do not launch the review and do not mention it anywhere. When it is `yes` or `hybrid`, launch it when the diff touches a page, route, template, head metadata, public markup, a URL or status code, public content rendering, sitemap/robots/i18n, or media loading (for `hybrid`, only inside `SEO public scope:`); if nothing in scope changed it returns "Not applicable" silently and is not mentioned in the final response. Do this before any other task, response, or commit. Do not treat a small diff, manual inspection, `git diff --check`, or tests as a substitute. Do not report the change as complete until all reviews have finished and their findings are applied. Once they have, run the "safety net" test scope of "Run scope per step" in `.context/coding-conventions/tdd.md` once, on every file the change and the reviews touched, and fix any failure. If you notice that any review was missed, stop immediately and launch the missing review(s) retroactively before doing anything else.
 >

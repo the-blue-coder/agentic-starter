@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 with one section per day instead of version numbers: every push to `main` ships.
 
+## 2026-12-29
+
+### Added
+- The agent runs `git pull --ff-only` before writing a spec or a quick-path change, skipped while a spec worktree is active, and stops when it fails: `ai-workflow-entrypoint.md` → *Pull before starting*.
+
 ## 2026-12-28
 
 ### Changed

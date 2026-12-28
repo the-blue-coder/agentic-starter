@@ -8,7 +8,7 @@
 | | `/setup-stack` | Applies the approved stack-specific setup: scaffold, infra, environment and verification, adapted from the matching stack recipe and the architecture decision; confirms every outward-facing action, never commits, then offers to delete `.context/stacks/` |
 | | `/setup-backup` | Sets up the database backup to S3, whatever the engine (PostgreSQL and MySQL/MariaDB out of the box; webhook, dump and upload services, retention, failure email, test) for the stack's architecture mode, then creates the scheduler workflow on n8n through its API (it asks for a temporary n8n API key and an existing backup workflow to copy); strongly recommended when the project has a database (`/spec` and `/status` remind you, it never blocks); run after the first deploy |
 | | `/design-system` | UI projects only: locks design tokens, the brand identity (logo, favicon, share image) and a contrast audit into `.context/ui-context.md` |
-| Features | `/spec` | Plans a feature after the framing gate: research, questions, design brief for UI specs, spec file with acceptance criteria and its `ui:` and `seo:` flags |
+| Features | `/spec` | Plans a feature after the framing gate and a `git pull`: research, questions, design brief for UI specs, spec file with acceptance criteria and its `ui:` and `seo:` flags |
 | | `/dev` | Implements one spec in its own worktree and branch, following the TDD loop, and writes the test map into the spec |
 | | `/implement` | Recommended entry point: `/dev` plus every review in a self-correcting loop (max 5 iterations), then the handoff |
 | | `/implement-queue` | Autonomous: several specs in series, each on top of the previous verified result, ending with a decision report |

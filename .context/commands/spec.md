@@ -39,7 +39,7 @@ This is a hard gate: nothing listed at the top of this section happens while a p
 
 **Strongly recommended, never blocking:** once every prerequisite passes, if the Stack table's `Database` row names a concrete database and there is no concrete `Backup` row (and no backup webhook in the backend: no controller or API resource whose name contains `Backup`, such as the one `/setup-backup` installs), say in one line that `/setup-backup` is strongly recommended before production data accumulates, then continue with the spec. Never stop or ask for it. A `Backup` row of `None` with its reason silences the reminder.
 
-Once every applicable prerequisite passes, continue to Phase 1.
+Once every applicable prerequisite passes, follow "Pull before starting" in `.context/ai-workflow-entrypoint.md`, section 5, then continue to Phase 1.
 
 ## Phase 1 - Brainstorm (conditional)
 

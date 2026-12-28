@@ -12,7 +12,7 @@ The change must meet every quick-path condition in `.context/ai-workflow-entrypo
 
 ## Step 2 - Write the change
 
-Write it under the Absolute Directive in `.context/coding-conventions/global.md`, like any quick-path change.
+Follow "Pull before starting" in `.context/ai-workflow-entrypoint.md`, section 5, then write it under the Absolute Directive in `.context/coding-conventions/global.md`, like any quick-path change.
 
 ## Step 3 - Run the safety net
 
