@@ -251,7 +251,7 @@ Paste this into `.context/infra.md` verbatim (fill in real domains/ports as they
 docker compose up    # postgres + redis + backend + worker + frontend - API at http://localhost:[BACKEND_PORT], app at http://localhost:[FRONTEND_PORT]
 ```
 
-**One local stack per worktree** (both topologies): `docker-compose.worktree.yml` (root, committed) gives a git worktree's stack its own container names, host ports and local URLs; only a worktree loads it, through the `.env` that `.context/scripts/worktree-stack.sh` writes there. Worktree slot `n` publishes each port at its default `+ 10 * n` (backend `8010`, frontend `3010` for the first), the lowest slot free on the machine, recorded in `~/.worktree-stacks`. Its stack has its own database and is removed with `docker compose down -v` when the worktree is; a Composer cache volume shared by every worktree stack of the project survives. `backend/var/cache` is a container volume (not visible from Windows: run `cache:clear` in the container).
+**One local stack per worktree** (both topologies): `docker-compose.worktree.yml` (root, committed) gives a git worktree's stack its own container names, host ports and local URLs; only a worktree loads it, through the `.env` that `.context/scripts/worktree-stack.sh` writes there. Worktree slot `n` publishes each port at its default `+ 10 * n` (backend `8010`, frontend `3010` for the first), the lowest slot free on the machine, recorded in `~/.worktree-stacks`. Its stack has its own database and is removed with `docker compose down -v` when the worktree is; the Composer cache volume shared by every worktree stack survives. `backend/var/cache` is a container volume (not visible from Windows: run `cache:clear` in the container).
 
 **Topology B - rolling zero-downtime deploy:**
 
@@ -681,10 +681,6 @@ services:
         environment: &backend-urls
             # Every backend variable whose local value holds a port, for example the frontend URL of emailed links
             FRONTEND_URL: http://localhost:${FRONTEND_PORT:-[FRONTEND_PORT]}
-        volumes:
-            # Composer's cache directory in the image (`composer config --global cache-dir`), shared by every
-            # worktree stack of the project: a fresh worktree installs vendor/ in seconds
-            - composer_cache:/root/.cache/composer
 
     worker:
         container_name: ${COMPOSE_PROJECT_NAME}_worker
@@ -698,19 +694,13 @@ services:
             # Every frontend variable whose local value holds a port, for example the API URL and the site URL
             NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-[BACKEND_PORT]}
             NEXT_PUBLIC_SITE_URL: http://localhost:${FRONTEND_PORT:-[FRONTEND_PORT]}
-
-volumes:
-    # External, so `docker compose down -v` at the end of a worktree keeps it; worktree-stack.sh creates it
-    composer_cache:
-        name: ${COMPOSER_CACHE_VOLUME}
-        external: true
 ```
 
 - **Every port-dependent local URL** goes in the overlay, on both sides: the site, API, auth issuer, audience and callback URLs. One left at the main checkout's port sends the worktree's sign-in or API calls to the main stack, where the token is rejected. `CORS_ALLOW_ORIGIN` already allows any local port (§3.3).
 - `!override` replaces the published ports instead of adding to them; it needs Docker Compose 2.24.4 or later.
 - **Each worktree stack starts from empty volumes**, so its own database: the backend entrypoint applies the migrations and creates the test database, and generates the local JWT key pair when missing (`lexik:jwt:generate-keypair --skip-if-exists`), since a worktree has no untracked `config/jwt/`.
 - **Healthchecks**: `/dev` starts a worktree stack with `docker compose up -d --wait`, which waits only for services that have a healthcheck. `postgres`, `redis` and `backend` have one; give `frontend` one too (a request to its own port), so no e2e or browser check runs against a stack still starting.
-- `.context/scripts/worktree-stack.sh` (from the starter) writes the worktree's `.env` (its Compose project, overlay, ports, and the `COMPOSER_CACHE_VOLUME` name) and creates the shared Composer cache volume. The root `.gitignore` ignores that `/.env`.
+- `.context/scripts/worktree-stack.sh` (from the starter) writes the worktree's `.env` (its Compose project, overlays and ports) and `.docker-compose.cache.yml`, which mounts the shared Composer cache on every service whose `vendor/` is a volume: declare no Composer cache in the overlay. The root `.gitignore` ignores both files.
 
 `infra/local-env.sh` (committed, no secret inside) prepares the gitignored `backend/.env.local` and `frontend/.env.local` of the main checkout (§3.4) and of every worktree (`worktree-stack.sh` runs it), so a stack never starts with empty local secrets. List the recipe's local secrets in its last lines, and every secret the project adds later:
 

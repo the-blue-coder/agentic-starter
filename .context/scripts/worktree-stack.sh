@@ -9,9 +9,15 @@
 # publishes the stack on the ports chosen here. Every `NAME_PORT` the overlay declares as `${NAME_PORT:-default}`
 # gets `default + 10 * slot`, for the lowest slot whose ports are all free on this machine. Running it again
 # on the same worktree keeps its .env.
+#
+# Also writes <worktree-dir>/.docker-compose.cache.yml, loaded last, when a service keeps a Composer vendor/ in a
+# volume: it mounts one Composer cache there, shared by every worktree stack of the machine, so a new worktree
+# unpacks its PHP dependencies instead of downloading them again. The project declares nothing for it.
 set -eu
 
 overlay=docker-compose.worktree.yml
+cache_overlay=.docker-compose.cache.yml
+composer_cache=worktree_composer_cache
 registry="$HOME/.worktree-stacks"
 lock="$HOME/.worktree-stacks.lock"
 
@@ -27,17 +33,40 @@ if [ -f "$worktree/infra/local-env.sh" ]; then
 	sh "$worktree/infra/local-env.sh" "$worktree" >&2
 fi
 
-# A Composer cache shared by every worktree stack of the project, when the overlay mounts one. It is external,
-# so `docker compose down -v` at the end of a worktree keeps it.
-composer_cache=
-if grep -q 'COMPOSER_CACHE_VOLUME' "$worktree/$overlay"; then
-	composer_cache="${project}_composer_cache"
-	docker volume create "$composer_cache" >/dev/null
-fi
-
 if [ -f "$env_file" ]; then
 	cat "$env_file"
 	exit 0
+fi
+
+compose_files=docker-compose.yml:docker-compose.override.yml:$overlay
+
+# The services whose vendor/ is a volume, from the merged Compose configuration: it may hold secrets, never print it.
+config=$(cd "$worktree" && COMPOSE_PATH_SEPARATOR=: COMPOSE_FILE=$compose_files docker compose config)
+composer_services=$(printf '%s\n' "$config" | awk '
+	/^[a-z]/ { section = $1 }
+	section == "services:" && /^  [^ ]/ { service = $1; sub(/:$/, "", service) }
+	section == "services:" && $1 == "target:" && $2 ~ /\/vendor$/ && !seen[service]++ { print service }
+')
+
+if [ -n "$composer_services" ]; then
+	docker volume create "$composer_cache" >/dev/null
+	{
+		echo "# Written by .context/scripts/worktree-stack.sh: the Composer cache shared by every worktree stack."
+		echo "services:"
+		for service in $composer_services; do
+			echo "    $service:"
+			echo "        environment:"
+			echo "            COMPOSER_CACHE_DIR: /composer-cache"
+			echo "        volumes:"
+			echo "            - composer_cache:/composer-cache"
+		done
+		echo "volumes:"
+		echo "    # External, so \`docker compose down -v\` at the end of a worktree keeps it"
+		echo "    composer_cache:"
+		echo "        name: $composer_cache"
+		echo "        external: true"
+	} > "$worktree/$cache_overlay"
+	compose_files=$compose_files:$cache_overlay
 fi
 
 # One allocation at a time, machine-wide: two agents creating worktrees at once must not get the same slot.
@@ -74,8 +103,7 @@ done
 	echo "# Written by .context/scripts/worktree-stack.sh: this worktree's own Docker Compose stack."
 	echo "COMPOSE_PROJECT_NAME=$project-wt$slot"
 	echo "COMPOSE_PATH_SEPARATOR=:"
-	echo "COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:$overlay"
-	[ -z "$composer_cache" ] || echo "COMPOSER_CACHE_VOLUME=$composer_cache"
+	echo "COMPOSE_FILE=$compose_files"
 	for pair in $port_defaults; do
 		port=$(( ${pair#*=} + 10 * slot ))
 		echo "${pair%%=*}=$port"

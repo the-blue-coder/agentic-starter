@@ -3,3 +3,4 @@
 
 # A worktree's own Docker Compose settings, written by .context/scripts/worktree-stack.sh
 /.env
+/.docker-compose.cache.yml
