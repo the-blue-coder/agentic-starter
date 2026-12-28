@@ -25,7 +25,7 @@ flowchart LR
   arch --> setup["/setup-stack<br/>if needed"]
   setup --> backup["/setup-backup<br/>strongly recommended if there is a database"]
   backup --> ui{"User-facing UI?"}
-  ui -- no --> spec["/spec<br/>one per feature"]
+  ui -- no --> spec["/spec<br/>one per feature,<br/>pulls the branch first"]
   ui -- yes --> design["/design-system<br/>once"]
   design --> spec
   spec --> implement["/implement<br/>one spec"]
@@ -48,7 +48,7 @@ A complete overview of the starter for readers who want everything in one place.
 - **A tooling layer, not an application.** No app code: persistent project context (`.context/`), slash commands, specialized subagents, hooks, and conventions that make a coding agent work spec first.
 - **Spec-Driven Development.** Nothing consequent is built without a written spec, and every spec is verified against its acceptance criteria.
 - **Tool-agnostic.** The canonical logic lives once in `.context/commands/` and `.context/agents/`; `.context/scripts/sync-wrappers.sh` generates the thin wrappers for Claude Code (`.claude/`) and OpenCode (`.opencode/`). Rules shared by several commands live once in `.context/commands/shared-rules/`.
-- **Local and user-controlled Git.** No pull requests. Verified work lands uncommitted on your local target branch; only your direct `/commit-and-push` commits and pushes.
+- **Local and user-controlled Git.** No pull requests. The agent runs `git pull --ff-only` on the current branch, and only that one, before writing a spec or a quick fix, so it starts from the latest code; it skips the pull while a spec worktree is active, and stops to ask you when the pull fails. Verified work lands uncommitted on your local target branch; only your direct `/commit-and-push` commits and pushes.
 - **Guided by two layers of rules.** An Absolute Directive (think before coding, simplicity first, surgical changes, goal-directed execution) and stack conventions, enforced by automatic reviews.
 
 ### The lifecycle
