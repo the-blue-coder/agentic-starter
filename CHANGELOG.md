@@ -8,7 +8,7 @@ with one section per day instead of version numbers: every push to `main` ships.
 ## 2026-12-29
 
 ### Added
-- The agent runs `git pull --ff-only` before writing a spec or a quick-path change, skipped while a spec worktree is active, and stops when it fails: `ai-workflow-entrypoint.md` → *Pull before starting*.
+- The agent runs `git pull --ff-only` before writing a spec or a quick-path change, skipped while a spec worktree is active, and stops when it fails: `ai-workflow-entrypoint.md` → *Pull before starting*. `/commit-and-push` also pulls before staging, and commits nothing when the pull fails (`commit-and-push.md` Step 3).
 
 ## 2026-12-28
 

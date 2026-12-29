@@ -23,9 +23,11 @@ Inspect `.worktrees/.parallel-batches/` for an incomplete `manifest.json` before
 
 Before touching Git, record any user correction, confirmed non-obvious approach, or project fact from this session that is not already in `.context/memory/`, following `.context/ai-workflow-rules.md` and the memory protocol.
 
-## Step 3 - Understand what changed
+## Step 3 - Pull and understand what changed
 
-Run these in parallel:
+Run `git pull --ff-only` before staging, so the push is not rejected. Skip it only when the branch has no upstream: an active spec worktree is no reason to skip here, since the commit moves the branch anyway. If it fails, nothing is staged or committed: apply "If it fails" of *Pull before starting* in `.context/ai-workflow-entrypoint.md`.
+
+Then run these in parallel:
 
 ```bash
 git status --short
@@ -95,6 +97,7 @@ Report one concise line:
 - Successful push: `pushed <hash> - <message>`, followed by the outcome of Step 7: `deployed`, `no deployment triggered`, `deployment not followed: <reason>`, or `deployment failed: <cause>, <run url>, <what is left to do>`. When Step 7 prepared a fix, add the files it changed, the review and test results, and that it waits uncommitted for the user's review (`git diff HEAD`), then `/commit-and-push`. When no GitHub workflow is active, add nothing.
 - No changes: `nothing to commit; no push was made`.
 - Blocked by the starter check: `not committed: <file or commit> adds <kind of value>`, never repeating a secret, `not committed: <rule> is repeated in <files>`, or `not committed: <README.md or docs page> is stale: <what>`.
+- Pull failed: `not committed: pull failed: <reason>`, with what the user must decide.
 - Push failed after commit: `committed <hash> - <message>; push failed: <reason>`.
 
 There is no PR creation, PR confirmation, remote feature-branch push, post-merge invocation, or worktree cleanup in this command. The worktree and feature branch are removed by the verified local-main handoff before the user reviews the target-branch changes.
