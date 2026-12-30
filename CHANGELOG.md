@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 with one section per day instead of version numbers: every push to `main` ships.
 
+## 2026-12-30
+
+### Added
+- French replies say "je commit puis push", never "je publie", when a change goes to Git: `ai-workflow-rules.md` → *Response Language*
+
 ## 2026-12-29
 
 ### Added

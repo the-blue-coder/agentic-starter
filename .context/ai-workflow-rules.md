@@ -12,6 +12,7 @@ Build incrementally against the specs defined in `.context/`. Never infer or inv
 
 - When a project command or skill is invoked, write all user-facing workflow output in English, including progress updates, questions, confirmations, review summaries, and the final handoff. This applies even when the user writes in French.
 - When no project command or skill is invoked, reply in the language the user is using; for a French message, respond in French.
+- In a French reply, a change that goes to Git is "commité et pushé", never "publié", which does not say whether it is only pushed or already online. ❌ "Je publie la modification" ✅ "Je commit puis push la modification"
 - This rule governs conversation output only. Code, comments, and committed file contents remain in English.
 
 ---
